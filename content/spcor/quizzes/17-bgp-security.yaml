@@ -1,0 +1,373 @@
+chapter: 17-bgp-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: spcor-qz-17-01
+    objective: "1.5.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Several networks agree to use BGPsec (RFC 8205) between them.
+
+        What does each AS add to a route before it sends the route to the next AS?
+    body:
+      options:
+        - { id: a, text: { en: "A route origin authorization" } }
+        - { id: b, text: { en: "A digital signature" } }
+        - { id: c, text: { en: "A password shared with the origin" } }
+        - { id: d, text: { en: "An encrypted copy of the prefix" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Each AS adds its number and a signature made with the private key of its router. An AS that receives the route can then verify each step of the path with the public keys."
+      options:
+        a: { en: "The holder of the prefix publishes this object in the RPKI. It isn't added to the route on its way." }
+        c: { en: "BGPsec uses a private key and a public key. No secret is shared between the ASes." }
+        d: { en: "BGPsec doesn't encrypt anything. The prefix stays readable by everybody." }
+    references:
+      - title: "RFC 8205: BGPsec Protocol Specification"
+        url: https://www.rfc-editor.org/rfc/rfc8205.txt
+
+  # ------------------------------------------------------------------ 2
+  - id: spcor-qz-17-02
+    objective: "1.5.6"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider has edge routers with IOS XR and edge routers with IOS XE. It wants to distribute filters against floods with BGP FlowSpec.
+
+        Which role can the IOS XE routers have?
+    body:
+      options:
+        - { id: a, text: { en: "Controller and client" } }
+        - { id: b, text: { en: "Controller only" } }
+        - { id: c, text: { en: "Client only" } }
+        - { id: d, text: { en: "Neither controller nor client" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "IOS XE supports the client function: it receives the rules and applies them to the packets. It doesn't support the controller function, so another system must create the rules, for example an IOS XR router."
+      options:
+        a: { en: "This describes IOS XR, which can create the rules and also apply them." }
+        b: { en: "It is the opposite: an IOS XE router can't create the rules." }
+        d: { en: "The client function exists on IOS XE, so these edge routers can take part in the protection." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Flow Specification Client"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_bgp-flow-specification-client.html
+
+  # ------------------------------------------------------------------ 3
+  - id: spcor-qz-17-03
+    objective: "1.5.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The only route origin authorization for 203.0.113.0/24 allows AS 64496 to originate exactly this prefix. AS 64511 has no link with AS 64496. It nevertheless announces 203.0.113.0/24 to AS 64500 with the AS path `64511 64496`. AS 64500 uses origin validation, and not BGPsec.
+
+        Which result does origin validation give for this route?
+    body:
+      options:
+        - { id: a, text: { en: "Valid: the last AS of the path is authorized" } }
+        - { id: b, text: { en: "Invalid: AS 64511 isn't in the authorization" } }
+        - { id: c, text: { en: "Not found: no authorization covers this AS path" } }
+        - { id: d, text: { en: "Invalid: the two ASes have no link between them" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Origin validation compares the prefix and the last AS of the path, here AS 64496, with the authorizations. Both agree, so the route is valid although its path is false. BGPsec was designed to detect this lie."
+      options:
+        b: { en: "The check looks only at the origin of the route. AS 64511 is at the other end of the path." }
+        c: { en: "\"Not found\" means that no authorization covers the prefix, and one covers 203.0.113.0/24. An authorization never describes a path." }
+        d: { en: "Origin validation doesn't know the links between the ASes. It can't see that a step of the path is invented." }
+    references:
+      - title: "RFC 6811: BGP Prefix Origin Validation"
+        url: https://www.rfc-editor.org/rfc/rfc6811.txt
+      - title: "RFC 8205: BGPsec Protocol Specification"
+        url: https://www.rfc-editor.org/rfc/rfc8205.txt
+
+  # ------------------------------------------------------------------ 4
+  - id: spcor-qz-17-04
+    objective: "1.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider wants its transit neighbor to receive no prefix of the infrastructure. PE1 runs IOS XR and applies the route policy of the exhibit to this neighbor, in the output direction. The BGP table of PE1 contains 10.0.12.0/30, 192.0.2.8/30, 198.51.100.0/24 and 203.0.113.0/24, all usable.
+
+        Which prefixes does the neighbor receive?
+    exhibits:
+      - id: ex1
+        title: { en: "Output policy of PE1 (IOS XR)" }
+        body: |
+          ```text
+          prefix-set PUBLIC
+            198.51.100.0/24,
+            203.0.113.0/24
+          end-set
+          !
+          route-policy TO-TRANSIT
+            if destination in PUBLIC then
+              pass
+            endif
+          end-policy
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "All four, because the policy contains no `drop`" } }
+        - { id: b, text: { en: "None, because an `else` branch is missing" } }
+        - { id: c, text: { en: "All of them except 10.0.12.0/30, a private prefix" } }
+        - { id: d, text: { en: "198.51.100.0/24 and 203.0.113.0/24 only" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The policy passes the two prefixes of the set. A route that reaches the end of a policy without `pass` or a modification is dropped. The two infrastructure prefixes therefore stay inside, although no line names them."
+      options:
+        a: { en: "No `drop` is needed. Dropping is the default action at the end of the policy." }
+        b: { en: "An `else` branch is optional. The two public prefixes meet the condition and are passed." }
+        c: { en: "The router makes no difference between private and public prefixes. 192.0.2.8/30 isn't in the set, so it is dropped too." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+
+  # ------------------------------------------------------------------ 5
+  - id: spcor-qz-17-05
+    objective: "1.5.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The infrastructure prefixes of a provider are already absent from BGP. To hide them further, an engineer configures OSPF prefix suppression at both ends of the link between P1 and P2, two IOS XR routers. The prefix of this link is 10.0.12.0/30.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The adjacency between P1 and P2 goes down, and the traffic takes another path" } }
+        - { id: b, text: { en: "The other routers lose 10.0.12.0/30, and the link still carries traffic" } }
+        - { id: c, text: { en: "The loopbacks of P1 and P2 are no longer advertised in the area" } }
+        - { id: d, text: { en: "The other routers keep 10.0.12.0/30, and P1 stops sending it to its BGP neighbors" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Prefix suppression removes the prefix of a transit link from the link-state advertisements. The two routers remain neighbors, and the link stays in the topology. Only its addresses are no longer reachable from elsewhere, which also protects them from distant attacks."
+      options:
+        a: { en: "The link itself is still described in the topology. The adjacency doesn't depend on the advertisement of the prefix." }
+        c: { en: "The command is configured on the link only. The loopbacks are other interfaces, and the PEs need their prefixes." }
+        d: { en: "The suppression acts in OSPF, not in BGP. The prefix disappears from the routing tables of the other OSPF routers." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing OSPF"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-ospf.html
+      - title: "RFC 6860: Hiding Transit-Only Networks in OSPF"
+        url: https://www.rfc-editor.org/rfc/rfc6860.txt
+
+  # ------------------------------------------------------------------ 6
+  - id: spcor-qz-17-06
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        PE1 validates the FlowSpec rules that it receives by eBGP with the default conditions of RFC 8955. It accepts the unicast routes of the exhibit and no other route in 203.0.113.0/24. The customer AS 64496 sends five FlowSpec rules to PE1, from the router that announces its unicast route.
+
+        Which two rules does PE1 accept? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "IPv4 unicast routes received by PE1" }
+        body: |
+          ```text
+          Prefix              Received from
+          203.0.113.0/24      AS 64496
+          203.0.113.64/26     AS 64497
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "UDP toward 203.0.113.80/32" } }
+        - { id: b, text: { en: "UDP toward 203.0.113.10/32" } }
+        - { id: c, text: { en: "TCP toward 203.0.113.0/24" } }
+        - { id: d, text: { en: "UDP from 192.0.2.0/24, without a destination" } }
+        - { id: e, text: { en: "TCP toward 203.0.113.128/25" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "A rule needs a destination prefix, its sender must also have announced the best-match unicast route for this destination, and no more specific route may come from another AS. The addresses .10 and .128 to .255 are outside 203.0.113.64/26 (.64 to .127). Their best match is the /24 of AS 64496."
+      options:
+        a: { en: ".80 is between .64 and .127. The best match is the /26 of AS 64497, so AS 64496 may not filter this traffic." }
+        c: { en: "The best match is the /24 of AS 64496, but this destination contains the more specific /26 of AS 64497." }
+        d: { en: "Without a destination prefix, PE1 has nothing to compare with its unicast routes. By default the rule is refused." }
+    references:
+      - title: "RFC 8955: Dissemination of Flow Specification Rules"
+        url: https://www.rfc-editor.org/rfc/rfc8955.txt
+
+  # ------------------------------------------------------------------ 7
+  - id: spcor-qz-17-07
+    objective: "1.5.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        AS 64500 sends a BGPsec update for 203.0.113.0/24 to its neighbor AS 64497. An attacker in AS 64511 obtains an exact copy of this update. AS 64511 has the keys of its own routers, adds its signature and sends the update to AS 64499, as if AS 64500 had given it the route.
+
+        What happens when AS 64499 verifies the path?
+    body:
+      options:
+        - { id: a, text: { en: "The path is valid: each signature was made with a real key of its AS" } }
+        - { id: b, text: { en: "The path is valid, and only origin validation could find the fault" } }
+        - { id: c, text: { en: "The check fails: AS 64500 signed the update for AS 64497, not for AS 64511" } }
+        - { id: d, text: { en: "The check fails: AS 64499 can't decrypt an update meant for AS 64497" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The signature of an AS covers the number of the AS to which it sends the update. AS 64499 rebuilds the signed data with the path that it sees, where AS 64511 follows AS 64500. The original signature was calculated with AS 64497, so it doesn't match."
+      options:
+        a: { en: "The keys are real, but a signature also depends on the signed data. This data contains the next AS." }
+        b: { en: "Origin validation looks only at the origin AS, which is correct here. It would find nothing wrong." }
+        d: { en: "BGPsec signs and doesn't encrypt. AS 64499 can read the whole update." }
+    references:
+      - title: "RFC 8205: BGPsec Protocol Specification"
+        url: https://www.rfc-editor.org/rfc/rfc8205.txt
+
+  # ------------------------------------------------------------------ 8
+  - id: spcor-qz-17-08
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        P1 and PE1 run IOS XR and are iBGP neighbors with the IPv4 FlowSpec address family. P1 is the controller. PE1 already contains `local-install interface-all`. An engineer must stop a flood that enters through PE1.
+
+        Which five events lead to the drop of the flood, and in which order? To answer, move the five events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: apply, text: { en: "PE1 applies the rule to its interfaces." } }
+        - { id: attach, text: { en: "The engineer attaches the policy map under `flowspec` on P1." } }
+        - { id: copy, text: { en: "The engineer copies the policy map to PE1." } }
+        - { id: bgp, text: { en: "PE1 receives the rule as a BGP route and validates it." } }
+        - { id: count, text: { en: "The counter of dropped packets increases on PE1." } }
+        - { id: nexthop, text: { en: "PE1 changes the next hop of the victim's prefix to Null0." } }
+        - { id: write, text: { en: "The engineer describes the flood and the action in a class map and a policy map on P1." } }
+    answer:
+      sequence: [write, attach, bgp, apply, count]
+    explanation:
+      correct:
+        en: "The controller needs the class map and the policy map of type `pbr` first. Attached under `flowspec`, the policy becomes a BGP route that P1 announces. PE1 validates it, applies it to its interfaces, and drops the packets that match."
+      options:
+        copy: { en: "The rule travels in BGP. The advantage of FlowSpec is that nothing has to be written on each edge router." }
+        nexthop: { en: "This is a blackhole route, which would drop all the traffic of the victim. FlowSpec filters packets and leaves the route unchanged." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+
+  # ------------------------------------------------------------------ 9
+  - id: spcor-qz-17-09
+    objective: "1.5.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A provider refuses its own infrastructure block, 198.51.100.0/24, when a neighbor announces it. PE1 runs IOS XR and applies the policy of the exhibit in the input direction to its transit neighbor. One day, the traffic from the other PEs to the internal server 198.51.100.20 leaves the network through the transit neighbor. PE1 has received 198.51.100.0/25 from this neighbor.
+
+        Which change prevents this fault in the future?
+    exhibits:
+      - id: ex1
+        title: { en: "Input policy of PE1 (IOS XR)" }
+        body: |
+          ```text
+          prefix-set OWN
+            198.51.100.0/24
+          end-set
+          !
+          route-policy FROM-TRANSIT
+            if destination in OWN then
+              drop
+            else
+              pass
+            endif
+          end-policy
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Raise the local preference of 198.51.100.0/24 in the iBGP sessions of PE1" } }
+        - { id: b, text: { en: "Apply FROM-TRANSIT to the transit neighbor in the output direction too" } }
+        - { id: c, text: { en: "Write the entry of OWN as `198.51.100.0/24 le 32`" } }
+        - { id: d, text: { en: "Activate OSPF prefix suppression on the link to the server" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "Without `le`, an entry of a prefix set matches only its exact length. The /24 is refused, but the /25 takes the `else` branch and passes. It is more specific than the internal route, so the traffic to 198.51.100.20 follows it. With `le 32`, the policy drops every prefix inside the block."
+      options:
+        a: { en: "The local preference compares routes to the same prefix. A /25 wins against a /24 because it is longer, whatever its attributes." }
+        b: { en: "The output direction controls what PE1 announces. The false route comes from the neighbor." }
+        d: { en: "This would remove a prefix from OSPF. The /25 would still arrive by BGP and attract the traffic." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
+      - title: "RFC 7454: BGP Operations and Security"
+        url: https://www.rfc-editor.org/rfc/rfc7454.txt
+
+  # ------------------------------------------------------------------ 10
+  - id: spcor-qz-17-10
+    objective: "1.5.6"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        The controller P1 (IOS XR) announces one FlowSpec rule to four edge routers by iBGP. The rule drops UDP packets with source port 123 toward 203.0.113.80. A flood toward this address still passes through the four routers. The exhibit shows what the engineer has found.
+
+        Match each router with the cause of its fault. Each cause can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Findings on the four edge routers" }
+        body: |
+          ```text
+          PE1 (IOS XR)  No rule in BGP. P1 offered IPv4 unicast and IPv4 FlowSpec,
+                        and the session uses IPv4 unicast only.
+          PE2 (IOS XE)  Rule valid in BGP, applied to no interface at all.
+          PE3 (IOS XR)  Rule valid in BGP, applied to all the interfaces except
+                        the one where the flood enters.
+          PE4 (IOS XR)  Rule valid in BGP, applied to all the interfaces.
+                        Matched packets: 0. The flood that enters has the UDP
+                        source port 19.
+          ```
+    body:
+      reuse: false
+      items:
+        - { id: rate, text: { en: "The action of the rule limits the rate and doesn't drop" } }
+        - { id: install, text: { en: "`local-install interface-all` is missing" } }
+        - { id: family, text: { en: "The FlowSpec address family isn't configured for P1" } }
+        - { id: valid, text: { en: "The validation of the rule has failed" } }
+        - { id: cond, text: { en: "The conditions of the rule describe other packets" } }
+        - { id: disable, text: { en: "The interface contains `ipv4 flowspec disable`" } }
+      targets:
+        - { id: t1, text: "PE1" }
+        - { id: t2, text: "PE2" }
+        - { id: t3, text: "PE3" }
+        - { id: t4, text: "PE4" }
+    answer:
+      mapping:
+        t1: family
+        t2: install
+        t3: disable
+        t4: cond
+    explanation:
+      correct:
+        en: "Follow the rule from BGP to the packets. PE1 doesn't receive it, because the session has no FlowSpec family on its side. PE2 has it in BGP and installs it nowhere. On PE3, one interface is exempted, and the flood enters there. PE4 applies the rule everywhere, but its flood comes from port 19 and not from port 123."
+      options:
+        rate: { en: "The rule drops, as the stem says. A rate limit would show matched packets, some of them transmitted." }
+        valid: { en: "The rule is valid on the three routers that have it, and PE1 hasn't received it." }
+    references:
+      - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing BGP Flowspec"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-bgp-flowspec.html
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Flow Specification Client"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_bgp-flow-specification-client.html
