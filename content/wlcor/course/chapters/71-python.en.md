@@ -1,4 +1,4 @@
-The exam doesn't ask you to write a program. It shows a short script and asks what it prints, which value it reads, or which line is wrong. This chapter reads four small scripts that a wireless team could use: a list of clients, a function that sorts them, a search for repeated failures and a call to the Meraki dashboard. Every script was run with Python 3, and the outputs are real; only the answer of the dashboard was simulated. The APIs themselves are in chapter 73, NETCONF in chapter 72.
+The exam doesn't ask you to write a program. It shows a short script and asks what it prints, which value it reads, or which line is wrong. This chapter reads four small scripts that a wireless team could use: a list of clients, a function that sorts them, a search for repeated failures and a call to the Meraki dashboard. The APIs themselves are in chapter 73, NETCONF in chapter 72.
 
 <!-- section: values-containers | objectives: 7.1.1 -->
 ## Values, lists and dictionaries
@@ -35,9 +35,9 @@ None
 | `clients[0]["ssid"]` | `KeyError`: this key doesn't exist |
 | `clients[0].get("ssid")` | `None`, without an error |
 
-**Square brackets make a list, braces make a dictionary.** A number between brackets is a position; a string between brackets is a key.
+**Square brackets make a list, braces with `key: value` pairs make a dictionary.** After a name, a number between brackets is a position, and a string is a key. Braces with single values make a **set**: `{"AP1", "AP2"} - {"AP2"}` gives `{'AP1'}`, a quick way to find the missing access points.
 
-**Types matter.** Here `rssi` is an integer and `band` is a string. So `clients[3]["band"] == 6` is `False`: the string `"6"` isn't the number 6. `None` means "no value". It is not zero.
+**Types matter.** Here `rssi` is an integer and `band` is a string. So `clients[3]["band"] == 6` is `False`: the string `"6"` isn't the number 6. Strings are also sorted character by character: `sorted(["36", "100"])` gives `['100', '36']`, and `sorted(["36", "100"], key=int)` gives the numeric order. `None` means "no value". It is not zero.
 
 > **Exam trap.** RSSI values are negative. For Python, `-58 > -79` is `True`: −58 dBm is the stronger signal. A condition such as `rssi < -70` therefore selects the **weak** clients.
 
@@ -69,7 +69,7 @@ AP3 no data
 ```
 
 - `def` creates the function. Its body runs only when the function is **called**.
-- `client` is a required parameter. `min_rssi` and `min_snr` have **default values**, so the call can leave them out.
+- `client` is a required parameter. `min_rssi` and `min_snr` have **default values**, so the call can leave them out. A default value is created only once, with the function: a list as a default value is shared by all the calls. The usual form is `group=None`.
 - `return` ends the function at once. The lines after it don't run.
 - `if`, `elif` and `else` are tested from top to bottom, and only the first true branch runs.
 - **Indentation** defines the blocks. The four spaces are syntax, not decoration.
@@ -228,7 +228,7 @@ The last line of a Python error message gives the type of the exception. The lin
 | `KeyError` | The key isn't in the dictionary | `event["failurestep"]` instead of `failureStep`: keys are case-sensitive |
 | `IndexError` | Position after the end of the list | `clients[4]` in a list of four clients |
 | `TypeError` | Operation on the wrong type | `None < 20`, or `"Channel " + 36` |
-| `ValueError` | Right type, impossible value | `int("auto")` for a channel number |
+| `ValueError` | Right type, impossible value | `int("auto")` for a channel number, or `int("-79.0")` for an RSSI: `float()` accepts the decimal point |
 | `NameError` | Name never defined, or a missing `import` | `true` instead of `True` |
 | `IndentationError` | A block isn't indented correctly | No indented line after `for ...:` |
 

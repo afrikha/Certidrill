@@ -12,7 +12,19 @@ A Catalyst 9800 can be managed by a program instead of a person. YANG describes 
 | **List** | Several entries of the same form | `wlan-cfg-entry`, one for each WLAN profile |
 | **Leaf** | One value with a type | `wlan-id`, `ssid` |
 
-Each node is either **configuration** (it can be written) or **state data** (read only). On the controller, the end of the module name helps you to choose:
+Each node is either **configuration** (it can be written) or **state data** (read only). A **tree diagram** (RFC 8340) shows it for a whole module:
+
+```text
++--rw wlan* [profile-name]
+   +--rw profile-name    string
+   +--rw ssid            string
+   +--rw enabled?        boolean
+   +--ro client-count?   uint32
+```
+
+`rw` is configuration and `ro` state data. The star marks a list, the brackets its key, and the question mark an optional leaf. In the module itself, `mandatory true` means that each entry needs the leaf, and `range` limits a number.
+
+On the controller, the end of the module name helps you to choose:
 
 | Module name | Content | Examples |
 | --- | --- | --- |
@@ -128,7 +140,7 @@ By default, `edit-config` **merges** the new data with the existing data. The at
 | Value | Effect on the element | If the data exists | If it doesn't exist |
 | --- | --- | --- | --- |
 | `merge` (default) | Adds or updates | Updated | Created |
-| `replace` | Puts the new data in place of the old | Replaced | Created |
+| `replace` | Puts the new data in place of the old: a leaf that is left out goes back to its default value | Replaced | Created |
 | `create` | Creates only | Error `data-exists` | Created |
 | `delete` | Deletes | Deleted | Error `data-missing` |
 | `remove` | Deletes | Deleted | No error |
@@ -155,7 +167,7 @@ WLC-1(config)# netconf-yang feature candidate-datastore
 This command has three consequences:
 
 1. NETCONF and RESTCONF restart, and the open sessions are lost.
-2. The running datastore is **no longer writable** through NETCONF. An `edit-config` with target running fails.
+2. The running datastore is **no longer writable** through NETCONF. An `edit-config` with target running fails, and the hello no longer contains the capability `writable-running`.
 3. Each change needs two steps: `edit-config` to candidate, then `commit`.
 
 The candidate is **shared** by all sessions. If two scripts write in it at the same time, the first `commit` applies the changes of both. That is why the usual order is:
@@ -165,7 +177,9 @@ The candidate is **shared** by all sessions. If two scripts write in it at the s
 3. `commit`, or `discard-changes` to give up.
 4. `unlock`.
 
-**Confirmed commit.** The change is applied, but it is canceled if a second `commit` doesn't arrive in time: 600 seconds by default. This helps when a change can cut your own access. A team changes the configuration of a remote controller and loses the connection. Nobody can send the confirmation, so the controller returns to the previous configuration by itself.
+The lock on the candidate is **refused** while it contains uncommitted changes, even those of another session. Send `discard-changes` first, then `lock`. When the lock is released, the changes that weren't committed are dropped.
+
+**Confirmed commit.** A `commit` with `confirmed` applies the change, but the change is canceled if a normal `commit` doesn't arrive in time: 600 seconds by default. A second `commit` with `confirmed` isn't the confirmation: it starts the timer again. Without the `persist` parameter, the end of the session cancels the change at once. This helps when a change can cut your own access. A team changes the configuration of a remote controller and loses the connection. Nobody can send the confirmation, so the controller returns to the previous configuration by itself.
 
 A change in running isn't a change in startup. The IOS XE guide documents a `save-config` RPC, which copies the running configuration to startup, as `write memory` does.
 
@@ -188,13 +202,13 @@ with manager.connect(
     password=os.environ["WLC_PASSWORD"],
     device_params={"name": "iosxe"},
 ) as m:
+    m.discard_changes()
     with m.locked("candidate"):
-        m.discard_changes()
         m.edit_config(target="candidate", config=payload)
         m.commit()
 ```
 
-The first `with` closes the session at its end, and the second one releases the lock, even after an error. `discard_changes()` removes an old draft before the new work. If you delete the `commit()` line, the script ends without an error, but nothing changes in the running configuration.
+The first `with` closes the session at its end, and the second one releases the lock, even after an error. `discard_changes()` comes **before** the lock: it removes an old draft, which would make the lock fail. If you delete the `commit()` line, the script ends without an error, but nothing changes in the running configuration.
 
 Where to look when such a script fails:
 
@@ -204,6 +218,7 @@ Where to look when such a script fails:
 | Connection accepted, login refused | Password, privilege level, or AAA authorization |
 | `commit()` raises `MissingCapabilityError` | The candidate datastore isn't enabled on the controller |
 | `lock-denied` | Another session holds the lock: see `show netconf-yang datastores` |
+| `commit()` fails with `in-use` | Somebody else has locked running or the candidate. The session ID 0 means a lock taken in the CLI, with `configure terminal lock` |
 | `unknown-element` | An element name that isn't in the model |
 
 <!-- section: subscriptions | objectives: 7.2.1 -->
@@ -216,7 +231,7 @@ Reading 3,000 clients again and again is slow. With **model-driven telemetry**, 
 | Who opens the connection | The collector | The controller |
 | Where the subscription is | In the session | In the running configuration |
 | After a disconnection or a restart | Must be created again | Starts again by itself |
-| Transport | NETCONF, gRPC or gNMI | gRPC |
+| Transport | NETCONF or gNMI | gRPC |
 
 ```text
 WLC-1(config)# telemetry ietf subscription 101
@@ -229,9 +244,11 @@ WLC-1(config-mdt-subs)# end
 WLC-1# show telemetry ietf subscription 101 detail
 ```
 
-This subscription sends the traffic counters of the clients, with their last RSSI and SNR, every **60 seconds**: the period is in **hundredths** of a second. The other policy is **on-change**, which sends an update only when a value changes. Not all model paths support it.
+This subscription sends the traffic counters of the clients, with their last RSSI and SNR, every **60 seconds**: the period is in **hundredths** of a second. The other policy is **on-change**: the first update contains all the subscribed data, and the next ones are sent only when a value changes. Not all model paths support it.
 
-The controller needs `netconf-yang` or `restconf` before it can publish telemetry, even toward a gRPC receiver.
+A subscription uses **one receiver**. If you configure several, only the first valid one gets the data: create a second subscription for a second collector.
+
+Enable `netconf-yang` before you configure telemetry, even toward a gRPC receiver.
 
 <!-- section: key-points -->
 ## Key points
@@ -242,5 +259,5 @@ The controller needs `netconf-yang` or `restconf` before it can publish telemetr
 - `get-config` returns configuration only; `get` also returns clients and other state data.
 - `edit-config` merges by default. `create` and `delete` can fail; `remove` doesn't fail on missing data.
 - With the candidate datastore, running can't be written directly: edit, then `commit`.
-- The candidate is shared: lock it. A confirmed commit returns to the old configuration after 600 seconds by default.
+- The candidate is shared: lock it. An old draft makes the lock fail: discard it first. A confirmed commit returns to the old configuration after 600 seconds by default.
 - Dial-in telemetry ends with its session; dial-out is in the configuration.

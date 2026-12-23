@@ -83,6 +83,13 @@ Two monitoring calls are useful for a support team:
 
 With `{"assoc": 1, "auth": 40, "dhcp": 0, "dns": 0, "success": 210}`, the network has 41 failures, and 40 of them are at authentication. Look at the RADIUS server or the keys, not at the DHCP scope.
 
+One request covers **7 days** at most. For a month, send several requests, each with its own `t0` and `t1`, and add the counters.
+
+Two other calls answer frequent questions:
+
+- `GET /networks/{networkId}/wireless/airMarshal` lists the foreign SSIDs that were heard. The type `rogue` was seen on your LAN and isn't on the allow list; `spoof` has the name of one of your SSIDs.
+- `GET /devices/{serial}/wireless/status` shows each SSID of one access point. With `enabled: true` and `broadcasting: false`, the SSID is outside its availability schedule.
+
 <!-- section: limits-pagination | objectives: 7.3.1 -->
 ## Meraki dashboard: limits, pages and batches
 
@@ -110,7 +117,7 @@ def get_all(url, headers):
     return rows
 ```
 
-After a 429, `continue` sends the **same** request again, because `url` hasn't changed. `resp.links` is the `Link` header, already decoded. On the last page there is no `next`: `url` becomes `None`, and the loop stops. If you delete the last line of the loop, the script asks for the first page forever.
+After a 429, `continue` sends the **same** request again, because `url` hasn't changed. `resp.links` is the `Link` header, already decoded. Without `continue`, the script would read `Link` in the 429, find no `next`, and return an incomplete list without an error. On the last page there is no `next` either: `url` becomes `None`, and the loop stops. If you delete the last line of the loop, the script asks for the first page forever.
 
 **Action batches.** One `POST` to `/organizations/{organizationId}/actionBatches` can hold many changes. All of them succeed, or none is applied. A synchronous batch holds up to 20 actions, an asynchronous one up to 100. The batch runs only when `confirmed` is true.
 
@@ -137,6 +144,8 @@ The answer contains `Token`. All the other calls send it in the header `X-Auth-T
 | `GET /dna/intent/api/v1/sites/{siteId}/wirelessSettings/ssids` | SSIDs of a site |
 | `POST` on the same path | Creates an SSID; the site must be **Global** |
 | `POST /dna/intent/api/v1/wirelessControllers/{deviceId}/provision` | Sends the design to a controller |
+
+Times are in **milliseconds** since 1970, not in seconds. Without `startTime` and `endTime`, `assuranceIssues` covers the last 24 hours only. Its `offset` starts at 1: with pages of 100, the second page starts at 101.
 
 Part of a `client-detail` answer:
 
@@ -170,7 +179,7 @@ The client is connected through AP1. `rssi` and `snr` are the **minimum** values
 }
 ```
 
-Then `GET /dna/intent/api/v1/tasks/{id}` gives the `status`: `PENDING`, `SUCCESS` or `FAILURE`. After a failure, the call `/tasks/{id}/detail` gives the `failureReason`.
+Then `GET /dna/intent/api/v1/tasks/{id}` gives the `status`: `PENDING`, `SUCCESS` or `FAILURE`. A task created a moment ago can answer 404 for a short time: wait for `Retry-After`, then ask again. After a failure, the call `/tasks/{id}/detail` gives the `failureReason`.
 
 > **Exam trap.** `202` isn't "the SSID is on the air". First, the task can still fail. Second, creating an SSID is a **design** step: it must be in a wireless network profile, and the controller must be provisioned (chapter 48).
 
@@ -183,6 +192,8 @@ RESTCONF (RFC 8040) gives access to the YANG models of the controller over HTTPS
 WLC-1(config)# ip http secure-server
 WLC-1(config)# restconf
 ```
+
+The web server process, `nginx`, must be running for RESTCONF. NETCONF doesn't need it.
 
 This request reads the policy tag of each access point:
 
@@ -202,7 +213,7 @@ curl -s -u netops https://wlc-1.example.com/restconf/data/Cisco-IOS-XE-wireless-
 }
 ```
 
-The path has fixed parts: `/restconf/data/`, then the **module name**, a colon, and the first container. The next names go down the tree. Configuration is in `-cfg` modules; for live client data, use `Cisco-IOS-XE-wireless-client-oper:client-oper-data`, where `traffic-stats` contains `most-recent-rssi` and `most-recent-snr`.
+The path has fixed parts: `/restconf/data/`, then the **module name**, a colon, and the first container. The next names go down the tree. Configuration is in `-cfg` modules; for live client data, use `Cisco-IOS-XE-wireless-client-oper:client-oper-data`, where `traffic-stats` contains `most-recent-rssi` and `most-recent-snr`. The parameter `fields` limits the answer: `?fields=ap-tag(ap-mac;policy-tag)` returns only these two leaves of each entry.
 
 | Method on `ap-tags` | Effect | Code |
 | --- | --- | --- |

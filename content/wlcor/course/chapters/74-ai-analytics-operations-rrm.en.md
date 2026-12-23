@@ -36,13 +36,13 @@ A **baseline** is the behavior that the model predicts for **this** network and 
 | DHCP time | DHCP server or relay slow |
 | Association failures | Radio, or WLAN settings |
 
-In the **Baselines** view, green is the predicted range, blue the measured average, and red an AI-driven issue.
+In the **Baselines** view, each building is a circle: its size follows the number of clients, and red means that it has issues. In the chart of one building, green is the predicted range, blue the measured average, and red an AI-driven issue.
 
 **A case.** A hospital has two sites. DHCP takes about 0.2 seconds at site A, and 1.5 seconds at site B, through a slow WAN link. One morning, it takes 1.4 seconds at both sites. With a fixed limit of 2 seconds, nothing happens. With baselines, site A raises an issue, because 1.4 is far above its range. Site B doesn't: this is its normal value.
 
 > **Exam trap.** A baseline describes what is **usual**, not what is **good**. A site that has always been slow has a slow baseline and no AI-driven issue. To find it, compare it with other sites.
 
-Two consequences: a new network has no history to learn from, and an AI-driven issue is not an immediate alarm. Cisco's guide says that it can take up to **five hours** to appear. For a controller that goes down, the normal Assurance issues are the right tool.
+A new network has no history to learn from, and an AI-driven issue is not an immediate alarm. The Assurance guide for release 2.3.7 says that it can take up to **five hours** to appear. For a controller that goes down, the normal Assurance issues are the right tool.
 
 <!-- section: trends-comparisons | objectives: 7.4.1 -->
 ## Trends, advisories, heatmaps and comparisons
@@ -51,11 +51,11 @@ The other views of AI Network Analytics look at longer periods.
 
 | View | What it shows | Period |
 | --- | --- | --- |
-| **Trend deviations** | A slow change in capacity, coverage or throughput | Long term |
-| **AP performance advisories** | Access points that give a poor experience again and again, with a probable cause for each band | Four weeks of data |
-| **Network heatmap** | All access points on one page, for one KPI: the darker the block, the more significant the value | A month or a day |
-| **Peer comparison** | Your network against other networks of **similar size** | Last three months |
-| **Network comparison** | Two of your **buildings**, access point families or device types | By day of the week |
+| **Trend deviations** | A slow change in capacity, coverage or throughput. **Intra-site**: a radio unlike the others of its building. **Inter-site**: a building unlike the others. A filter without any insight is hidden | Long term |
+| **AP performance advisories** | Access points that give a poor experience again and again, compared with reference radios without a problem, and a probable cause for each band | Four weeks of data |
+| **Network heatmap** | All access points on one page, for one KPI: the darker the block, the more significant the value (high for the client count, **low** for the RSSI) | A month or a day |
+| **Peer comparison** | Your network against other networks of **similar size**, for example interference, packet failure rate or radio resets | Last three months |
+| **Network comparison** | Two of your **buildings**, access point families or device types (for these: onboarding, AAA and DHCP times) | By day of the week |
 
 Choose the view from the question:
 
@@ -72,19 +72,22 @@ Choose the view from the question:
 <!-- section: endpoint-analytics | objectives: 7.4.1, 7.5.1 -->
 ## AI Endpoint Analytics: knowing the devices
 
-You can't write a policy for a device that you don't recognize. AI Endpoint Analytics gives each endpoint four labels: **type, manufacturer, model and operating system**. An endpoint without all four is only partially profiled.
+AI Endpoint Analytics gives each endpoint four labels: **type, manufacturer, model and operating system**. An endpoint without all four is only partially profiled.
 
 **Sources:** traffic inspection by Catalyst 9000 switches, attributes from ISE, data from Catalyst 9800 controllers for wireless endpoints, a telemetry appliance that reads mirrored traffic, and an inventory database such as ServiceNow.
 
-**Role of machine learning:** it puts unknown devices with the same behavior in one group and **proposes** a rule. For example, forty devices look alike: they are probably the new infusion pumps. The administrator accepts or changes the proposal.
+**Role of machine learning:** it puts unknown devices with the same behavior in one group and **proposes** a rule. The administrator accepts or changes the proposal.
 
-**Trust score:** from **1** (low trust) to **10** (high trust). It goes down when something doesn't fit:
+**Several rules** can match one device, each for its own labels. If they disagree on a label, the order is: endpoint registered by an administrator, custom rule, Cisco system rule, smart grouping rule. In a rule, *Contains*, *Equals* and *Starts With* are case-sensitive; when the case of the letters varies, use *Matches*.
+
+**Trust score:** from **1** (low trust) to **10** (high trust): 1 to 3 is low, 4 to 6 medium, 7 to 10 high. It goes down when something doesn't fit:
 
 - the profile changes, for example from Linux to macOS;
 - the endpoint behaves in another way than its type (AI spoofing detection, computed in the cloud);
-- a NAT router hides other devices.
+- a NAT router hides other devices, or several endpoints have the same MAC address;
+- a scan finds open ports or weak credentials, or the endpoint contacts an IP address with a bad reputation.
 
-The administrator can then apply an adaptive network control policy of ISE, such as quarantine. With randomized MAC addresses, Catalyst Center can follow the endpoint with a unique identifier from ISE instead of the MAC address, and the score is kept.
+The administrator can then apply an adaptive network control (ANC) policy of ISE, such as quarantine. After the repair, a **reset** clears the score and this policy, and asks for a justification. With randomized MAC addresses, Catalyst Center can follow the endpoint with a unique identifier from ISE instead of the MAC address, and the score is kept.
 
 <!-- section: issues-reasoning | objectives: 7.5.1 -->
 ## From an issue to its cause
@@ -96,18 +99,18 @@ Assurance shows problems as **issues**. They don't all come from the same place:
 | Threshold-based | A condition that is met; the limit can be changed for certain issues | No activity on a radio for 60 minutes |
 | AI-driven | A deviation from the baseline | Unusual onboarding time or roaming failures |
 
-Each type has a **priority**: P1 critical, P2 major (several devices or clients), P3 minor and local, P4 warning.
+Each type has a **priority**: P1 critical, P2 major (several devices or clients), P3 minor and local, P4 warning. For another threshold at one site only, create custom issue settings (a network profile for Assurance) instead of changing the global ones.
 
-An AI-driven issue contains the **problem** (measured value against the predicted one), the **impact** (places, clients, access points), the **root cause analysis** (probable causes) and the **suggested actions**. The first question is usually the impact: twelve clients on one access point isn't the same incident as all clients of one RADIUS server.
+An AI-driven issue contains the **problem** (measured value against the predicted one), the **impact** (places, clients, access points), the **root cause analysis** (probable causes) and the **suggested actions**. In the chart, a yellow bar marks a similar event of the past. The first question is usually the impact: twelve clients on one access point isn't the same incident as all clients of one RADIUS server.
 
-The **Machine Reasoning Engine** goes further for certain issues. It does what an engineer would do: run commands on devices, read the answers, and choose the next step. For wireless clients, it covers two issues, which need the ISE syslog messages: *AAA server rejected clients* and *AAA server timeout*.
+The **Machine Reasoning Engine** goes further for certain issues: like an engineer, it runs commands on devices, reads the answers, and chooses the next step. For authentication failures of wireless clients, two issues use the ISE syslog messages: *AAA server rejected clients* and *AAA server timeout*. ISE must be integrated with Catalyst Center, and Catalyst Center must be a remote logging target in ISE.
 
 1. Open the issue and start the analysis (**Run Machine Reasoning**).
 2. Read the **Conclusions** tab: the cause.
 3. Read the **Reasoning Activity** tab: each step, with its commands. This is how you check the conclusion.
-4. Correct the fault, then set the issue to **Resolve**. Some issues are resolved automatically when their condition disappears.
+4. Correct the fault, then set the issue to **Resolve**. Some issues are resolved automatically when their condition disappears. For planned work, **Ignore** hides an issue for a chosen number of hours.
 
-**AI Assistant** takes questions in natural language, for example about the performance of clients or devices, and helps with the documentation.
+**AI Assistant** takes questions in natural language. It uses the sites of the page that you are viewing, so name any other site in the question. The default mode gives quick answers; the **deep reasoning** mode is for long investigations over several devices, networks or periods. It doesn't change the network.
 
 Conditions that are often forgotten:
 
@@ -129,13 +132,13 @@ Standard RRM decides from the last **10 minutes** of data. A meeting that ends c
 | Run | Every 10 minutes by default for channels | Every 30 minutes |
 | RF group role on the controller | Leader or member | **Remote member**; the leader is Catalyst Center |
 
-The urgent functions **stay on the controller**: coverage hole detection, reaction to radar (DFS), event-driven RRM and optimized roaming. They can't wait for an answer from the cloud.
+The urgent functions **stay on the controller**: coverage hole detection, reaction to radar (DFS), event-driven RRM and optimized roaming.
 
 **Busy hour.** You define the hours of highest activity, and a sensitivity for this period:
 
 | Sensitivity in the busy hour | Changes |
 | --- | --- |
-| Low | Crucial ones only: radar, strong interference, persistent rogue on the channel |
+| Low | Crucial ones only: radar, jammed channel, strong interference, persistent rogue on the channel |
 | Medium (default) | Fewer than with high |
 | High | Whenever the radio plan can be better |
 
@@ -148,16 +151,20 @@ Outside the busy hour, the behavior is always that of high sensitivity. Set the 
 - Assigning or changing a profile makes the access points leave and join again for a moment: use a maintenance window.
 - If you remove the profile, the leader role returns to the controller.
 
-The dashboard gives a performance score and **insights**, such as a narrower channel width. The **simulator** shows the effect of a change before you apply it. An insight changes nothing until you accept it.
+To verify, read the RF group on the controller: the role is Remote-Member, and the leader is the IP address of Catalyst Center.
+
+**Flexible radio assignment** uses the **coverage overlap factor**: the share of a 2.4 GHz cell that other 2.4 GHz radios already cover. A radio is redundant from 100 % with low sensitivity, 95 % with medium, 90 % with high and outside the busy hour.
+
+The dashboard gives a performance score and **insights**, such as a narrower channel width. The **simulator** shows the effect of a change before you apply it, but it ignores the busy hour, data rates, client limit, RX SOP and coverage hole detection, among others. An insight changes nothing until you accept it.
 
 <!-- section: ai-rrm-dashboard | objectives: 7.6.1 -->
 ## AI-RRM on the Meraki dashboard
 
-The principle is the same, without Catalyst Center: the access points send anonymous radio data to the cloud, which uses the last **14 days**. You enable it for each network, with these parts:
+Without Catalyst Center, the access points send anonymous radio data to the cloud, which uses the last **14 days**. You enable it for each network, with these parts:
 
 - **AI channel planning** keeps a list of channels to avoid **for each access point**, after repeated radar events or jamming. The channel comes back after one to six days, according to the severity.
-- **Busy hour**, automatic (from six weeks of history) or manual. During it, channel changes are reduced, but **power changes continue**.
-- **Flexible Radio Assignment** turns off 2.4 GHz radios that only add interference. It needs AI-RRM.
+- **Busy hour**, automatic (from six weeks of history) or manual. During it, channel changes are reduced, but **power changes continue**. Exceptions: radar, a jammed channel, a new access point, or strong interference from rogues that persists.
+- **Flexible Radio Assignment** turns off 2.4 GHz radios that only add interference: their target power is **Off**. It needs AI-RRM. If you disable it, these radios return within 30 minutes.
 
 AI-RRM uses the limits of your RF profiles, such as the channel list, and doesn't modify them. If you turn AI-RRM off, standard RRM continues.
 
