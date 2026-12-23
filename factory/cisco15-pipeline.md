@@ -41,6 +41,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clhct-6 (ch. 44, 51–53) | Quatre chapitres, 0 problème ; PSTN cloud pour les utilisateurs Unified CM : seulement avec une route list, phrase de CLCOR 53 corrigée |
 | C-clhct-5 (ch. 36, 41–43) | Quatre chapitres, 0 problème ; nom du statut après désactivation et licences d’hôte des invités : pages en désaccord, pas de question |
 | C-clhct-7 (ch. 61–64) | Quatre chapitres, 0 problème ; réunions Zero-Trust dans le navigateur et sous Linux : pages en désaccord, pas de question |
+| Q-clcor-3c | 59 questions, 0 problème ; local route group sans valeur : règle lue dans le design validé 12.x seulement (4 questions) |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -54,3 +55,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 24, 25 et 26 : corrections et compléments listés dans factory/reports/Q-clcor-2b.md (ordre KPML et rtp-nte, SIP INFO, referto-passing, supplementary-service media-renegotiate, session target registrar, appareils SIP tiers, utils itl reset), à reprendre au FIX.
 - CLCOR ch. 53 : phrase sur le PSTN cloud corrigée (vrai seulement sans route list, page x3f0tm). Une question sur ce point doit dire si une route list existe.
 - CLHCT ch. 12 : « The user becomes inactive » à remplacer par « The user is deactivated » au FIX (nom du statut différent selon les pages).
+- CLCOR ch. 32 et 33 : compléments facultatifs dans factory/reports/Q-clcor-3c.md (local route group à <None> sauté, horaires et hunt pilot, groupe d’interception, extension mobility), à voir au FIX.
