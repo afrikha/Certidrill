@@ -1,0 +1,18 @@
+# Cisco wave 16 — 350-501 SPCOR and 300-510 SPRI (CCNP Service Provider)
+
+Set up on 2026-12-23, during the correction passes of wave 15, on the owner's instruction "continue avec la vague suivante, ne t'arrête plus, ne fais plus attention aux crédits". Choice: the next two exams of the order in `factory/reports/R-cisco-19.md`, section 4. SPCOR is the core exam of CCNP Service Provider and SPRI its routing concentration: together they give the whole certification.
+
+## Decisions
+- Same choices as the previous waves (owner, 2026-12-07): realistic mock exams (bank ≈ questionCount max × 10 × 1.05), pass threshold 80 % (Cisco publishes pass/fail only), all or nothing, types single/multi/dragdrop/ordering, English only.
+- Version: the one confirmed by R-cisco-32 (SPCOR) and R-cisco-33 (SPRI). Both exams are at v1.1 since 2024-09-20 and Cisco reviews the track each year: if a new version or a retirement is announced, change the choice before the architect step.
+- No commercial AI model name in the content.
+- An answer never rests on a deduction about a product: the deciding fact is on an official page, or in the stem.
+- At most 10 agents at once, wave 15 included. A pull request is opened only when the owner asks for it.
+
+## Runs
+| Run | Result |
+|---|---|
+| Orchestrator | wave 16 set up |
+| Orchestrator (tâches R) | tâches R-cisco-32 et R-cisco-33 écrites |
+
+## Review / FIX notes
