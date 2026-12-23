@@ -8,8 +8,8 @@ A WLAN has no multicast group of its own. The clients join from their VLAN, and 
 | Situation of the client | What to know |
 | --- | --- |
 | One VLAN in the policy profile | The simple case: bring the stream to that VLAN |
-| **VLAN group** in the policy profile | Works only with access points in **local mode**; the same stream is copied for each VLAN |
-| VLAN returned by RADIUS (**AAA override**) | Supported by IOS XE 17.18; the stream must reach the returned VLAN |
+| **VLAN group** in the policy profile | Works only with access points in **local mode**; Cisco asks for a multicast VLAN, because the stream is otherwise copied for each VLAN |
+| VLAN returned by RADIUS (**AAA override**) | Supported by IOS XE 17.18 (since 17.9.5, 17.12.2 and 17.14); the stream must reach the returned VLAN. The FlexConnect branch guide still excludes it for FlexConnect |
 | FlexConnect local switching | The access point receives the stream from the branch switch, in the client VLAN |
 | Traffic through a mobility tunnel | Cisco's restriction list says that multicast isn't supported there |
 
@@ -46,7 +46,7 @@ The feature needs central switching. It isn't supported in FlexConnect or in an 
 <!-- section: filter-broadcast | objectives: 3.3.1 -->
 ## Filter, broadcast and non-IP multicast
 
-By default, clients may join any group. On a guest WLAN, that is rarely wanted. **Multicast filtering** makes the controller drop the membership requests of the clients (IGMP and MLD) for the WLANs of that policy profile:
+By default, clients may join any group. On a guest WLAN, that is rarely wanted. With **multicast filtering**, the **access points** drop the membership reports of the clients, for the WLANs of that policy profile:
 
 ```text
 WLC-1(config)# wireless profile policy GUEST-POL
@@ -55,7 +55,9 @@ WLC-1(config-wireless-policy)# multicast filter
 WLC-1(config-wireless-policy)# no shutdown
 ```
 
-The controller keeps the multicast service for the other WLANs.
+The filter covers IGMP versions 1 to 3, and MLD reports for groups with a scope greater than 3. Link-local groups (`ff02::`) aren't filtered: IPv6 neighbor discovery uses them. The other WLANs keep the multicast service.
+
+Peer-to-peer blocking doesn't replace this filter: it doesn't apply to multicast traffic.
 
 Three kinds of group traffic have separate commands. The last two are off by default:
 
@@ -141,8 +143,10 @@ The settings that decide:
 | --- | --- |
 | `ap dot11 5ghz media-stream multicast-direct admission-besteffort` | Uses best effort when the stream can't be prioritized; with `no`, the stream is dropped |
 | `ap dot11 5ghz media-stream multicast-direct radio-maximum` | Streams per radio; 0 means no limit, the default |
-| `ap dot11 5ghz media-stream multicast-direct client-maximum` | Streams per client; 0 means no limit, the default |
+| `ap dot11 5ghz media-stream multicast-direct client-max` | Streams per client; 0 means no limit, the default |
 | `ap dot11 5ghz cac media-stream max-bandwidth` | Share of the radio for media streams, 5 to 85 % |
+| `ap dot11 5ghz cac media-stream multicast-direct min-client-rate` | Minimum PHY rate; a slower client doesn't receive the stream as unicast |
+| `ap dot11 5ghz media-stream video-redirect` | Sends the unicast video to the best-effort queue |
 | `rrc-evaluation` with `initial` or `periodic`, in the stream | Checks once, or again at intervals |
 | `violation` with `drop` or `fallback`, in the stream | What happens when a **periodic** check fails |
 
@@ -186,7 +190,7 @@ Client MAC        Client IP       Status
 0050.5600.1a2c    10.20.120.44    MC_ONLY
 ```
 
-`MC2UC` means multicast to unicast: conversion is allowed for the first client. The second one receives multicast only.
+`MC2UC` stands for multicast to unicast. The names suggest that conversion is allowed for the first client and not for the second, but Cisco's pages don't define these values. Confirm with the settings below.
 
 | Command | What it proves |
 | --- | --- |
@@ -202,7 +206,7 @@ Work from the wire to the air:
 | No client receives anything, on any access point | Stream missing in the VLAN, or CAPWAP group (chapter 31) |
 | Clients of one VLAN only receive nothing | PIM, trunk or querier for that VLAN |
 | Guests receive nothing, employees do | `multicast filter` in the guest policy profile |
-| Poor picture, client in `MC_ONLY` | Group address outside the range, band or WLAN setting missing |
+| Poor picture, frames still multicast on the air | Group address outside the range, band or WLAN setting missing |
 | First viewers perfect, later ones poor or refused | Admission control: bandwidth or maximum reached |
 | Same stream several times on one radio | VLAN group without a multicast VLAN |
 
@@ -211,7 +215,7 @@ Work from the wire to the air:
 
 - The VLAN of the client decides whether it gets the stream: policy profile, VLAN group or AAA override.
 - A multicast VLAN gives one MGID for several client VLANs. Local mode with central switching only.
-- `multicast filter` stops the membership requests of a WLAN. Broadcast and non-IP multicast are off by default.
+- With `multicast filter`, the access points drop the membership reports of a WLAN. Broadcast and non-IP multicast are off by default.
 - DMS is asked for by an 802.11v client. Media Stream is defined by the administrator.
 - Media Stream: global, stream range, band (disabled first), WLAN (shut first). Four settings, all necessary.
 - Refused streams go to best effort or are dropped, according to the band setting.

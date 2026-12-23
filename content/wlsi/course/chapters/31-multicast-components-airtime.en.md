@@ -61,6 +61,7 @@ WLC-1(config)# wireless multicast 239.10.1.1
 - `wireless multicast` followed by an **address** enables multicast over multicast with this CAPWAP group. The command without an address selects multicast over unicast.
 - `ip igmp snooping` lets the controller read the clients' reports. If snooping is disabled globally, it is disabled in every VLAN, whatever the setting of the VLAN.
 - `ip igmp snooping querier` is needed only when no multicast router in the VLAN sends queries.
+- For IPv6 groups, the equivalent is **MLD snooping**, with `ipv6 mld snooping`. It is disabled in all VLANs by default.
 
 Rules for the CAPWAP group address:
 
@@ -70,6 +71,8 @@ Rules for the CAPWAP group address:
 | Avoid 239.0.0.x and 239.128.0.x | They cause Layer 2 flooding |
 | Never use 224.0.0.251 | It is the address of mDNS |
 | **A different address on each controller** | With a shared address, access points receive the packets of both controllers |
+
+If all access points use IPv4 addresses, this IPv4 group carries the multicast of the IPv4 **and** IPv6 clients. An IPv6 CAPWAP group is needed only when access points have IPv6 addresses.
 
 On the wired side:
 
@@ -95,7 +98,7 @@ An MGID is built from **two** values: the Layer 3 group address **and the VLAN**
 
 The same group in two VLANs gives two MGIDs, so two copies of the same video. Chapter 32 shows how a multicast VLAN avoids that.
 
-The access point sends a frame only where the MGID has member clients. Without snooping, multicast is treated much like broadcast.
+The access point sends a frame only where the MGID has member clients. Without snooping, the access points send the stream on **all** the BSSIDs mapped to the client VLAN, with or without a member.
 
 Access points in **monitor**, **sniffer** or **rogue detector** mode don't join the CAPWAP group.
 
@@ -128,7 +131,7 @@ RFC 9119 describes the consequences:
 
 - **Lost quality.** The access point can't know that a frame is lost. The RFC says that a loss of 5 % or more isn't uncommon.
 - **Lost capacity.** A slow frame occupies the channel for longer.
-- **Delay.** When one client of the cell is in power save, the access point keeps all multicast frames until the next DTIM beacon.
+- **Delay.** When one client of the cell is in power save, the access point keeps all multicast frames until the next DTIM beacon. Cisco recommends only the DTIM values 1 and 2: with 5 and a beacon every 100 ms, the frames leave about every 500 ms.
 - **Battery.** Sleeping clients wake up, even for a frame that they then discard.
 
 The airtime can be estimated. This table counts the payload alone, without preambles and waiting times, so the real cost is higher:
@@ -158,7 +161,7 @@ A high mandatory rate is a common but weak answer to poor video. Cisco's design 
 
 Broadcast has the same cost on the air as multicast. On the 9800, `wireless broadcast` and `wireless multicast non-ip` are both **disabled** by default. The first one doesn't concern ARP and DHCP.
 
-IPv6 clients don't need global multicast forwarding either: neighbor discovery and router advertisements work without it.
+IPv6 clients don't need global multicast forwarding either: neighbor discovery and router advertisements work without it. An IPv6 multicast **stream** does need it.
 
 > **Exam tip.** Symptom "video is perfect on the wire and broken for all Wi-Fi clients, with a good signal": think of frames without acknowledgment, not of bandwidth on the uplink.
 
@@ -189,9 +192,9 @@ The state in `show ap multicast mom` must be **Up** for each access point. A few
 | Not Up for the access points of **one** VLAN | PIM or snooping between the management VLAN and that VLAN |
 | All Up, but no client in the group | The client's report: VLAN, snooping, filter |
 | Client in the group, no stream | The wired side: the stream doesn't reach the client VLAN on the controller |
-| Works, then stops after a few minutes | No querier in the VLAN |
+| The group entries disappear, and a capture shows no IGMP query | No querier in the VLAN |
 
-The last line comes from IGMP itself: without queries, clients don't renew their membership, and the entry expires.
+The last line comes from IGMP itself: clients renew their membership when they answer a query. An entry that no report refreshes is deleted.
 
 <!-- section: key-points -->
 ## Key points

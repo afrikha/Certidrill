@@ -50,11 +50,11 @@ WLC-1(config-wlan)# no shutdown
 
 - `transport` accepts `ipv4`, `ipv6` or `both`. Cisco advises one of them, preferably IPv4.
 - `active-query timer` sends a query at intervals to keep the cache fresh: 30 minutes by default, from 1 to 120.
-- `mdns-sd-interface drop` selects the drop mode.
+- `mdns-sd-interface drop` selects the drop mode, and the `no` form returns the WLAN to bridging. Cisco's pages also spell this command `mdns-sd interface`, or `mdns-sd gateway` in older releases.
 
 Since IOS XE 17.9, the gateway sends its packets from the wireless management interface. Older designs needed an SVI with an IP address in each client VLAN.
 
-> **Exam trap.** The global command alone changes nothing for a WLAN that still bridges. The WLAN command alone doesn't work either. A question that shows only one of the two gives you the cause.
+> **Exam trap.** The global command alone changes nothing for a WLAN that still bridges. The WLAN command alone doesn't work either: according to Cisco's mDNS guide for 17.3, a WLAN in gateway mode then drops mDNS. A question that shows only one of the two gives you the cause.
 
 <!-- section: service-lists-policies | objectives: 3.4.1 -->
 ## Service lists and service policies
@@ -91,6 +91,8 @@ WLC-1(config-wireless-policy)# mdns-sd service-policy TEACHER-MDNS
 WLC-1(config-wireless-policy)# no shutdown
 ```
 
+In an IN list, `message-type` chooses the mDNS messages that are accepted: `announcement` (what a device offers), `query` (what a client asks for) or `any`. With `query` alone, the announcements are refused, so the service isn't learned.
+
 With this policy, a Chromecast is learned but never offered. It is in the IN list and missing from the OUT list.
 
 | Missing | Result |
@@ -119,7 +121,7 @@ With lists alone, the tablet still sees 90 Apple TVs. The **location** setting r
 | `regex` | On access points whose name or location matches an expression |
 | `location-group` | In the same group of access points, defined by rules |
 
-The global filter is **`lss`** when you enable the gateway. A filter in the service policy **takes precedence** over the global one.
+The global filter is **`lss`** when you enable the gateway. A filter in the service policy **takes precedence** over the global one. In the **default** service policy, however, the location is disabled, and its content can't be changed: attach your own policy to filter by place.
 
 For the school:
 
@@ -153,7 +155,7 @@ Limits of the mDNS AP: **local** or **monitor** mode only, one mDNS AP per wired
 
 One default setting blocks wired learning. **Wireless multicast link-local** is enabled by default with multicast. While it stays enabled, the controller supports only bridging for that traffic and **doesn't learn wired announcements**. Disable it when the gateway must offer wired services. `show wireless multicast` shows its state.
 
-To limit wired services by place, IOS XE offers filters that use the neighbor access points, or the VLAN and the MAC address of the device. They work in local mode with central switching.
+To limit wired services by place, IOS XE offers filters that use the neighbor access points, or the VLAN and the MAC address of the device. For the second one, the 17.18 guide contradicts itself on the support in local mode with central switching: test it first.
 
 <!-- section: flexconnect-guest | objectives: 3.4.1 -->
 ## FlexConnect and guest anchors
@@ -162,7 +164,7 @@ In **FlexConnect local switching**, mDNS packets don't reach the controller. The
 
 - The access points of one **site tag** share their services. One of them, the primary, keeps the others synchronized and informs the controller, which uses the information for monitoring only.
 - The WLAN mode, the lists and the policy in the policy profile are the same as before.
-- For wired devices, an **mDNS flex profile** gives the VLANs to listen to, 16 at most, and the policy for wired services. It is attached to the flex profile.
+- For wired devices, an **mDNS flex profile** gives the VLANs to listen to, 16 at most, and the policy for wired services. It is attached to the flex profile. The 17.18 guide contradicts itself on a custom policy for wired services; Cisco's note on FlexConnect mDNS uses one, as below.
 
 ```text
 WLC-1(config)# mdns-sd flex-profile BRANCH-MDNS
@@ -175,7 +177,12 @@ WLC-1(config-wireless-flex-profile)# mdns-sd profile BRANCH-MDNS
 
 These VLANs must be on the trunk of the access point. An mDNS AP isn't the answer here, because that function doesn't exist in FlexConnect mode.
 
-With a **guest anchor**, the client's VLAN is on the anchor controller. The **anchor** is the gateway: its WLAN is in gateway mode, and the WLAN on the foreign controller stays in bridging mode. The global gateway is enabled on both.
+With a **guest anchor**, the client's VLAN is on the anchor controller. The global gateway is enabled on both controllers, and the mode of the guest WLAN on the **foreign** controller decides which one works:
+
+| Guest WLAN on the foreign | Guest WLAN on the anchor | Who learns and answers |
+| --- | --- | --- |
+| Bridging | Gateway | The **anchor**: mDNS goes through the mobility tunnel |
+| Gateway | Gateway | The **foreign**: mDNS isn't sent to the anchor |
 
 <!-- section: verify-troubleshoot | objectives: 3.4.1 -->
 ## Verify and troubleshoot
@@ -215,8 +222,9 @@ The last line is important. The gateway answers **discovery** only. The session 
 - mDNS uses 224.0.0.251, UDP 5353, and is link-local: it isn't routed.
 - A WLAN bridges by default. The gateway needs the global command **and** the WLAN mode. Drop blocks mDNS.
 - IN list: what is learned. OUT list: what is answered. Both go in a service policy, attached to the policy profile.
-- `lss` is the default location filter; the filter of the policy wins. Wired services escape location filters by default.
+- `lss` is the default global location filter; the filter of the policy wins. The default policy has none. Wired services escape location filters by default.
 - mDNS AP: local or monitor mode, one per wired VLAN.
 - Wireless multicast link-local prevents the learning of wired services.
 - FlexConnect local switching: the access point is the gateway, per site tag.
+- Guest anchor: the anchor is the gateway if the WLAN bridges on the foreign controller.
 - The gateway doesn't open the ACL for the session.
