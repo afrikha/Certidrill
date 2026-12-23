@@ -76,6 +76,8 @@ Three design cases come from this table.
 
 **A virtual controller.** The hardware models have a certificate installed at the factory. The Catalyst 9800-CL uses a self-signed one, so its peers need its hash. If the certificate is generated again, the hash must be checked again on all of them.
 
+On every model, the certificate of wireless management must be an **RSA** one. Mobility tunnels don't support ECDSA certificates or trustpoints. If the security team wants to replace this certificate, say so before the work.
+
 The **keepalive** settings must also be the same on both sides. Keep the default values unless there is a reason: a slow or saturated link that loses keepalives is a problem to solve, not to hide.
 
 > **Exam trap.** A tunnel that worked for a year and fails just after a switchover isn't a firewall problem. The rule hasn't changed. The identity of the controller has.
@@ -91,7 +93,7 @@ There is no decision to make for the control path: it is always encrypted. The c
 | Tunnel across a network that you don't control | **Recommended** by Cisco |
 | Requirement: "no client traffic in clear text between sites" | Required, even on a private link |
 
-The setting must be **identical on both sides**. If only one controller encrypts, the data path stays down while the control path can be up. This is a classic result of a security change made on one controller only. Plan it as one operation on the two peers, in a maintenance window.
+The setting must be **identical on both sides**. A difference is a common cause of a tunnel that fails, and a classic result of a security change made on one controller only. (For a 9800 with an older AireOS controller, Cisco writes that a mismatch disables the data path.) Plan it as one operation on the two peers, in a maintenance window.
 
 A requirement about "administration messages between controllers" is already met by default. A requirement about "the traffic of visitors" isn't.
 
@@ -156,7 +158,7 @@ Step 3 is essential. "Up" proves the tunnel. It doesn't prove that the profiles 
 
 - Control: UDP 16666, always DTLS. Data: UDP 16667, DTLS optional, same setting on both sides. Not the CAPWAP ports of the access points.
 - Tunnels join the wireless management interfaces. Count the pairs, and open the two ports in both directions for them only.
-- Identity of a peer: address, mobility MAC, its group name, and the hash for a 9800-CL.
+- Identity of a peer: address, mobility MAC, its group name, and the hash for a 9800-CL. RSA certificates only.
 - Set the mobility MAC by hand on a pair with stateful switchover.
 - NAT: static, one-to-one, unique private and public addresses, no PAT.
 - Control down, data up: port 16666 or DTLS. Both down: path or identity. A ping proves neither port.

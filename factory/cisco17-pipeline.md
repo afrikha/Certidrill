@@ -139,6 +139,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | FIX-aitech-course (31-44) | 8 chapitres et 80 questions relus, 6 chapitres et 1 question modifiés, 0 problème |
 | FIX-wlsd-bank-infrastructure (2a, 2b, 2c) | 119 questions relues, 8 modifiées, 0 problème |
 | FIX-wlsd-course (26-210) | 5 chapitres et 1 question modifiés, 0 problème |
+| FIX-wlsd-course (35-37) | 3 chapitres et 4 questions modifiés, 0 problème |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -213,3 +214,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - FIX-aitech-course 31 à 44 : 6 chapitres et la question 34-02 modifiés, relus ; ch. 34 corrigé (reconnaissance des émotions au travail : interdite sauf raisons médicales ou de sécurité). 34-02 confirmée par les lignes directrices de la Commission. Relecture humaine : ch. 34 compliance (relire la page de la Commission), ch. 41 what-is-missing, ch. 43 small-groups.
 - FIX-wlsd-bank-infrastructure 2a, 2b et 2c : 8 questions modifiées, relues, chiffres refaits. Une erreur corrigée : 2b-lic-two-lines-for-advantage (la matrice classe en Advantage ISSU et les mises à jour progressives, pas les correctifs à chaud du contrôleur). Relecture humaine : 2b-lic-two-lines-for-advantage, 2b-lic-advantage-for-availability, 2b-lic-three-buildings-two-controllers, 2b-rrm-width-for-one-hall et 2c-unused-six-ghz-radios (réécrites), 2a-mnt-pattern-not-as-designed. Même correction demandée pour le chapitre 23 et son quiz.
 - FIX-wlsd-course 26 à 210 : 5 chapitres et la question 29-09 modifiés, relus ; les quatre phrases douteuses sont confirmées sur les pages (SNR 25, bornes au centre, 80 MHz aux États-Unis, confinement). Écart : 1 WebFetch cisco.com sur 11 avec une commande locale. Relecture humaine : ch. 28 (largeurs 6 GHz, avis d'un seul guide), ch. 27 (placement automatique), 29-09.
+- FIX-wlsd-course 35 à 37 : 3 chapitres et 4 questions (35-09, 35-10, 36-03, 36-07) modifiés, relus. Causes corrigées : low PMTU (keepalives de path MTU perdus) et écart de chiffrement. Relecture humaine : ch. 36 Low PMTU (une seule note Cisco), 36-03 et 36-07 (résultat de laboratoire donné dans l'énoncé).

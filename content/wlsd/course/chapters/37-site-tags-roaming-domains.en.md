@@ -1,4 +1,4 @@
-On a Catalyst 9800, the site tag is a design decision, not a label. It decides where client keys are shared in a branch, and which process of the controller does the work for a group of access points. A poor plan gives slow roams, or a controller that is overloaded in one process and idle in the others. This chapter covers objective 3.4.1: what a site tag holds, where its borders go, and how many to create.
+On a Catalyst 9800, the site tag is a design decision, not a label. It decides where client keys are shared in a branch, and which process of the controller does the work for a group of access points. A poor plan gives slow roams, or a controller that is overloaded in one process and idle in the others. This chapter explains what a site tag holds, where its borders go, and how many to create.
 
 <!-- section: role | objectives: 3.4.1 -->
 ## What a site tag decides
@@ -11,7 +11,7 @@ The policy tag says which WLANs an access point offers, and the RF tag which rad
 | Local site enabled, or not | Local mode, or FlexConnect |
 | Flex profile, only when the site isn't local | VLANs, ACLs, local authentication of the branch |
 
-The design question is another one: **which access points belong together in one tag?** The answer gives the tag two roles that none of its fields shows:
+The design question is: **which access points belong together in one tag?** The answer gives the tag two roles:
 
 | Role | Question for the designer | Where it matters most |
 | --- | --- | --- |
@@ -41,10 +41,12 @@ Rules for a branch in FlexConnect:
 
 - **At least one custom site tag per branch**, never reused in another branch.
 - At most **100 access points** per tag where fast roaming is required.
-- Up to **300 access points and 3,000 clients** with the propagation of client keys (PMK propagation), which isn't enabled by default. The roaming area then needs one common Layer 2 client VLAN.
+- Up to **300 access points and 3,000 802.1X clients** with the propagation of client keys (PMK propagation), which isn't enabled by default. The roaming area then needs one common Layer 2 client VLAN.
 - If the branch is larger than the limit, place the border between two tags where few people walk during a call: between two buildings, never in the middle of a corridor.
 
 > **Exam trap.** "Two site tags break fast roaming" is true in FlexConnect and false in local mode. Read the mode before you read the options.
+
+Aggressive client load balancing has its own border: it works only between access points of the same custom site tag.
 
 <!-- section: unit-of-load | objectives: 3.4.1 -->
 ## The site tag as a unit of load
@@ -64,8 +66,8 @@ The controller divides its wireless work between several processes, named **WNCD
 Three rules follow:
 
 1. **Recommended size: about 500 access points per tag.** The maximum of the table was tested, but it isn't a target. A larger tag can work with fewer roams and authentications per second.
-2. **For a large single site in local mode, plan as many tags as processes:** 8 on a 9800-80, 5 on a 9800-40. If you need more, use a multiple of this number.
-3. **Make the tags equal in load**, as far as the roaming domains allow it.
+2. **For a large single site in local mode, plan as many tags as processes:** 8 on a 9800-80, 5 on a 9800-40. If you need more, use a multiple of this number. Separate buildings of moderate size can have one tag each, even if processes stay idle.
+3. **Make the tags equal in load**, as far as the roaming domains allow it. Equal in access points isn't enough: a tag with many roams needs fewer of them.
 
 Example: a campus of 1,500 access points in local mode, on a 9800-40, with roaming everywhere.
 
@@ -80,7 +82,7 @@ Example: a campus of 1,500 access points in local mode, on a 9800-40, with roami
 <!-- section: uneven-sites | objectives: 3.4.1 -->
 ## When sites are unequal
 
-A headquarters and twenty branches don't make equal tags. The controller doesn't know their sizes in advance. Three answers exist:
+A headquarters and twenty branches don't make equal tags. Three answers exist:
 
 | Method | Principle | Choose it when |
 | --- | --- | --- |
@@ -88,13 +90,15 @@ A headquarters and twenty branches don't make equal tags. The controller doesn't
 | **Load value** per site tag | You give the controller an estimate of the weight of each tag | More tags than processes, with different sizes |
 | **RF-based automatic load balancing** (from 17.12) | The controller groups access points from their radio neighbors, and spreads the groups | Site tags can't be drawn sensibly, or an existing network is badly balanced and nobody can redesign it |
 
-**The load value** is an estimate. It isn't a limit: it refuses no access point and no client. Rules:
+**The load value** is an estimate, not a limit. Rules:
 
 - Give a value to **every** site tag, not only to the large ones.
 - Start from the number of access points, and raise it for busy places. A conference center with 10 access points can count as 20.
 - Restart the controller once all the tags are active. It then places the tags from the heaviest to the lightest.
 
-**RF-based balancing** replaces the balancing by site tag. It needs a stable network, where the access points know their neighbors. The result applies after a restart, or when the access points that must change process reconnect. For a **new** network, Cisco still prefers site tags that are well designed.
+**RF-based balancing** replaces the balancing by site tag. It needs a stable network, where the access points know their neighbors. The result applies after a restart, or when the access points concerned reconnect. For a **new** network, Cisco still prefers well-designed site tags. If an unbalanced controller has no CPU problem, change nothing.
+
+For a large campus with many small branches, Cisco suggests two controllers, one for each part.
 
 Example: a 9800-40 (five processes) serves a headquarters of 420 access points and six branches of 90, 80, 70, 40, 20 and 10. That makes seven tags, so some must share a process. Without load values, the order of the joins decides. If the branch of 90 comes sixth, it can land on the process of the headquarters: 510 access points there, while another process has 10. With load values, the heaviest tags are placed first, and only the small ones share.
 
@@ -105,7 +109,7 @@ Example: a 9800-40 (five processes) serves a headquarters of 420 access points a
 
 An access point without an assignment receives the default site tag. Its access points don't stay together: they are spread **in turn over all the processes**.
 
-This looks like perfect balance, but neighbors land in different processes, and roams between processes cost work. In FlexConnect, it is worse: the keys aren't distributed.
+Neighbors land in different processes, and roams between processes cost work. In FlexConnect, it is worse: the keys aren't distributed.
 
 | Site | Is the default site tag acceptable? |
 | --- | --- |
@@ -113,7 +117,7 @@ This looks like perfect balance, but neighbors land in different processes, and 
 | Hospital in local mode with voice | No. Use custom tags that follow the roaming domains |
 | Any FlexConnect branch with voice or 802.1X scanners | **No**, in all cases |
 
-**Changing a tag isn't free.** An access point that receives another site tag leaves the controller and joins again, and its clients lose the service for a moment. Decide the plan before the installation, or use a maintenance window.
+**Changing a tag isn't free.** An access point that receives another site tag leaves the controller and joins again, and its clients lose the service for a moment. Decide the plan before the installation.
 
 > **Exam trap.** One custom tag for the whole company isn't better. It puts every access point on one process, and mixes branches that share no roaming.
 
@@ -135,7 +139,7 @@ Office            12 access points, FlexConnect, laptops only
 
 **Step 3: the hospital.** One tag of 1,000 exceeds the maximum of 800. Two tags of 500 respect the recommendation. Four tags of 250 spread the load better, and roaming between wings stays fast in local mode. Draw the borders between wings, where people walk least.
 
-**Step 4: the balance.** The plan has 4 + 4 = 8 tags for five processes, with unequal sizes. Give a load value to all eight. Placed from the heaviest, the four hospital tags take four processes, and the four small tags (80, 80, 60 and 12, total 232) share the fifth.
+**Step 4: the balance.** The plan has 4 + 4 = 8 tags for five processes, with unequal sizes. Give a load value to all eight. Placed from the heaviest, the four hospital tags should take four processes, and the small tags (80, 80, 60 and 12, total 232) share the fifth.
 
 ```text
 Process           0      1      2      3      4

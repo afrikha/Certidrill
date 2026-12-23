@@ -84,17 +84,17 @@ The controller reports one of four states for each peer:
 
 The usual causes, in the order in which a designer can exclude them:
 
-| Cause | Why only the data path fails | How to confirm |
+| Cause | Why it is a suspect | How to confirm |
 | --- | --- | --- |
 | A firewall allows UDP 16666 but not 16667 | The two paths use different ports | Read the rule in **both** directions |
-| Data link encryption on one side only | On a mismatch, the data path is disabled | Compare the setting of the peer on the two controllers |
+| Data link encryption on one side only | The setting must be identical at both ends. A mismatch is a common cause of failure (chapter 35) | Compare the setting of the peer on the two controllers |
 | Address translation that isn't one to one | Only static one-to-one NAT is supported, not port translation (chapter 35) | Look at the translation of both ports |
 
 What **doesn't** explain it? A route that is missing for both paths, or a lack of radio coverage, which never changes the state of a tunnel.
 
 > **Exam trap.** A successful ping between two controllers proves that IP works. It says nothing about UDP 16666 or 16667.
 
-**Low PMTU.** The summary also shows a **PMTU**, the largest packet that the path between the controllers accepts. In Cisco's examples, a healthy tunnel over a normal network shows 1385. With a much lower value, a segment on the way accepts only smaller packets, while the tunnel can be `Up` all the same. Ask which link has the small MTU, and test with large packets.
+**Low PMTU.** The summary also shows a **PMTU**, the largest packet that the tunnel carries in one piece. The maximum is 1385 bytes. Larger packets are fragmented, and some websites can fail if the fragments arrive late or out of order. If the PMTU drops to a low value such as 576, clients lose performance. The usual cause is path MTU keepalives that are missed between the two peers, so find where they are lost.
 
 <!-- section: validation | objectives: 3.3.1 -->
 ## Validating the data path
@@ -168,4 +168,4 @@ IP            Public Ip     Group Name   Status
 - `Data Path Down` means that the control path works. Think of a blocked UDP 16667, or data link encryption that differs.
 - Encryption of the data path is off by default, optional, and identical on both sides.
 - A ping proves IP. `Up` on both sides proves the tunnel. A client that changes VLAN, keeps its address and moves large packets proves the design.
-- Watch for a low PMTU, and set the mobility MAC address of an SSO pair.
+- A PMTU far below 1385 usually means missed path MTU keepalives. Set the mobility MAC address of an SSO pair.
