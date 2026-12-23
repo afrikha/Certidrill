@@ -1,0 +1,366 @@
+chapter: 22-tls-offloading-decryption
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: sdsi-qz-22-01
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A load balancer offloads TLS for a web site and sends the requests to the servers over HTTP. Where can the data be read in clear text?
+    body:
+      options:
+        - { id: a, text: { en: "Nowhere, because the browser started a TLS session" } }
+        - { id: b, text: { en: "On the load balancer, and on the path to the servers" } }
+        - { id: c, text: { en: "On the internet, between the browser and the load balancer" } }
+        - { id: d, text: { en: "On the web servers only, once they have received it" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The TLS session of the browser ends on the load balancer. This device reads the requests, and everything after it travels without protection.
+      options:
+        a: { en: "The session protects only the part between the browser and the load balancer." }
+        c: { en: "This is the part that TLS still protects." }
+        d: { en: "The servers read the data too, but it was already readable before it reached them." }
+    references:
+      - title: "Create an HTTPS listener for your Application Load Balancer - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html
+      - title: "Target groups for your Application Load Balancers - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html
+
+  # ------------------------------------------------------------------ 2
+  - id: sdsi-qz-22-02
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Why can't a sensor decrypt a recorded TLS 1.3 session with the private key of the server's certificate?
+    body:
+      options:
+        - { id: a, text: { en: "TLS 1.3 servers no longer use a certificate" } }
+        - { id: b, text: { en: "TLS 1.3 replaces the private key after each session" } }
+        - { id: c, text: { en: "The key is used only when a client certificate is requested" } }
+        - { id: d, text: { en: "The session keys come from a temporary key exchange" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In TLS 1.3, a public-key exchange always gives forward secrecy. The key of the certificate proves the identity of the server, but the session keys come from temporary values that aren't in the recording.
+      options:
+        a: { en: "The server still presents a certificate to prove its identity." }
+        b: { en: "The key of the certificate stays the same until the certificate is renewed." }
+        c: { en: "The server signs the handshake with its key whether or not the client has a certificate." }
+    references:
+      - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc9846.txt
+      - title: "SP 800-52 Rev. 2, Guidelines for the Selection, Configuration, and Use of Transport Layer Security (TLS) Implementations | CSRC"
+        url: https://csrc.nist.gov/pubs/sp/800/52/r2/final
+
+  # ------------------------------------------------------------------ 3
+  - id: sdsi-qz-22-03
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A firewall decrypts the outbound web traffic of 3,000 laptops. It signs the certificates that it presents with an authority that all the laptops trust. An attacker steals the private key of this authority.
+
+        What can the attacker do with the key?
+    body:
+      options:
+        - { id: a, text: { en: "Decrypt the TLS 1.3 sessions that were recorded last month" } }
+        - { id: b, text: { en: "Sign in to the web sites with the accounts of the employees" } }
+        - { id: c, text: { en: "Present a certificate that the laptops accept for any site" } }
+        - { id: d, text: { en: "Change the decryption rules and the exceptions of the firewall" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A trusted authority can sign a certificate for any name. With its key, the attacker can impersonate any site to these laptops, without a warning. This is why the key belongs in protected hardware, in an authority made for this use only.
+      options:
+        a: { en: "The key signs certificates. The keys of the old sessions were temporary." }
+        b: { en: "The key contains no password. The attacker would first have to deceive the employees." }
+        d: { en: "The administration of the firewall uses its own accounts, not this key." }
+    references:
+      - title: "Using SSL/TLS certificates with TLS inspection configurations in AWS Network Firewall - AWS Network Firewall"
+        url: https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-certificate-requirements.html
+      - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc9846.txt
+
+  # ------------------------------------------------------------------ 4
+  - id: sdsi-qz-22-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company decrypts and inspects the web forms that its employees send. An audit finds that the logs of the inspection device contain whole forms, with passwords and medical data. Forty administrators can read these logs.
+
+        Inspection must continue. What should be corrected first?
+    body:
+      options:
+        - { id: a, text: { en: "Mask the sensitive fields in the logs, and limit who reads them" } }
+        - { id: b, text: { en: "Send the logs to the central server through a TLS session" } }
+        - { id: c, text: { en: "Keep the logs for one year instead of three months" } }
+        - { id: d, text: { en: "Encrypt the forms again before they leave the device" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Decryption moves the secret from the network to the device and its logs. The logs should contain what an investigation needs, without passwords or health data, and only the people who need them should have access.
+      options:
+        b: { en: "This protects the logs during the transfer. The forty administrators still read the forms." }
+        c: { en: "The sensitive data would stay readable for a longer time." }
+        d: { en: "This protects the forms on the way to the site, not the copy in the logs." }
+    references:
+      - title: "Logging - OWASP Cheat Sheet Series"
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+
+  # ------------------------------------------------------------------ 5
+  - id: sdsi-qz-22-05
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Today, the TLS sessions of a site pass through a load balancer unopened and end on the web servers. The company will offload TLS on the load balancer and use HTTP behind it. The load balancer will add no header for the moment.
+
+        Which two effects must the team that runs the application expect? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The visitors must install the authority of the load balancer" } }
+        - { id: b, text: { en: "The servers no longer receive the client certificates" } }
+        - { id: c, text: { en: "The load balancer can no longer choose a server from the URL" } }
+        - { id: d, text: { en: "The servers see the address of the load balancer as the client" } }
+        - { id: e, text: { en: "The servers need more processing time for encryption" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The load balancer now ends the session of the visitor and opens its own connection. The servers see only this second connection: its source is the load balancer, and it carries no proof from the visitor's certificate.
+      options:
+        a: { en: "The load balancer presents the public certificate of the site, which the browsers already trust." }
+        c: { en: "The opposite is true: only a device that opens the session can read the URL." }
+        e: { en: "The work of TLS moves from the servers to the load balancer." }
+    references:
+      - title: "HTTP headers and Application Load Balancers - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html
+      - title: "Mutual authentication with TLS in Application Load Balancer - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/mutual-authentication.html
+
+  # ------------------------------------------------------------------ 6
+  - id: sdsi-qz-22-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A cloud load balancer must read the URL of each request and choose between two groups of servers. The servers stand in the zone of an old data center, reached over a provider's network that doesn't encrypt. Their software accepts HTTP only and can't be changed.
+
+        The policy allows clear text inside the server zone, and nowhere else outside the load balancer. Which design meets all the requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Forward the sessions unopened to the servers" } }
+        - { id: b, text: { en: "End TLS, then open a new TLS session to each server" } }
+        - { id: c, text: { en: "End TLS, then use HTTP in a private VLAN of the provider" } }
+        - { id: d, text: { en: "End TLS, then use HTTP inside an IPsec tunnel to the zone" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The load balancer must end TLS to read the URL, and the servers understand only HTTP. An IPsec tunnel that ends at the entry of the server zone protects the provider's network and changes nothing on the servers.
+      options:
+        a: { en: "The load balancer couldn't read the URL, and the servers can't end TLS." }
+        b: { en: "The servers accept HTTP only, so they can't answer the second TLS session." }
+        c: { en: "A VLAN separates the traffic from that of other customers. It doesn't encrypt it." }
+    references:
+      - title: "Target groups for your Application Load Balancers - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html
+      - title: "RFC 8404: Effects of Pervasive Encryption on Operators"
+        url: https://www.rfc-editor.org/rfc/rfc8404.txt
+
+  # ------------------------------------------------------------------ 7
+  - id: sdsi-qz-22-07
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four devices handle TLS traffic. Each must hold the right material for its task.
+
+        Drag the materials on the left to the tasks on the right. Each material can be used once or not at all.
+    body:
+      items:
+        - { id: signca, text: { en: "Certificate and private key of an authority that the laptops trust" } }
+        - { id: srvkey, text: { en: "Certificate and private key of the company's own site" } }
+        - { id: cacert, text: { en: "Certificate, without the key, of the authority that issued the servers' certificates" } }
+        - { id: none, text: { en: "No certificate and no key" } }
+        - { id: clikey, text: { en: "Private key of each visitor's browser" } }
+      targets:
+        - { id: t1, text: { en: "A firewall reads the files that employees download from external sites over HTTPS" } }
+        - { id: t2, text: { en: "A web application firewall reads the requests that visitors send to the company's site" } }
+        - { id: t3, text: { en: "A load balancer opens new TLS sessions to the servers, and must detect a system that takes the place of a server" } }
+        - { id: t4, text: { en: "A load balancer distributes sessions by address and port. Only the servers may read them" } }
+      reuse: false
+    answer:
+      mapping:
+        t1: signca
+        t2: srvkey
+        t3: cacert
+        t4: none
+    explanation:
+      correct:
+        en: |
+          For external sites, the firewall creates certificates itself, so it needs an authority that the laptops trust. For its own site, the company has the real certificate and key. To verify a server, only the public certificate of the issuing authority is needed. A device that forwards unopened sessions needs nothing. The private key of a browser never leaves the visitor's computer.
+    references:
+      - title: "Using SSL/TLS certificates with TLS inspection configurations in AWS Network Firewall - AWS Network Firewall"
+        url: https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-certificate-requirements.html
+      - title: "Listeners for your Network Load Balancers - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/load-balancer-listeners.html
+
+  # ------------------------------------------------------------------ 8
+  - id: sdsi-qz-22-08
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A port company writes the decryption rules of its firewall. For each session, the first rule that matches is applied. The company has three requirements:
+
+        - The files that laptops download are checked for malware on the firewall, except from banking and health sites.
+        - Sessions to banking and health sites are never opened.
+        - Printers, on which no authority can be installed, reach only the site of their supplier.
+
+        Which two changes make the rules in the exhibit meet the requirements? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Draft of the decryption rules" }
+        body: |
+          ```text
+          No  Source     Destination                  Action
+          1   Laptops    File sharing, unclassified   Decrypt and inspect
+          2   Laptops    Banking, health              Don't decrypt
+          3   Printers   Any                          Decrypt and inspect
+          4   Laptops    Any                          Don't decrypt
+          5   Any        Any                          Block
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Rule 1: don't decrypt, and rely on the reputation of the sites" } }
+        - { id: b, text: { en: "Rule 2: decrypt, but keep the content out of the logs" } }
+        - { id: c, text: { en: "Rule 3: destination supplier only, and don't decrypt" } }
+        - { id: d, text: { en: "Rule 4: decrypt and inspect" } }
+        - { id: e, text: { en: "Rule 5: decrypt and inspect" } }
+    answer: { optionIds: [c, d] }
+    explanation:
+      correct:
+        en: |
+          Printers don't trust the authority of the firewall, so their sessions must pass unopened, and only to the supplier. Rule 4 lets the laptops download from all other sites without a check. When it decrypts, only the sites of rule 2 stay closed, because that rule matches first.
+      options:
+        a: { en: "The downloads from these sites would no longer be checked." }
+        b: { en: "The sessions to banking and health sites would be opened, which the second requirement forbids." }
+        e: { en: "Visitors and unknown devices would get access, which no requirement asks for." }
+    references:
+      - title: "Considerations when working with TLS inspection configurations in AWS Network Firewall - AWS Network Firewall"
+        url: https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-considerations.html
+      - title: "Using SSL/TLS certificates with TLS inspection configurations in AWS Network Firewall - AWS Network Firewall"
+        url: https://docs.aws.amazon.com/network-firewall/latest/developerguide/tls-inspection-certificate-requirements.html
+
+  # ------------------------------------------------------------------ 9
+  - id: sdsi-qz-22-09
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A load balancer ends TLS for a site and uses HTTP to the servers. The company wants TLS on this second part too. The servers can accept HTTP and HTTPS at the same time. The site must not stop, the load balancer must verify the servers from the first HTTPS connection, and no server may accept HTTP at the end.
+
+        Which five steps should the team follow, and in which order? Move five steps from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 5
+      actions:
+        - { id: switch, text: { en: "Send the traffic of the load balancer to the HTTPS port of the servers, with verification." } }
+        - { id: visitors, text: { en: "Install the internal authority on the browsers of the visitors." } }
+        - { id: issue, text: { en: "Install on each server a certificate that the internal authority issues." } }
+        - { id: close, text: { en: "Close the HTTP port of the servers." } }
+        - { id: https, text: { en: "Open the HTTPS port of the servers, and keep the HTTP port." } }
+        - { id: share, text: { en: "Copy the private key of the load balancer to the servers." } }
+        - { id: check, text: { en: "Confirm in the logs of the servers that no request arrives over HTTP any more." } }
+    answer: { sequence: [issue, https, switch, check, close] }
+    explanation:
+      correct:
+        en: |
+          A server needs its certificate before it can answer over HTTPS. Both ports stay open while the load balancer changes over, so no request is lost. The HTTP port closes only when nothing uses it. The visitors see only the certificate of the load balancer, so nothing changes in their browsers.
+      options:
+        visitors: { en: "The browsers never see the certificates of the servers." }
+        share: { en: "Each server has its own certificate and key. A shared key would spread the damage of a theft." }
+    references:
+      - title: "Target groups for your Application Load Balancers - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html
+      - title: "RFC 9846: The Transport Layer Security (TLS) Protocol Version 1.3"
+        url: https://www.rfc-editor.org/rfc/rfc9846.txt
+
+  # ------------------------------------------------------------------ 10
+  - id: sdsi-qz-22-10
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A shipping company has four requirements:
+
+        - The requests to the customer portal are inspected before the servers receive them, whatever the path.
+        - Customer data never crosses a network in clear text.
+        - The declaration service itself verifies the client certificates of the customs office, in the TLS session.
+        - Malware in the downloads of the laptops is blocked, not only reported.
+
+        Which design in the exhibit meets the four requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Four designs (WAF: web application firewall)" }
+        body: |
+          ```text
+                                  Design 1      Design 2      Design 3      Design 4
+          Portal: TLS ends on     WAF           WAF           WAF           WAF
+          WAF to portal servers   TLS           TLS           TLS           HTTP
+          Portal servers accept   WAF only      any address   WAF only      WAF only
+          Declarations: TLS       service       service       WAF           service
+            ends on the
+          Laptops: downloads      inline        inline        inline        copy sent
+            inspected             firewall      firewall      firewall      to a sensor
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Design 1 inspects all the portal requests, because the servers accept only the WAF, and it encrypts again behind it. The session of the customs office reaches the service unopened, and an inline firewall can stop a download.
+      options:
+        b: { en: "The portal servers accept connections from any address, so an attacker can reach them without passing through the WAF." }
+        c: { en: "The session of the customs office ends on the WAF. The service can't verify the client certificate in the TLS session." }
+        d: { en: "Customer data crosses the internal network over HTTP, and a sensor on a copy can report malware but not block it." }
+    references:
+      - title: "SP 800-94, Guide to Intrusion Detection and Prevention Systems (IDPS) | CSRC"
+        url: https://csrc.nist.gov/pubs/sp/800/94/final
+      - title: "Mutual authentication with TLS in Application Load Balancer - Elastic Load Balancing"
+        url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/mutual-authentication.html

@@ -118,6 +118,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | FIX-sdsi-bank-risk (3c, 3e) | 93 questions relues, 17 corrigées, 0 problème |
 | FIX-enna-course (34-47) | 12 chapitres et 1 quiz corrigés, 0 problème ; une lecture de www.cisco.com faite à côté d'une commande locale ; cours ENNA entièrement corrigé |
 | QZ-sdsi-21 | 10 (dragdrop 1, multi 3, single 6), 0 problème |
+| QZ-sdsi-22 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
