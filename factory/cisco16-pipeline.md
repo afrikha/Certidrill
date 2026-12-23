@@ -50,6 +50,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | Q-spri-3d | 49 questions (manipulation OSPF, filtrage et orientation BGP) ; domaine 3 complet (171) ; deux lectures www.cisco.com dans un même message |
 | Q-spri-4c | 61 questions (SR-PCE, Tree SID, SRv6, Flexible Algorithm, passerelle) ; aucun écart |
 | Q-spri-4b | 53 questions (étiquettes, TI-LFA, migration LDP, SR-TE) ; exemple TI-LFA du chapitre 45 corrigé d'après la RFC 9855 ; une lecture www.cisco.com non isolée |
+| Q-spcor-2a | 50 questions (IS-IS) ; une lecture www.cisco.com non isolée |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
@@ -84,3 +85,4 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 - Q-spri-3d, passe FIX (cours) : chapitre spri 37 : annonce conditionnelle IOS XE (`advertise-map` avec `exist-map` ou `non-exist-map`) et mention `received-only`, testées par deux questions ; comparer l'annonce conditionnelle avec `spri-1b-xe-conditional-advertisement` (doublon possible). Relecture humaine : présentation de `show rpl prefix-set`.
 - Q-spri-4c, passe FIX (cours, facultatif) : chapitre spri 47 : `timers delegation-timeout`, `maximum-sid-depth`, `state-sync` sur les deux SR-PCE ; chapitre 49 : `prefix-metric` dans la définition ; chapitre 48 : filtre sur le bloc de SID à l'entrée du domaine (RFC 8754 § 5.1). Comparer 4c avec 4a et 4b une fois complets.
 - Q-spri-4b : le lot a relevé que le cas B du chapitre spri 45 contredit la RFC 9855 § 7.1 point 1 (segment d'adjacence qui finit sur l'avant-dernier routeur) ; vérifié dans la RFC, exemple corrigé tout de suite : la destination passe un routeur plus loin (R5, 16005), les deux cas restent les mêmes. Passe FIX : ne pas revenir à R2 comme destination ; titres de pages à vérifier (IS-IS SR, trois pages IOS XE).
+- Q-spcor-2a, passe FIX (cours) : chapitre spcor 22 : `no adjacency-check` (famille IPv6, IOS XE) et métrique 0 d'une interface passive sur IOS XE ; chapitre 21 : nommer la RFC 5302 § 3.2 pour l'ordre des types de routes. Titres de pages IOS XE à vérifier.
