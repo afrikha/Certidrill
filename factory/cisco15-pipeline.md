@@ -49,6 +49,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-1c | 54 questions, 0 problème ; quelques faits lus seulement dans d’anciennes notes Cisco ; un écart de lecture sur www.cisco.com |
 | Q-clcor-3f | 55 questions, 0 problème ; quelques réglages Unity Connection lus dans des guides 10.x et 1.x ; deux écarts de lecture sur www.cisco.com |
 | Q-clcor-5c | 46 questions, 0 problème ; bascule entre trunks et unicité des motifs lues seulement dans la Preferred Architecture d’août 2025 |
+| Q-clcor-4b | 55 questions, 0 problème ; ressources DSP lues dans un guide IOS 15M&T ; deux écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -70,3 +71,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 15, 17 et 18 : compléments listés dans factory/reports/Q-clcor-1c.md (préférence de suite côté CUBE, ligne partagée, 75 % de la durée du jeton à sourcer, VLAN voix actif, messages Duplicate IP et No default router, DNS en TCP), à reprendre au FIX.
 - CLCOR ch. 310 et 39 : compléments listés dans factory/reports/Q-clcor-3f.md (une seule configuration d’authentification LDAP par cluster, filtres sans recouvrement, rôle de connexion Standard CCM Admin Users, chiffres ajoutés par Unity Connection), à reprendre au FIX.
 - CLCOR ch. 53 : compléments listés dans factory/reports/Q-clcor-5c.md (départage à égalité, certificats wildcard, enregistrement A et non CNAME, trunk utilisé non supprimable, format de l’identité de l’appelant), à reprendre au FIX.
+- CLCOR ch. 41 à 44 : compléments listés dans factory/reports/Q-clcor-4b.md (hôte avant utilisateur dans une URI, VRF, max-conn et 503, règles avec type, request ANY, effet d’un bind, port d’écoute d’un tenant), à reprendre au FIX.
