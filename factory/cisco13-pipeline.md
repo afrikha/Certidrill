@@ -22,6 +22,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | C-dcid-4 | chapitres 112, 113, 21, 22 (au plus 2 160 mots) ; mode Ethernet d'un port de stockage FCoE et redémarrage au changement de mode Fibre Channel : non tranchés ; une lecture de www.cisco.com à côté d'une commande locale, sans effet |
 | C-dcid-2 | chapitres 14 à 17 (au plus 2 159 mots) ; redémarrage OSPF après la perte d'un superviseur et comportement de BFD : non tranchés ; quatre lectures de www.cisco.com à côté d'une recherche ou d'une commande locale, sans effet |
 | C-dcit-2 | chapitres 14 à 17 (au plus 2 147 mots) ; ACI : VLAN déployé ou non avec la faute F0467, notes Cisco en désaccord : la sortie de show vlan doit figurer dans la question |
+| C-dcit-3 | chapitres 18, 19, 110, 21 (au plus 2 173 mots) ; effet de l'absence de querier IGMP dans ACI : aucune page trouvée ; une lecture de www.cisco.com à côté d'une recherche, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
