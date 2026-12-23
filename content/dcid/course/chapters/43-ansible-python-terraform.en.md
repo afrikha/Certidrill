@@ -24,13 +24,16 @@ Ansible reads an inventory and runs the tasks of a playbook, written in YAML. No
 | --- | --- |
 | No state file | Each run compares with the device. Nothing to store or lock, but no list of what was created |
 | `merged`, the default state of resource modules | Adds and updates. What leaves the file **stays** on the switch |
+| [`replaced`](https://docs.ansible.com/projects/ansible/latest/network/user_guide/network_resource_modules.html) | Each element named in the task matches the file. The other elements stay as they are |
 | `overridden` | The switch matches the file. Everything else of this type is removed, even what another team created |
 | Check mode (`--check`) | Modules that support it say what they would change. Tasks that depend on earlier results may give an incomplete picture |
 | One tool for servers, switches, UCS and storage | Fewer tools; collections with different quality and versions |
 
+An [execution environment](https://docs.ansible.com/projects/ansible/latest/getting_started_ee/introduction.html), a container image with Ansible, its collections and its Python libraries, gives every engineer the same versions.
+
 **Strong at** ordered operations on existing devices: save the configuration, change, test, continue. **Weak at** complex logic, and at deleting cleanly what is no longer wanted.
 
-**Size of the run and of the error.** [By default](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html), Ansible works on **5** devices at a time (`forks`) and finishes a task on all devices before the next task. The `serial` keyword divides the devices into batches, and `max_fail_percentage` or `any_errors_fatal` stops the run after failures.
+**Size of the run and of the error.** [By default](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_strategies.html), Ansible works on **5** devices at a time (`forks`) and finishes a task on all devices before the next task. The `serial` keyword divides the devices into batches; the last value of a list is repeated. `any_errors_fatal` stops the run after the first failure. [`max_fail_percentage`](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_error_handling.html) applies to each batch and must be **exceeded**: with 4 devices in the batch, write 49 to stop at 2 failures.
 
 ```text
 96 leaves, 3 minutes of work for each
@@ -41,6 +44,8 @@ Ansible reads an inventory and runs the tasks of a playbook, written in YAML. No
                         after the first 24 leaves
 serial: [1, 5, 30]      1 + 5 + 30 + 30 + 30 leaves: one leaf tests first
 ```
+
+With `strategy: free`, a slow device doesn't delay the others, but the tasks no longer advance together. A [`rescue` section](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_blocks.html) handles a failed task, not a device that became **unreachable**. A change that can cut the access needs a return on the switch itself, such as a confirmed commit (chapter 42).
 
 With vPC pairs, separate the two members into two groups that never run together. Otherwise, one batch can contain both, and the two paths of a server change at the same time.
 
@@ -58,9 +63,9 @@ What Ansible and Terraform provide, the author must write: inventory, secrets, p
 | A small library reused by the other tools | A script on one engineer's laptop |
 | Collect and transform large amounts of data | Replace the reviewed files of the team |
 
-**On-box or off-box.** A script on the switch reacts without the network, for example when an event occurs, but it must be installed and updated on every switch. An off-box script is maintained in one place and needs access to the switches.
+**On-box or off-box.** A script on the switch reacts without the network, for example when an event occurs, but it must be installed and updated on every switch. An off-box script is maintained in one place and needs access to the switches. For new on-box scripts, [NX-OS 10.6(x)](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-n9k-python-api-101x.html) recommends `python3`: Python 2.7 is at its end of support.
 
-**Failure modes.** A script that stops in the middle leaves a part of the change. A new version of a library or of an API changes the result. The answer is the one used for software: version control, tests, code review, fixed versions, a named owner.
+**Failure modes.** A script that stops in the middle leaves a part of the change. A new version of a library or of an API changes the result. The answer is the one used for software: version control, tests, code review, fixed versions, a [virtual environment](https://docs.python.org/3/tutorial/venv.html) for each program, a named owner.
 
 > **Exam trap.** "Most flexible" is an argument for Python only if the requirement needs flexibility. When the stem says "network team without programmers", flexibility is a cost.
 
@@ -73,8 +78,8 @@ Terraform compares three things: the files, its **state**, and the real objects.
 | --- | --- |
 | `terraform init` | Installs the providers; the lock file fixes their versions |
 | `terraform plan -out=FILE` | The exact list of creations, changes and deletions, to be approved |
-| `terraform apply FILE` | Executes this plan, without another question |
-| `terraform plan -detailed-exitcode` | Code 0: no difference; 2: differences. A nightly job can detect drift |
+| `terraform apply FILE` | Executes this plan, without another question, on the [same operating system and architecture](https://developer.hashicorp.com/terraform/tutorials/automation/automate-terraform) |
+| `terraform plan -detailed-exitcode` | Code 0: no difference; 1: error; 2: differences. A nightly job can detect drift |
 | `terraform destroy` | Removes everything that the state contains |
 
 An object removed from the files is removed from the platform at the next `apply`. This suits things with a life cycle: tenants, VRFs, server profiles, test environments.
@@ -83,7 +88,9 @@ An object removed from the files is removed from the platform at the next `apply
 
 - store it in a **remote backend** with locking, encryption and access control, not in Git;
 - back it up. Without it, Terraform no longer knows that the objects are its own;
-- divide it: one state for each fabric or site limits the size of an error, and lets two teams work at the same time.
+- divide it: one state for each fabric or site limits the size of an error, and lets two teams work at the same time. [CLI workspaces](https://developer.hashicorp.com/terraform/cli/workspaces) share one backend, so they don't separate access rights;
+- protect the saved plan too, since it contains a copy of the configuration and of the state;
+- share values between teams with care: the `terraform_remote_state` data source needs access to the [complete state](https://developer.hashicorp.com/terraform/language/state/remote-state-data).
 
 **Limits.** Terraform ignores what was created outside it, until the object is imported. A partly executed `apply` [isn't rolled back](https://developer.hashicorp.com/terraform/cli/commands/apply): correct the problem and apply again. Ordered operations, such as "test, then continue", aren't its purpose.
 
@@ -93,7 +100,7 @@ Plan: 2 to add, 1 to change, 14 to destroy.
 
 This line, for a request to add two VLANs, is the value of the plan: the reviewer refuses, because 14 deletions weren't requested.
 
-> **Exam trap.** A saved plan describes the objects at the time of the plan, not a manual change made after it. Limit the delay between plan and apply, and let nobody change these objects by hand.
+> **Exam trap.** A saved plan describes the objects at the time of the plan, not a manual change made after it. Limit the delay between plan and apply, and let nobody change these objects by hand. A manual change that must stay is written in the files: `-refresh-only` updates the state, not the files, and the next plan would cancel the change.
 
 <!-- section: together | objectives: 4.1.4, 4.1.5, 4.1.6 -->
 ## Using several tools without conflict

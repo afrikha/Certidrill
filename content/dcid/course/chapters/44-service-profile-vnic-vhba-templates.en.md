@@ -32,12 +32,18 @@ In both types, the profile stays **bound** to its template. Cisco's [server guid
 
 An updating template and a maintenance policy are one design decision, not two. Choose the maintenance policy **before** the first change.
 
+The [*On Next Boot*](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Admin-Management/6-0/b_cisco_ucs_admin_mgmt_guide_6_0/m-deferred-deployments-of-service-profile-updates.html) option, added to one of the last two, applies the pending changes when the server is restarted from its operating system. A software-only restart, such as ESXi Quick Boot, doesn't. Some actions are never deferred: the first association, the final disassociation, a server reset.
+
+**It isn't the only way to reach every server.** The same guide lists a change to a policy included in a profile among the changes to deploy. An edit inside a **shared policy** therefore reaches every profile that uses it, even with an initial template.
+
 **It doesn't test.** Nothing separates a pilot from production inside one template. If a stem asks for a trial on five servers, plan a second template for those five, with the same policies. Change it first, then change the main one.
 
 <!-- section: vnic-templates | objectives: 4.2.2 -->
 ## vNIC templates: one role, one fabric
 
 A vNIC template describes one network role on one fabric: VLANs, MTU, MAC pool, QoS policy, network control policy, and fabric failover if it is used. Service profiles, or the LAN connectivity policy that they share, then create their vNICs from it.
+
+A [LAN connectivity policy](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Network-Mgmt/6-0/b_UCSM_Network_Mgmt_Guide_6_0/b_UCSM_Network_Mgmt_Guide_chapter_01010.html) excludes local vNICs: including it in a profile erases the existing ones, and deleting it deletes the vNICs of every profile that uses it.
 
 **How many templates?** Count the roles, then multiply by the fabrics. A hypervisor with management, vMotion and data vNICs on both fabrics needs 3 × 2 = 6 templates, whatever the number of servers.
 
@@ -49,6 +55,8 @@ A vNIC template describes one network role on one fabric: VLANs, MTU, MAC pool, 
 | Network control, QoS and connection policies | MAC pool |
 | Statistics threshold policy | Pin group, CDN source, description |
 
+Since a pair shares its VLANs, it doesn't suit iSCSI with one VLAN per fabric: use two templates without redundancy. A change of the **native** VLAN interrupts the port for 20 to 40 seconds.
+
 With pairs, the hypervisor above still has 6 templates, but a new VLAN is typed 3 times at most, once per role, and never twice for the same role.
 
 **Pair or failover?** Fabric failover protects one vNIC (chapter 23). A pair creates two vNICs that the host uses together. "The hypervisor uses both fabrics, with identical VLANs" calls for a pair without failover. "The system sees one interface" calls for one template with failover, and only in Ethernet end-host mode.
@@ -58,7 +66,7 @@ With pairs, the hypervisor above still has 6 templates, but a new VLAN is typed 
 <!-- section: vhba-templates | objectives: 4.2.3 -->
 ## vHBA templates: SAN A and SAN B stay separate
 
-A vHBA template holds the fabric, the VSAN, the WWPN pool, the QoS policy and the maximum data field size. It behaves like a vNIC template for initial and updating, with three design differences:
+A vHBA template holds the fabric, one VSAN, the WWPN pool, the QoS policy and the maximum data field size. It behaves like a vNIC template for initial and updating, with three design differences:
 
 1. **There is no fabric failover.** Two templates, one per fabric, with multipathing in the host, are the minimum for redundancy.
 2. **The two sides must differ.** SAN A and SAN B normally have different VSANs, so copying the VSAN from one to the other isn't a goal. Compare this with vNICs, where equal VLANs are the goal.
@@ -66,7 +74,7 @@ A vHBA template holds the fabric, the VSAN, the WWPN pool, the QoS policy and th
 
 A change of VSAN in an updating vHBA template cuts every bound server from its storage on that fabric, if the zoning isn't ready. Change one fabric, check the paths on the hosts, then change the other. Two separate templates make this order possible.
 
-If the design uses a **SAN connectivity policy**, the vHBAs come from the policy, and vHBAs created locally in the same profile are not allowed. The [storage guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/4-3/b_ucsm_gui_storage_management_guide_4_3/m_gui_storage-related_policies.html) adds a useful separation of duties: creating the policy needs a storage or server privilege, while a compute administrator can only use it.
+If the design uses a **SAN connectivity policy**, the same rules apply as for the LAN one: the vHBAs come from the policy, and local vHBAs are erased. The [storage guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Storage-Mgmt/4-3/b_ucsm_gui_storage_management_guide_4_3/m_gui_storage-related_policies.html) adds a useful separation of duties: creating the policy needs a storage or server privilege, while a compute administrator can only use it. A vNIC or a vHBA can't be bound to its own template while the service profile is bound to a service profile template: make the change in that template.
 
 <!-- section: template-chain | objectives: 4.2.1, 4.2.2, 4.2.3 -->
 ## The chain is as strong as its weakest type
@@ -89,7 +97,7 @@ So "we use an updating service profile template" doesn't answer the question "wi
 | --- | --- |
 | Same VLAN change on all hosts, one edit | Updating vNIC templates |
 | VLANs always equal on both fabrics | Redundancy pair |
-| Delivered servers are frozen by contract | Initial templates at every level |
+| Delivered servers are frozen by contract | Initial templates at every level, and policies that no other server uses |
 | Common standard, but no surprise restart | Updating, with user acknowledgment or a schedule |
 | One server that will never have a twin | A profile without a template |
 | New addresses on existing servers | *Reset* on each object, planned with the zoning |
@@ -107,7 +115,7 @@ A new design should plan for Intersight, since UCS Manager leaves sale on 2027-1
 | When does the server restart? | Maintenance policy | When the deployed change is activated, at once or at the next reboot |
 | Exception on one vNIC | Unbind it | **Override**, if the template allows it for that property |
 
-An overridden property no longer follows the template. Failover can't be overridden. See the [server profiles](https://intersight.com/help/saas/configure/servers) and [managed mode](https://intersight.com/help/saas/resources/cisco_intersight_managed_mode_configuration) pages.
+An overridden property no longer follows the template, while the other properties of the same vNIC still do. Failover can't be overridden. The override option can't be disabled while a property is overridden: detach the vNIC first. If the MAC pool has too few free addresses, derived vNICs become *Out of Sync*. Identifiers are kept as a **best effort** when a policy, a profile or a template changes, and new pools without common addresses change them all. See the [server profiles](https://intersight.com/help/saas/configure/servers) and [managed mode](https://intersight.com/help/saas/resources/cisco_intersight_managed_mode_configuration) pages.
 
 Three limits affect sizing. A template gives at most **400** profiles, at most **100** in one action, and a policy with a static address can't be attached to it. For 900 identical servers, plan 3 templates (400 + 400 + 100) and 4 + 4 + 1 = 9 derive actions. Those 3 templates should share the same policies, so that a common change is still made once, in the policy.
 
@@ -134,7 +142,7 @@ R4  Hypervisors: management, vMotion and data vNICs on both fabrics,
 | B. Updating templates everywhere, maintenance policy Immediate | Fails R2 |
 | C. Initial templates everywhere | Fails R1: 96 profiles to unbind and bind again |
 | D. One updating chain for the 100 servers, user acknowledgment | Fails R3: the standard also reaches the database servers |
-| E. **Hypervisors: updating chain, vNIC templates in pairs, user acknowledgment. Databases: their own initial templates** | Meets all |
+| E. **Hypervisors: updating chain, vNIC templates in pairs, user acknowledgment. Databases: their own initial templates and their own policies** | Meets all |
 
 **Count the objects of option E for the hypervisors.**
 
@@ -160,5 +168,5 @@ The monthly VLAN of the data role is one edit, in the primary data template.
 - vNIC templates: one per role and fabric. A redundancy pair keeps the VLANs equal on both fabrics.
 - vHBA templates: one per fabric, different VSANs, one WWPN pool each, no failover.
 - A change stops at the first initial template of the chain.
-- Pilot group or frozen servers: separate templates.
+- Pilot group: separate templates. Frozen servers: separate policies too, since an edit inside a shared policy reaches every profile.
 - Intersight: derived profiles follow while attached, then must be deployed. Detach to freeze, override for one property. At most 400 profiles per template, 100 per action.

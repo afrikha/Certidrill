@@ -87,7 +87,9 @@ Credits count **frames**, not bytes: small frames need more. The need also doubl
 | 32G | 500 credits | 500 / 16 = 31 km |
 | 64G | 1,000 credits | 1,000 / 32 = 31 km |
 
-Beyond this, use **extended credits**. They come from a pool shared by a group of ports, require the Enterprise license, and are set on both sides of the link. The change interrupts an active link, so plan them before production. F ports have far fewer credits by default (32 or 100): they are for devices nearby.
+Beyond this, use **extended credits**. They require the Enterprise license and come from the buffers of a group of ports: on 64G hardware, the other ports of the group must give up credits. The change interrupts an active link, so plan them before production.
+
+The **receive** credits of one side are the transmit credits of the other, and the two numbers may differ. Calculate each side with the average size of the frames that it receives. F ports have far fewer credits by default (32 or 100): they are for devices nearby.
 
 A lack of credits lowers the real bandwidth of the ISL, so the ratio becomes worse than on paper. QoS doesn't help (chapter 32).
 
@@ -105,7 +107,7 @@ Two different faults give the same symptom: frames wait in the fabric, and innoc
 | Typical case | One host with a problem | A 16G host that reads from 64G array ports |
 | Cure at the source | Repair or isolate the device | Faster link for the host, or fewer requests |
 
-**Why others suffer.** The switch can't deliver to the device, so its buffers fill. It then stops returning credits to the previous switch. The ISL has no credits left, and **all** the flows that share it wait, including those toward healthy hosts. The more devices share an ISL, the larger the damage: this is the real price of a high ratio.
+**Why others suffer.** The switch can't deliver to the device, so its buffers fill. It then stops returning credits to the previous switch. The ISL has no credits left, and **all** the flows that share it wait, including those toward healthy hosts. The congestion moves back to the source: the first switch fills too and stops returning credits to the array port, so the other hosts that read from this port also wait. The more devices share an ISL, the larger the damage: this is the real price of a high ratio.
 
 **Speed differences.** An array upgraded from 16G to 64G can send faster than old hosts can receive. Plan the hosts with the array, or keep the old hosts apart.
 
@@ -172,7 +174,7 @@ Long link:  32 x 40 = 1,280 credits, default 1,000 -> too few
 | 4. Three ISLs, 9 array ports, extended credits, no-credit-drop | Fails (d): it drops frames |
 | **5. Three ISLs, 9 array ports, extended credits, DIRL on the host ports** | Meets all |
 
-An array with an even number of ports takes 10. **Cost for each fabric**: 30 ISL ports, 10 array ports, the license for extended credits, and a monitoring policy to maintain.
+An array with an even number of ports takes 10. **Cost for each fabric**: 30 ISL ports, 10 array ports, the license for extended credits, fewer credits for the neighbors of the long-distance port, and a monitoring policy to maintain.
 
 <!-- section: key-points -->
 ## Key points

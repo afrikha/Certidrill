@@ -47,12 +47,12 @@ Models also have **deviations**: a device may support only a part of a model, or
 | Encoding on NX-OS | XML | XML or JSON | JSON; protocol buffers for subscriptions |
 | Prepare a change without applying it | **Yes**: candidate datastore | No: each edit is applied when it succeeds | No |
 | Lock the configuration | **Yes** | No | No |
-| Several changes, all or nothing, on one device | Yes, with the commit of the candidate | At most what one request contains | Yes, within one `Set` |
-| Automatic return if nobody confirms | Yes: confirmed commit, 600 seconds by default | No | An optional extension |
+| Several changes, all or nothing, on one device | Yes, with the commit of the candidate | At most what one request contains | Yes, within one `Set` of at most 20 paths |
+| Automatic return if nobody confirms | Yes: confirmed commit, 600 seconds by default | No | Yes, for one `Set`: commit confirmed extension, delay given in the request |
 | Streaming | Notifications, five subscriptions at most | Not the choice | **Yes**: the usual choice |
 | Skills | XML, YANG | Any web developer | gRPC tools and libraries |
 
-The defaults and limits are those of NX-OS 10.6(x). [RFC 8040](https://www.rfc-editor.org/rfc/rfc8040) describes RESTCONF as a subset of NETCONF, without explicit datastores or locks. That makes it simple, and it is also its limit.
+The defaults and limits are those of NX-OS 10.6(x). A confirmed commit is also reverted if its session ends, [unless it uses `persist`](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-netconf-agent.html). Another session can then confirm it with the same identifier. [RFC 8040](https://www.rfc-editor.org/rfc/rfc8040) describes RESTCONF as a subset of NETCONF, without explicit datastores or locks. That makes it simple, and it is also its limit.
 
 **No protocol coordinates several devices alone.** A commit is valid for one switch. If a VLAN must exist on 40 leaves, the program decides what happens when leaf 23 refuses. With NETCONF it can prepare and validate the candidate on the 40 leaves, then commit with confirmation on each, and confirm only if all have succeeded. If one fails, the others return to their previous state after the delay.
 
@@ -80,9 +80,12 @@ The second choice is who opens the connection:
 | Subscription stored | In the collector | In the configuration of the switch |
 | Firewall rule | Collector to switches | Switches to collector |
 | Change the data collected | Without touching the switches | A change on each switch |
-| Two collectors | Two sessions from outside; at most 16 simultaneous calls, 8 by default | Two destinations; five at most |
+| Two collectors | Two sessions from outside; at most 16 simultaneous calls in each VRF, 8 by default | Two destinations; five at most |
+| On change | Subscription mode in the request | Sample interval of 0 |
 
 Dial-out suits a network that refuses connections toward its switches. Dial-in suits a platform that serves several vendors with a standard interface.
+
+For on-change data, choose **one** of the two on each switch. The gNMI guide of NX-OS says that both agents support it, but not at the same time: a subscription made from one overwrites the existing one.
 
 <!-- section: sizing | objectives: 4.1.3 -->
 ## Sizing a telemetry design
@@ -154,7 +157,7 @@ The default delay of the confirmed commit on NX-OS, 600 seconds, is exactly the 
 
 **Costs of option D.** Two agents, two ports and two sets of certificates or keys on 60 switches, and a table of the OpenConfig paths tested on each platform.
 
-**What changes the answer.** If R5 becomes "no inbound session", gNMI in its usual form is excluded. Dial-out from the Nexus switches replaces it, and the other vendor needs its own method: R1 then applies only to the configuration.
+**What changes the answer.** If R5 becomes "no inbound session", gNMI in its usual form is excluded. Dial-out from the Nexus switches replaces it, and the other vendor needs its own method: R1 then applies only to the configuration. The Nexus switches then use dial-out for BGP on change, without gNMI beside it.
 
 <!-- section: key-points -->
 ## Key points

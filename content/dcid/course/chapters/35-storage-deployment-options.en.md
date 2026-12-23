@@ -28,11 +28,13 @@ Before you compare options, look for these facts in the requirements:
 | --- | --- | --- | --- |
 | **Fibre Channel SAN (SCSI)** | Many hosts share block storage on a network isolated from the LAN | Two separate fabrics, HBAs, zoning | Its own switches, cables and skills |
 | **iSCSI** | Block storage without a SAN | Ordinary Ethernet; one VLAN and one vNIC per fabric | Shares the links with other traffic; TCP work on the host |
-| **NFS** | The same files for many hosts | Ordinary Ethernet, usually one VLAN | Files, not blocks; an address per controller that the array must move |
+| **NFS** | The same files for many hosts | Ordinary Ethernet, usually one VLAN | Files, not blocks. Redundancy relies on the IP network: the array moves its address, so the VLAN must exist on both sides |
 | **Direct-attached storage** | A small domain, no storage switch | Ports of the fabric interconnects | Hard to share outside the domain (chapter 22) |
 | **Local drives** | Boot, cache, scratch data | None | Data unavailable if the server stops, unless software replicates it |
 
 FCoE puts Fibre Channel frames in a lossless Ethernet class. Inside a UCS domain, it carries the storage traffic between the adapter and the fabric interconnect. Beyond, it saves cables and needs switches that support it, for each hop.
+
+Some Nexus 9000 models switch Ethernet and Fibre Channel at the same time. In one version of Cisco's FlexPod design, two of them carry the LAN together and one SAN fabric each, instead of two Nexus and two MDS switches.
 
 What separates the first two rows is rarely the array:
 
@@ -51,7 +53,7 @@ NVMe was designed for flash. It gives the host many queues in parallel instead o
 | --- | --- | --- | --- |
 | Network | Fibre Channel SAN | Any IP network | Ethernet with a lossless class |
 | Host adapter | An HBA or VIC that supports NVMe/FC | Ordinary Ethernet adapter | RDMA adapter (RNIC) |
-| How loss is avoided or repaired | Buffer credits | TCP sends again | PFC, with ECN; loss is costly |
+| How loss is avoided or repaired | Buffer credits | TCP sends again | PFC on all the interfaces of the fabric, with ECN; loss is costly |
 | CPU work on the host | In the adapter | Highest: TCP runs in the operating system unless the adapter offloads it | Low |
 | Work for the network team | Zoning, as for SCSI | MTU, bandwidth share | Same class, marking and MTU on **every** adapter and switch |
 | Reach | The SAN | Routed links, any size | Routed links, but keep it inside a building or a campus |
@@ -65,6 +67,10 @@ This gives a simple order of choice:
 - Only Ethernet, no wish to change its QoS: **NVMe/TCP**.
 - A lossless class already operated for RDMA, and hosts whose CPU or latency budget requires it: **RoCEv2**.
 
+**Files too can use RDMA.** NFS over RDMA ([RFC 8267](https://www.rfc-editor.org/rfc/rfc8267.html)) keeps the shared files and reduces the CPU work of the hosts. On Ethernet with RoCEv2, it needs the same lossless class.
+
+**The adapter can be stricter than the protocol.** For RoCEv2 on Linux, the [UCS Manager 4.3 VIC guide](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/VIC-Configuration-Guide/4-3/b-vic-configuration-guide-4-3/m_guidelines-and-limitations.html) supports neither Layer 3 routing, nor bonding, nor fabric failover, nor a boot from an NVMe over Fabrics namespace.
+
 > **Exam trap.** "Routable" isn't "suitable for any distance". Cisco's paper on [RoCE storage over VXLAN](https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/roce-storage-implementation-over-nxos-vxlan-fabrics.html) recommends several VXLAN sites only when they are in the same buildings or campus, with hosts and targets close to each other.
 
 <!-- section: coexistence | objectives: 3.4.1 -->
@@ -75,11 +81,13 @@ Cisco's [UCS and MDS paper](https://www.cisco.com/c/en/us/products/collateral/st
 | Element | Condition |
 | --- | --- |
 | MDS switches | 32G-capable hardware, NX-OS 8.1(1) or later |
-| UCS | Fourth-generation fabric interconnects and VIC, or later |
+| UCS | Fourth-generation fabric interconnects and VIC, or later; UCS release 4.0(2) or later |
 | Hosts | Separate vHBAs for SCSI and for NVMe, on each fabric (chapter 24) |
 | Array | Support for NVMe/FC; one port can serve both in some arrays |
 
 Cisco's [FlexPod design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flexpod_m7_imm_vmware_design.html) shows the result: four vHBAs per server, one for SCSI and one for NVMe on fabric A, and the same on fabric B. In its IP version, NVMe/TCP follows the pattern of iSCSI: two more VLANs, on the same two vNICs, and two more VMkernel ports on each ESXi host.
+
+Two limits come from Cisco's [FlashStack design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_m7_vmware_8_ufs_fc.html) for vSphere 8.0. A volume isn't presented over two protocols, so the data moves to a new NVMe volume. Boot from SAN uses Fibre Channel with SCSI, or iSCSI, but no NVMe over Fabrics transport.
 
 So both networks accept a gradual change. A migration to NVMe is a reason to check the switches and the adapters, not a reason to replace the network.
 
@@ -99,7 +107,7 @@ New switch ports       80 + 14 = 94                8
 New load per server    none on the LAN links       10 Gbps on one 100G link
 ```
 
-The Ethernet option saves 86 switch ports. That is only valid if the leaf switches, and the uplinks if the array is on other leaves, have 400 Gbps free after the failure. If the uplinks are full, the "free" network needs new uplinks, and the comparison changes.
+The Ethernet option saves 86 switch ports. That is only valid if the leaf switches, and the uplinks if the array is on other leaves, have 400 Gbps free after the failure. If the uplinks are full, the "free" network needs new ones. Four more uplinks on each of two leaf switches use 16 ports, because an uplink takes a port on the leaf and one on the spine. The saving falls from 86 to 70 ports.
 
 Add the cost of operations: a SAN means a second type of switch, with its upgrades and zoning. Lossless Ethernet means a policy to check on each device after each change. TCP storage means a bandwidth share to supervise.
 

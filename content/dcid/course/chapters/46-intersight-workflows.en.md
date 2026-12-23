@@ -9,7 +9,7 @@ A workflow is a sequence of tasks, drawn in the **Workflow Designer** by drag an
 | --- | --- | --- |
 | Task | One operation: deploy a server profile, add a VLAN to a port, create a volume | Prefer a system task: it is validated, and can be cloned but not edited |
 | Custom task | An operation that no system task covers, built in the Task Designer with an HTTP API call, an Ansible playbook, PowerShell or SSH | An in-house address manager, a firewall |
-| Workflow input and output | What the person types, what the run returns | Few inputs, with lists and limits instead of free text |
+| Workflow input and output | What the person types, what the run returns | Few inputs, with lists (*Enum*), limits or a regular expression instead of free text |
 | Variable | A value passed from task to task | The volume created in step 3, used in step 5 |
 | Environment variable | A value shared by several workflows; it can be encrypted | A server URL, a password |
 | Condition | Chooses a path at run time | Production or test storage |
@@ -21,9 +21,9 @@ A workflow is a sequence of tasks, drawn in the **Workflow Designer** by drag an
 | | Serial loop | Parallel loop |
 | --- | --- | --- |
 | Runs | One pass after the other | All passes together |
-| May contain | One or more tasks | **One** task or **one** sub-workflow |
+| May contain | One or more tasks, with conditions; no sub-workflow, fork or [nested loop](https://intersight.com/help/saas/orchestration/workflow_designer) | **One** task or **one** sub-workflow |
 | Repeats | A count of at most 100, or while a condition is true | A count of at most 100 |
-| Failure | Later passes haven't started: small damage | One failed pass makes the whole loop fail |
+| Failure | Later passes haven't started: small damage | The loop ends when every pass has finished; one failed pass makes it fail |
 | Suits | An order to respect, a pool of hosts emptied one by one | Independent servers and a short window |
 
 > **Exam trap.** Several steps per server, on many servers at once, need a **sub-workflow** for one server, placed in a parallel loop. The steps can't be put directly in the loop.
@@ -43,7 +43,7 @@ The third fact contradicts a common idea of self-service. A workflow doesn't len
 
 > **Exam trap.** "The virtualization team runs the complete workflow, but has no storage privilege at all" isn't met by an ordinary execution. Change the role or split the workflow.
 
-**Sharing.** A workflow in a shared organization can be used by the others. A custom task, on the other hand, serves only the workflows of its own organization. Between two accounts, workflows are exported and imported as JSON files.
+**Sharing.** A workflow created in a shared organization can be found and executed from the organizations that have access to it, if the user's role covers its tasks and resources. A custom task, on the other hand, serves only the workflows of its own organization. Between two accounts, workflows are exported and imported as JSON files.
 
 <!-- section: failure-design | objectives: 4.3.1 -->
 ## Design for the failure at step 4
@@ -55,13 +55,13 @@ A script that stops halfway leaves a volume without an owner and a VLAN without 
 | Task retry | Tries the task again, after a delay | Useful for a slow device, useless for a wrong value |
 | **Enable Retry** on the workflow | Restarts from the point of failure, or from the beginning, up to two weeks later | Must be enabled in the workflow |
 | **Rollback** | Undoes tasks already done, by hand or automatically on failure, on cancel, or both | Works task by task, and only for tasks that have a rollback |
-| Versions | A new version is tested, then becomes the default | Someone must keep the old one until the test ends |
+| [Versions](https://intersight.com/help/saas/orchestration/managing_workflows) | A new version can be executed without being the default, then becomes the default | The default version can't be deleted directly: first make another one the default |
 | Debug logs | More details for each task | Enable them for tests |
 
 Two consequences for the design:
 
 - **A custom task has no way back unless you give it one.** Create the "remove" task at the same time as the "add" task. In a requirement such as "no object remains after a failure", one task without rollback breaks the promise.
-- **A rollback can stop.** If the rollback of one task fails, the next ones aren't started. The operations team needs a check at the end, not only a green button.
+- **A rollback can stop.** With the option *Abort rollback, if rollback for a task fails*, the failure of one rollback leaves the next ones not started. The operations team needs a check at the end, not only a green button.
 
 Put the steps that can't be undone, such as erasing a disk, at the end or behind a condition.
 

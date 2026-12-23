@@ -10,7 +10,7 @@ You describe a **fabric**: its type, its address ranges, the role of each switch
 | Day 0: first boot | Console cable, one switch at a time | Bootstrap: the new switch gets its address and enters the fabric |
 | Day 1: underlay and overlay | Files prepared by hand for each switch | Generated from the fabric settings and the roles |
 | Day 2: changes | A command on each leaf | One network or VRF attached to many switches, then deployed |
-| Replacement | Search for the last backup | The intent of the old switch is deployed on the new one |
+| Replacement | Search for the last backup | *Provision RMA*: the intent of the old switch is deployed on the new one, of the same model, by bootstrap |
 
 > **Exam trap.** Automatic doesn't mean without approval. Nexus Dashboard detects a difference by itself, but Cisco's [compliance article](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/configuration-compliance.html) is clear that it deploys no correction by itself. Someone, or a program, starts each deployment.
 
@@ -23,7 +23,7 @@ The type decides what is generated. It is the least reversible choice of the pro
 | --- | --- | --- |
 | New or existing VXLAN EVPN on Nexus 9000 | **Data Center VXLAN EVPN** | The richest automation, on Cisco's model of a fabric |
 | Routed fabric with BGP, without overlay | **Routed** | No import of an existing fabric |
-| Access, aggregation and core with vPC, no VXLAN | **Enhanced Classic LAN** | No flow telemetry and no in-band management |
+| Access, aggregation and core with vPC, no VXLAN | **Classic LAN**, also named Enhanced Classic LAN | No flow telemetry and no in-band management |
 | Edge routers, switches of another model, devices with their own configuration | **External and inter-fabric connectivity** | You add policies; Nexus Dashboard doesn't generate the design |
 | Two or more VXLAN EVPN fabrics joined by border gateways | **VXLAN fabric group** over the member fabrics | Each member is still a fabric to design (chapter 110) |
 | Cisco ACI | ACI fabric, **onboarded** | The APIC stays the controller. Nexus Dashboard adds telemetry and orchestration between fabrics |
@@ -39,14 +39,14 @@ The [fabric article](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-43
 | **Discovery with Preserve Config** (the default) | Running, reachable | Kept, and learned as intent | "Take over the fabric without reinstalling it" |
 | **Discovery without Preserve Config** | Running, reachable | **Cleaned** | Reuse of switches from an old project |
 | **Bootstrap (POAP)** | New, no startup configuration | None to lose: address and credentials first, then the fabric configuration | "Nobody types on a console" |
-| **Pre-provisioning** | Not delivered yet | The intent waits for the switch, known by its serial number, model and role | "Everything is ready before the hardware" |
+| **Pre-provisioning** | Not delivered yet | The intent waits for the switch, known by its serial number, model and role. On Nexus 9000, a dummy serial number can be corrected later | "Everything is ready before the hardware" |
 | **Fabric Designer** | Not bought yet | Creates the pre-provisioned switches, the topology and a cabling file | Planning a new VXLAN EVPN fabric, with its cabling list |
 
 The [inventory article](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/working-with-inventory-lan-ipfm.html) gives the conditions: IP reachability to the switch, an account with the `network-admin` role, and for bootstrap a DHCP service with an address range and a default gateway. DHCP can be local to Nexus Dashboard or external. A pre-provisioned switch has an intent, but Preview and Deploy stay unavailable until it can be reached: plan the check for the day of the installation.
 
 > **Exam trap.** The box *Preserve Config* separates two opposite projects. Without it, a production switch loses its configuration. "Existing", "running" or "no reinstallation" in a stem means that the box stays checked.
 
-**Fabric Designer has its own limits** in [Release 4.3.1](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/working-with-fabric-designer.html): Data Center VXLAN EVPN only, at most four border switches, enabled when the fabric is created and not later, and no telemetry on that fabric. There is no way back from production mode to design mode. If the requirements ask for telemetry from the first day, choose pre-provisioning in a normal fabric.
+**Fabric Designer has its own limits** in [Release 4.3.1](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/working-with-fabric-designer.html): Data Center VXLAN EVPN only, at most four border switches, enabled when the fabric is created and not later, no telemetry on that fabric, and no manual pre-provisioning of other switches. Real serial numbers are entered later with *Bulk swap*. There is no way back from production mode to design mode. If the requirements ask for telemetry from the first day, choose pre-provisioning in a normal fabric.
 
 <!-- section: brownfield | objectives: 4.4.1 -->
 ## Taking over an existing fabric
@@ -56,8 +56,13 @@ Importing a running VXLAN EVPN fabric is attractive: no reinstallation, and full
 - Nexus 9000 switches, with a supported NX-OS release.
 - Underlay with **OSPF or IS-IS**. An eBGP underlay and super spines aren't supported for this import.
 - Stable switches, all links up, vPC pairs healthy.
+- Route reflectors, and multicast rendezvous points if used, on the spines.
+- Fabric settings equal to the existing values, such as the BGP AS number.
+- All the switches in the first import, **except the ToR switches**: these are added afterwards, with *Preserve Config*. No new switch joins during the migration.
 - The same VLAN names and route map names for an overlay network on all the switches.
 - No other tool writes to the switches during the import, and a backup of each configuration exists.
+
+The order is: create the fabric, import the switches, set the roles, recalculate, preview, deploy. Choose the **overlay mode** before: with `config-profile`, the overlay is deployed again as profiles; with `cli`, the existing commands stay nearly unchanged.
 
 Overlay settings that don't fit Cisco's profiles are kept as **freeform** text. Nothing is lost, but a fabric full of freeform lines is only half automated: each line is still maintained by a person.
 
@@ -71,12 +76,12 @@ If the conditions aren't met, there are two other ways. Watch the fabric without
 | Requirement | Function | Point to know |
 | --- | --- | --- |
 | See the commands before they are sent | Preview | Read it, above all for the first deployment after an import |
-| Detect a manual change | Configuration compliance | Every 24 hours by default; the interval can be set from 30 to 3,600 minutes |
-| Remove everything that isn't in the intent | **Strict** compliance | Off by default. Dangerous just after an import: unknown lines are marked for removal |
+| Detect a manual change | Configuration compliance | Every 24 hours by default; the interval can be set from 30 to 3,600 minutes. It reports lines that contradict or miss the intent, not extra lines |
+| Remove everything that isn't in the intent | **Strict** compliance | Off by default; only for Data Center VXLAN EVPN and Routed fabrics. Dangerous just after an import: unknown lines are marked for removal |
 | Two people for each change | **Change control** | Off by default. A designer prepares a ticket, an approver accepts it, a support engineer deploys it |
-| Go back after a bad change | Rollback of a deployed ticket | It creates a new ticket, which also needs an approval |
+| Go back after a bad change | Rollback of a deployed ticket | It creates a new ticket, which also needs an approval. Refused if a pending ticket or a newer change concerns the same object |
 
-[Change control](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/using-change-control-rollback.html) doesn't cover everything: the creation of a fabric and changes to its settings can't be rolled back, and backup and restore are outside the tickets. A fabric administrator can both approve and deploy, so give that role to few people if the audit asks for separate duties. Build first, enable change control next, then open the service. Keep a backup of Nexus Dashboard as well, because the intent is now the reference.
+[Change control](https://www.cisco.com/c/en/us/td/docs/dcn/nd/4x/articles-431/using-change-control-rollback.html) doesn't cover everything: the creation of a fabric and changes to its settings can't be rolled back, and backup and restore are outside the tickets. Disabling change control ends the rollback of the tickets already deployed, even if it is enabled again. A fabric administrator can both approve and deploy, so give that role to few people if the audit asks for separate duties. Build first, enable change control next, then open the service. Keep a backup of Nexus Dashboard as well, because the intent is now the reference.
 
 **One writer.** If Nexus Dashboard owns a fabric, a script that configures the leaf switches directly creates drift. A team that wants files in Git automates **Nexus Dashboard**, through its API, Ansible or Terraform, and lets it configure the switches.
 
@@ -125,7 +130,7 @@ A /25 leaves room for growth. Starting the switches in two groups of 14 also red
 ## Key points
 
 - Nexus Dashboard builds an intent, shows the difference and deploys on request. It never corrects a switch by itself.
-- Fabric type first: Data Center VXLAN EVPN, Routed, Enhanced Classic LAN, External, or ACI onboarded with its APIC.
+- Fabric type first: Data Center VXLAN EVPN, Routed, Classic LAN, External, or ACI onboarded with its APIC.
 - Running switch: discovery with *Preserve Config*. New switch: bootstrap. Not delivered: pre-provisioning. Not bought: Fabric Designer, without telemetry.
 - Import needs Nexus 9000, an OSPF or IS-IS underlay, and healthy links. Unusual overlay lines become freeform text.
 - Existing VXLAN EVPN fabric: out-of-band management.

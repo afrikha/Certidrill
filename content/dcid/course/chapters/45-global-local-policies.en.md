@@ -33,9 +33,9 @@ Two design results follow.
 - **"Same BIOS policy everywhere, but the sites keep their own profiles"**: local service profiles that refer to global policies. This is the lightest step toward a standard, and it leaves the daily work to each site.
 - **"A server of site A must restart on a spare of site B"**: a global service profile, with global ID pools. A local profile never leaves its domain, even if all its policies are global.
 
-**Names decide too.** A local and a global object can't have the same name at the same level of the organization tree. When a name could mean both, UCS Manager prefers the local object. A forgotten local pool named `MAC-A` can therefore feed servers that were meant to use the global one. The guide advises a prefix such as `G-` for every global object, above all when existing domains join UCS Central.
+**Names decide too.** A local and a global object can't have the same name at the same level of the organization tree. For a local profile, UCS Manager searches the local organization and its parents first, then the global organization and its parents, then the default objects. A global profile searches global objects only. A forgotten local pool named `MAC-A` can therefore feed servers that were meant to use the global one. The guide advises a prefix such as `G-` for every global object, above all when existing domains join UCS Central.
 
-**Turning a local policy into a global one** is possible. If the two are identical, running servers aren't disturbed. If they differ, the server may need a restart. Test with one profile that carries no production.
+**Turning a local policy into a global one** is possible. If the two are identical, running servers aren't disturbed. If they differ, the profile is associated again: a disruption, immediate or after user acknowledgment, according to the maintenance policy. Test with one profile that carries no production.
 
 <!-- section: resolution-control | objectives: 4.2.4 -->
 ## Policy resolution control: the choice per category
@@ -50,9 +50,11 @@ Service profile policies are chosen by reference. The **operational** policies o
 | Backup and export | Proof that every domain is saved | A local storage rule |
 | Power, equipment | Same behavior after a failure | Different power supply in one site |
 
+The [guide of UCS Central 2.0](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-central/GUI-User-Guides/Getting-Started/2-0/b_CiscoUCSCentral_Getting_Started_Guide-2-0/b_CiscoUCSCentral_Getting_Started_Guide-2-0_chapter_0100.html) gives **global** as the default, except for the infrastructure and catalog firmware. So check every category; don't assume that a domain keeps its own policies.
+
 The choice is made for each domain and each category. A mixed design is normal: users and backups global, firmware local.
 
-These policies are defined on **domain groups**. A domain takes the policies of its group, and a tree of groups, with up to five levels of subgroups, holds the exceptions. Don't confuse the two trees:
+These policies are defined on **domain groups**. A domain takes the policies of its group, and a tree of groups, with up to five levels of subgroups, holds the exceptions. A new domain stays among the *ungrouped* domains until someone assigns it, unless a [qualification policy](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-central/GUI-User-Guides/User-Guide/2-1/b_UCSC_User_gui-Guide_2-1/ucs-domainmanagement.html) places it in a group automatically, by owner, site or IP address. Don't confuse the two trees:
 
 | Tree | Holds | Example of a level |
 | --- | --- | --- |
@@ -84,9 +86,10 @@ Centralization creates a dependency. Know its shape before you accept it.
 
 | Event | Effect | Design answer |
 | --- | --- | --- |
-| UCS Central can't be reached, or the domain is suspended | New global changes don't resolve to the domain, and global pools give no new identity. UCS Manager still manages its domain | Protect and back up UCS Central. Register it by name, not by IP address, so that it can move |
+| UCS Central can't be reached | New global changes don't resolve to the domain, and global pools give no new identity. UCS Manager still manages its domain | Protect and back up UCS Central. Register it by name, not by IP address, so that it can move |
+| The domain is put in the [suspended state](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/GUI-User-Guides/Server-Mgmt/4-3/b_cisco_ucs_manager_server_mgmt_guide_4_3/m_gui_registering_ucs_domains_with_ucsc_4_3.html) | Global policies return to their local counterparts. Profiles keep their identities, but new ones can't use the global pools | Keep correct local policies under the global ones |
 | A disruptive change waits for approval | With a global maintenance policy, the approval is given in **UCS Central**, not in UCS Manager | Give the site operators an account there |
-| The domain is unregistered | Global profiles and policies become local, and stay local after a new registration | Not a repair method: Cisco asks to contact support first in production |
+| The domain is unregistered | With *Localize Global*, global policies and profiles become local, and stay local after a new registration. With *Deep Remove Global*, the global policies are removed: the profiles fall back on the local default ones and the servers restart, or the association fails | Not a repair method: Cisco asks to contact support first in production |
 | Global policy with a mistake | Every domain receives it | User acknowledgment, and a pilot domain group |
 
 A requirement such as "each site must be able to create new servers when the link to headquarters is down" is an argument for **local** pools at that site.
@@ -101,7 +104,7 @@ In Intersight, a policy never belongs to a domain. All the domains claimed in an
 | Global policy | Policy in a **source** organization, shared with others |
 | Local policy | Policy in the site's own organization |
 | Site can use the standard, but not edit it | Role with write access to its organization, and read access to the source |
-| Change reaches every domain | Every deployed profile that uses the policy shows pending changes. Each one must then be deployed |
+| Change reaches every domain | Every deployed profile that uses the policy or the shared template shows pending changes. Each one must then be deployed |
 
 [Sharing between organizations](https://intersight.com/help/saas/resources/config_sharing_across_orgs) covers policies, pools, profiles and templates, but not resource pools. Two rules can break a design:
 

@@ -22,15 +22,19 @@ Two consequences for the design:
 <!-- section: intersight | objectives: 4.1.1 -->
 ## What Intersight covers, and how to deploy it
 
-Intersight manages the life cycle of Cisco UCS: discovery, profiles and policies, firmware, monitoring. Other targets can be claimed too, such as storage arrays, hypervisors, and **Nexus and MDS switches**. For Ethernet switches, the [Help Center](https://intersight.com/help/saas/operate/network) describes inventory, ports, VLANs, health and alarms, for switches claimed through **Intersight Assist**, a virtual appliance on site. To deploy a VXLAN EVPN fabric, use Nexus Dashboard instead.
+Intersight manages the life cycle of Cisco UCS: discovery, profiles and policies, firmware, monitoring. Other targets can be claimed too, such as storage arrays, hypervisors, and **Nexus and MDS switches**. For Ethernet switches, the [Help Center](https://intersight.com/help/saas/operate/network) describes inventory, ports, VLANs, health and alarms, for switches claimed through **Intersight Assist**, a virtual appliance on site. A switch [claimed directly](https://intersight.com/help/saas/getting_started/claim_targets) gives no basic inventory: it only serves the Connected TAC function. To deploy a VXLAN EVPN fabric, use Nexus Dashboard instead.
 
 | Form | Meets | Costs and limits |
 | --- | --- | --- |
-| **SaaS** | No server to run; always the current version | Targets need outbound HTTPS to the Internet, directly or by proxy |
-| **Connected Virtual Appliance** | You control which details leave the site; Cisco's updates arrive automatically | A virtual appliance to size and back up, and a connection to Cisco |
-| **Private Virtual Appliance** | Air-gapped site: no details leave | A virtual appliance to size, back up and update, without a connection to Cisco |
+| **SaaS** | No server to run; always the current version; [filter on client addresses](https://intersight.com/help/saas/getting_started/supported_features_matrix) | Targets need outbound HTTPS to the Internet, directly or by proxy |
+| **Connected Virtual Appliance** | You control which details leave the site; Cisco's updates arrive automatically; login with a traditional LDAP directory | A virtual appliance to size and back up, and a connection to Cisco |
+| **Private Virtual Appliance** | Air-gapped site: no details leave; login with LDAP too | A virtual appliance to size, back up and update, without a connection to Cisco |
+
+Both appliances [include the Assist services](https://intersight.com/help/appliance/getting_started/overview). Only SaaS needs a separate Assist appliance.
 
 Targets connect through the **Device Connector** in their management controller. It opens the session outward on TCP 443, so the firewall needs no inbound rule. The program that calls the API needs access only to Intersight, not to the servers.
+
+Fabric interconnects run in UCSM Managed Mode or in Intersight Managed Mode. Going from one to the other [erases the configuration](https://intersight.com/help/saas/getting_started/claim_targets) and restarts from the initial setup: plan it as a migration, not as a setting.
 
 Intersight offers four ways to automate:
 
@@ -41,7 +45,7 @@ Intersight offers four ways to automate:
 | REST API and SDK | Inventory, reports, links with other systems |
 | Ansible collection and Terraform provider | Configuration kept as files (chapter 43) |
 
-An **emulator** can also represent fabric interconnects, chassis and servers, to test profiles and automation before the hardware arrives. Cisco says that it doesn't reproduce every behavior of the hardware, nor its performance.
+An [**emulator**](https://intersight.com/help/saas/intersight_emulator/overview) can also represent fabric interconnects, chassis and servers, to test profiles and automation before the hardware arrives. Cisco says that it doesn't reproduce every behavior of the hardware, nor its performance. One emulator appliance holds at most 20 servers, without a virtual KVM.
 
 > **Exam trap.** "Manage UCS servers on a site with no Internet access" doesn't eliminate Intersight. It eliminates SaaS and the Connected appliance.
 
@@ -57,9 +61,11 @@ The [Intersight API](https://intersight.com/apidocs/introduction/overview/) uses
 | [**Each request is one transaction**](https://intersight.com/apidocs/introduction/runtime/), independent of the others | A script of ten requests can stop after the sixth. Make it safe to run again |
 | **Eventual consistency**: a search may not show a new object immediately | Read the object by its identifier, or wait and try again; don't create it a second time |
 | Methods GET, POST, PATCH and DELETE; no PUT | Don't copy a client written for NX-API REST |
-| Filters in the URL (`$filter`, `$select`, `$top`) | Ask for what you need, rather than download the inventory and sort it |
+| Filters in the URL (`$filter`, `$select`) | Ask for what you need, rather than download the inventory and sort it |
+| [**Pages**](https://intersight.com/apidocs/introduction/query/): 100 objects by default, 1,000 at most with `$top` | Read the following pages with `$skip`, or the inventory is silently incomplete |
+| Webhooks go only to an address whose certificate is signed by a trusted root authority | No self-signed certificate on the server that receives them |
 
-A POST with a **partial** document changes only the properties that it contains. Arrays are the exception: the new array replaces the old one entirely.
+A POST to the address of an existing object is an update. With a **partial** document, it changes only the properties that it contains. Arrays are the exception: the new array replaces the old one entirely.
 
 ```json
 {
@@ -82,7 +88,7 @@ Sent to a server profile that also had the tags `Site` and `Owner`, this request
 | Methods | POST only | GET, POST, PUT, DELETE |
 | Encodings | JSON-RPC, JSON, XML | JSON, XML |
 | The team must know | The CLI | The object model (DME) |
-| Error in the middle of a change | `rollback` option: stop, continue, or roll back | Depends on the request; read the result back |
+| Error in the middle of a change | Option for configuration commands: stop, continue, or roll back | Depends on the request; read the result back |
 | Fits | Existing command sets, `show` output as data | Tools that compare and correct a state, such as Terraform |
 | Risk | Text commands: the script must know the previous state | A PUT replaces the subtree, and resets what the payload omits |
 
@@ -92,10 +98,10 @@ RESTCONF is a third interface, based on YANG. It uses the same web server but ha
 
 **Limits to include in the sizing**, from the [NX-OS 10.6(x) guide](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/106x/programmability/cisco-nexus-9000-series-nx-os-programmability-guide-106x/m-nx-api-cli.html):
 
-- at most **10** consecutive show commands in a request;
+- at most **10** consecutive show commands in a request: the switch ignores the following ones;
 - **20** command sessions on the switch at one time;
 - 5 minutes for a command by default;
-- one cookie, valid for 600 seconds, which avoids a complete authentication at each request.
+- one cookie, valid for 600 seconds, which avoids a complete authentication at each request and relieves the AAA servers.
 
 ```text
 Collector: 120 switches, 25 show commands each, every 60 seconds

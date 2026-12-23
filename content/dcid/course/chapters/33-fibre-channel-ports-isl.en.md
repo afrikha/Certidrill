@@ -10,7 +10,7 @@ The neighbor decides the port type.
 | **N** | A switch | The port of a host adapter or of an array. Not a switch port |
 | **F** | One N port, or an NP port | The edge of the fabric: a device logs in here |
 | **E** | An E port of another switch | An ISL: the two switches form one fabric |
-| **TE** | Another TE port | An ISL that carries several VSANs, each frame tagged |
+| **TE** | Another TE port | An ISL that carries several VSANs, each frame tagged. Trunk mode is *on* at one end, *on* or *auto* at the other; otherwise the ISL stays an E port with one VSAN |
 | **NP** | An F port of a core switch with NPIV | The uplink of a switch in NPV mode: it looks like a host to the core |
 | **TF, TNP** | Each other | The same uplink with several VSANs |
 | **SD** | An analyzer | The destination of a SPAN session: carries no storage traffic |
@@ -26,7 +26,7 @@ An array never faces an E port, and an NPV switch never has one: Cisco lists onl
 | Meets | Quick installation, unknown neighbor | A port that can only do what the design says |
 | Risk | A switch connected by mistake to a host port can negotiate an ISL and join the fabric | A wrong plan keeps the link down |
 
-If "nobody can extend the fabric from a server rack", fix **F** on host and array ports, and E on ISLs. The MDS can also use F as the default mode of the whole switch.
+If "nobody can extend the fabric from a server rack", fix **F** on host and array ports, and E on ISLs. The MDS can also use F as the default mode of the whole switch: the ISL ports must then be set to E.
 
 > **Exam trap.** The port that faces an NPV switch is an **F** port, not an E port. No ISL exists there, so the edge switch takes no domain ID and no part in the routing of the fabric.
 
@@ -40,7 +40,7 @@ If "nobody can extend the fabric from a server rack", fix **F** on host and arra
 | **Edge-core-edge** | More ports for hosts **and** for arrays, on their own edge switches | Two hops; two sets of ISLs to size |
 | **Full mesh** | A direct link between all switches | *n* × (*n* − 1) / 2 connections; each new switch touches all the others |
 
-Cisco's SAN design paper recommends **core-edge** as the first model to consider when one device can't hold the ports. All the traffic runs between the edge and the core, which makes the ISLs easy to size.
+Cisco's SAN design paper recommends **core-edge** as the first model to consider when one device can't hold the ports. All the traffic runs between the edge and the core, which makes the ISLs easy to size. One exception: two arrays on two cores of the same fabric replicate through an edge switch, in two hops. An ISL between these two cores gives them one hop.
 
 Compare the ISL cost of six switches, with four links for each connection:
 
@@ -63,6 +63,14 @@ Core-edge (1 + 5):      5 connections x 4 links = 20 links = 40 ports
 
 The weak point of NPV is the individual uplink, because each server is assigned to one NP link. Cisco recommends an **F port channel** between the NPV switch and the core: the loss of a member then doesn't log anyone out.
 
+Three more consequences:
+
+- Enabling NPV **erases the configuration** and restarts the switch. Loop devices aren't supported.
+- A new uplink doesn't relieve the others: hosts that are already logged in aren't moved automatically.
+- A **traffic map** reserves uplinks for chosen server ports, for example for backup servers.
+
+The core needs **NPIV**, which lets several devices log in through one F port. A host that gives each virtual machine its own WWPN needs it too.
+
 A UCS fabric interconnect in Fibre Channel end-host mode is this case: its uplinks end on F or TF ports of the MDS.
 
 <!-- section: isl-options | objectives: 3.3.2 -->
@@ -79,7 +87,7 @@ Choose the port channel between two switches. Equal-cost paths are still useful 
 
 Three rules make the port channel useful:
 
-- **Spread the members.** Use at least two links on two line cards. Members on one card or one ASIC add bandwidth but no protection against the loss of that hardware.
+- **Spread the members.** Use at least two links on two line cards. Members on one card or one ASIC add bandwidth but no protection against the loss of that hardware. Members can also have clearly different lengths, so half of them can follow another fiber route.
 - **Active mode.** Both ends negotiate, and a repaired link returns without manual action. The 9.x guide gives it as the default since 8.4(1).
 - **Fast members.** By default, one exchange stays on one member, so a member slower than the devices can fill up while the others are idle. Cisco recommends ISLs of a similar or higher speed than the links of the end devices.
 
@@ -92,6 +100,8 @@ Hosts and arrays at 64G, needed between two switches: 256 Gbps
 
 **Above 128 Gbps, look at the route cost.** The guide warns that the default FSPF costs become inefficient for large port channels, above 128 Gbps in total: the best path may not be chosen. The *FSPF cost multiplier* corrects this, with the **same value on every switch** of the fabric.
 
+**In-order delivery** is disabled by default. Enable it, for a VSAN or the whole switch, only for devices that can't accept frames out of order: it delays the recovery after a failure.
+
 > **Exam trap.** A SAN port channel ends on **one** switch. To use two cores, build one port channel to each.
 
 <!-- section: vsan-trunking | objectives: 3.3.1, 3.3.2 -->
@@ -102,7 +112,7 @@ Hosts and arrays at 64G, needed between two switches: 256 Gbps
 | **One trunk (TE) port channel for all VSANs** | Fewest ports; any VSAN can use idle bandwidth | "Backup must never take bandwidth from production", unless QoS is added (chapter 32) |
 | **One port channel per group of VSANs** | Each group has its own bandwidth and failure | "Use as few ISL ports as possible" |
 
-A trunk isolates fabric **services**: a zoning error in one VSAN stays in this VSAN. It doesn't isolate **bandwidth**. The allowed VSAN list decides what crosses an ISL: keep it to the VSANs that the other switch needs.
+A trunk isolates fabric **services**: a zoning error in one VSAN stays in this VSAN. It doesn't isolate **bandwidth**. A VSAN crosses the ISL only if it is active and allowed at **both** ends: keep the allowed list to the VSANs that the other switch needs. Toward a switch of another vendor, an E port never trunks: plan one ISL for each VSAN.
 
 > **Exam trap.** Trunking and port channels answer different needs. "Several VSANs on the link" is trunking. "More bandwidth, and no route change when a link fails" is a port channel. Both together: a port channel of TE ports.
 
@@ -159,4 +169,4 @@ A trunk isolates fabric **services**: a zoning error in one VSAN stays in this V
 - Members at least as fast as the devices. Count the bandwidth that remains after the loss of a card.
 - A trunk separates fabric services, not bandwidth.
 
-Sources: [MDS 9.x, interfaces](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_interfaces.html), [MDS 9.x, port channels](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_portchannels.html), [MDS 9.x, NPV](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html), [MDS 9.x, FSPF](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_fc_routing_services.html), [Design a reliable and highly available Fibre Channel SAN](https://www.cisco.com/c/dam/en/us/td/docs/dcn/whitepapers/design-a-reliable-and-highly-available-fibre-channel.pdf), [Slow-drain detection white paper](https://www.cisco.com/c/dam/en/us/products/collateral/storage-networking/mds-9700-series-multilayer-directors/whitepaper-c11-737315.pdf).
+Sources: [MDS 9.x, interfaces](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_interfaces.html), [MDS 9.x, port channels](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_portchannels.html), [MDS 9.x, NPV](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html), [MDS 9.x, trunking](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_trunking.html), [MDS 9.x, FSPF](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_fc_routing_services.html), [Design a reliable and highly available Fibre Channel SAN](https://www.cisco.com/c/dam/en/us/td/docs/dcn/whitepapers/design-a-reliable-and-highly-available-fibre-channel.pdf), [Slow-drain detection white paper](https://www.cisco.com/c/dam/en/us/products/collateral/storage-networking/mds-9700-series-multilayer-directors/whitepaper-c11-737315.pdf).

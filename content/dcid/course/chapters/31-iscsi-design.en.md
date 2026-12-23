@@ -8,7 +8,7 @@ A Fibre Channel host sees two physical fabrics. With iSCSI, you create the two f
 | Element | Role in the design |
 | --- | --- |
 | **Initiator** | The host. It has **one** iSCSI name, whatever the number of network adapters |
-| **Portal** | An IP address and a TCP port of the target. Each controller has several |
+| **Portal** | On the target, an IP address and a TCP port; on the initiator, an IP address only. Each controller has several. Some arrays announce one virtual portal, which redirects the login to a physical port |
 | **Session** | The relation between an initiator and a target. RFC 7143 allows several TCP connections in one session, with a default maximum of **1** |
 | **Path** | One host interface to one portal. The multipathing software of the host sees each path and chooses |
 
@@ -27,7 +27,7 @@ After both losses together:      1 path (controller 2 on B)
 
 With controller 1 on fabric A only and controller 2 on fabric B only, the loss of controller 1 **and** fabric B cuts the storage. Cisco's FlashStack guides connect each host to both controllers, and cross the links of each controller through both fabrics.
 
-For the number of paths, follow the array vendor: one FlashStack guide asks for at least eight sessions per host, a value that belongs to that array.
+For the number of sessions per host, follow the array vendor.
 
 <!-- section: multipathing | objectives: 3.1.1 -->
 ## Who provides the redundancy
@@ -41,11 +41,11 @@ For the number of paths, follow the array vendor: one FlashStack guide asks for 
 
 Cisco's FlashStack designs use the first option. The multipathing software watches the **whole** path, from the host to the portal of a controller. A port channel watches only its own links.
 
-A port channel also doesn't make one TCP connection faster, because the hash keeps a flow on one member. Multipathing with a round robin policy spreads the commands over several sessions.
+A port channel also doesn't make one TCP connection faster, because the hash keeps a flow on one member. Multipathing with a **round robin** policy spreads the commands over several sessions. In VMware ESX, two other policies use one path at a time: after a repair, *Fixed* returns to the preferred path, and *Most Recently Used* stays on the new one.
 
 Between switches, or from a fabric interconnect to a vPC pair, a port channel is the right tool. Ask whether the stem wants to protect a **link** or to have independent **paths to storage**.
 
-**Port binding.** By default, a software initiator can leave the choice of the interface to the routing table of the host. The FlashStack guide for vSphere 8.0 describes this behavior and asks for iSCSI port binding, to make path selection and failover predictable. The exact rule depends on the operating system and the subnets.
+**Port binding.** By default, a software initiator can leave the choice of the interface to the routing table of the host. The FlashStack guide for vSphere 8.0 therefore asks for iSCSI port binding, with one subnet per fabric. VMware's vSphere 9.0 documentation excludes binding when the portals or the host interfaces are in different subnets. The two pages disagree, so follow the support statement of the array and of the operating system.
 
 > **Exam trap.** Two adapters aren't two paths. If both interfaces are in the same subnet and nothing binds the sessions, the host can send all the storage traffic through one of them.
 
@@ -56,7 +56,6 @@ Between switches, or from a fabric interconnect to a vPC pair, a port channel is
 | --- | --- | --- |
 | Loop or duplicate address | Can touch every path | Touches one fabric |
 | Choice of interface | Ambiguous for the routing table | Obvious: each portal is on one connected subnet |
-| Array addresses | One subnet | Each controller needs a portal in both |
 
 An example plan:
 
@@ -70,7 +69,7 @@ Gateway          none                    none
 MTU              9000                    9000
 ```
 
-**No routing.** Cisco's guides recommend few network hops and no routing for the iSCSI LAN: routing adds latency, complexity and exposure. The cost: initiators and targets must share the VLAN, so it must reach every rack that needs the storage.
+**No routing.** Cisco's guides recommend few network hops and no routing for the iSCSI LAN: routing adds latency, complexity and exposure. With a route between the two VLANs, an interface can also open sessions to the portals of the other fabric. The cost of no routing: initiators and targets must share the VLAN, so it must reach every rack that needs the storage.
 
 **Static addresses, pools or DHCP.** With static addresses or pools, the storage doesn't depend on a DHCP server. Pools avoid manual entry: one per fabric.
 
@@ -108,7 +107,9 @@ Keep iSCSI on its own vNICs. On a vNIC shared with virtual machines, one policy 
 | **Shared switches, separate VLANs** | VLAN A and VLAN B on the data center switches | The usual choice; needs QoS (chapter 32) |
 | **Array on the fabric interconnects** | Appliance ports | One small domain (chapter 22) |
 
-**vPC pair.** Fabric interconnects usually connect to a vPC pair, with one port channel each. A frame of VLAN A can then arrive on switch 2, while the array port in VLAN A is on switch 1. It crosses the **peer link**. The FlashStack design allows both iSCSI VLANs on the peer link and on both port channels. Plan bandwidth there.
+**vPC pair.** Fabric interconnects usually connect to a vPC pair, with one port channel each. A frame of VLAN A can then arrive on switch 2, while the array port that it needs is on switch 1. It crosses the **peer link**. The FlashStack design allows both iSCSI VLANs on the peer link and on both port channels. Plan bandwidth there.
+
+**Cross the array ports.** Each switch gets a port of each controller **and** a port in each VLAN: controller 1 in A and controller 2 in B on switch 1, the opposite on switch 2. After the loss of a switch, both controllers and both VLANs remain.
 
 This is a compromise: A and B now share switches, and one wrong change can touch both. "The two storage networks must have no switch in common" calls for a separate switch for each VLAN.
 
@@ -180,4 +181,4 @@ In the second design, the load is 90 % in normal time, and only 100 of 180 Gbps 
 - With a vPC pair, iSCSI traffic can cross the peer link.
 - Each fabric must carry the whole critical load.
 
-Sources: [RFC 7143, iSCSI](https://www.rfc-editor.org/rfc/rfc7143), [FlashStack with vSphere 8.0 and UCS M7, design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_m7_vmware_8_ufs_fc.html), [FlashStack with UCS X-Series, design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html), [FlashStack with iSCSI, deployment](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_vmware_vsphere_70.html), [FlashStack with ACI Multi-Pod](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/ucs_flashstack_vsi_m5_multipod.html).
+Sources: [RFC 7143, iSCSI](https://www.rfc-editor.org/rfc/rfc7143), [FlashStack with vSphere 8.0 and UCS M7, design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_m7_vmware_8_ufs_fc.html), [FlashStack with UCS X-Series, design](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_xseries_70u2_design.html), [FlashStack with iSCSI, deployment](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/flashstack_vsi_vmware_vsphere_70.html), [FlashStack with ACI Multi-Pod](https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/UCS_CVDs/ucs_flashstack_vsi_m5_multipod.html), [VMware path selection policies](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/9-0/vsphere-storage/understanding-multipathing-and-failover-in-the-esxi-environment/vmware-psps.html), [VMware iSCSI port binding](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/9-0/vsphere-storage/configuring-iscsi-and-iser-adapters-and-storage-with-esxi/setting-up-network-for-iscsi-and-iser-with-esxi/multiple-network-adapters-in-iscsi-or-iser-configuration.html).
