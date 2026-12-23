@@ -18,6 +18,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | A-dcit, A-dcid | DCIT : 5 domaines, 55 objectifs, 31 chapitres ; DCID : 4 domaines, 55 objectifs, 32 chapitres (le chapitre Fibre Channel, trop dense, est coupé en deux) ; 27 lots de questions ; une lecture de www.cisco.com faite à côté d'une commande locale (DCID), sans effet |
 | C-dcid-1 | chapitres 00, 11, 12, 13 (au plus 2 175 mots) ; Cisco ne définit pas la durabilité opérationnelle (1.1.e) : cadrage à relire ; deux lectures de www.cisco.com dans un même message, sans effet |
 | C-dcid-5 | chapitres 23 à 26 (au plus 2 159 mots) ; débit du VIC 15230 : fiche Cisco contradictoire ; limite d'X-Series Direct dépassée au chapitre 26 de DCCOR (signalé, non modifié) |
+| C-dcid-3 | chapitres 18, 19, 110, 111 (au plus 2 154 mots) ; pages Cisco en désaccord sur le PBR d'ACI quand tous les nœuds sont arrêtés et sur le nombre de border gateways ; deux lectures de www.cisco.com à côté d'une commande locale, sans effet |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
