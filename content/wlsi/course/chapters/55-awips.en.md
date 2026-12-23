@@ -27,21 +27,22 @@ Rogue management and aWIPS are in one application and one dashboard, but they an
 <!-- section: signatures | objectives: 5.5.1 -->
 ## The signatures, grouped by effect
 
-You don't need to recite the thirty signatures. Recognize the **effect** in a symptom:
+You don't need to recite the thirty signatures of Catalyst Center. Recognize the **effect** in a symptom:
 
 | Effect | Signatures | What the attacker does |
 | --- | --- | --- |
-| **Disconnect clients** | Deauthentication flood, disassociation flood; **broadcast** versions; EAPOL logoff flood | Sends forged frames that end the session of one client, or of all of them (broadcast) |
-| **Exhaust the access point** | Authentication, association and reassociation request floods; EAPOL-Start flood | Invents many clients to fill the tables |
+| **Disconnect clients** | Deauthentication flood, disassociation flood; **broadcast** versions; EAPOL logoff flood; authentication failure flood | Sends forged frames that end the session of one client, or of all of them (broadcast) |
+| **Exhaust the access point** | Authentication, association and reassociation request floods; broadcast probe; EAPOL-Start flood | Invents many clients to fill the tables |
 | **Occupy the air** | RTS flood, CTS flood; RTS and CTS **virtual carrier sense** attacks | Sends many reservation frames, or frames that announce a very long duration |
 | **Hide the real network** | Beacon flood, probe response flood, beacon on the wrong channel, **AP impersonation** | Shows false networks, or takes the BSSID and SSID of a managed access point |
+| **Make a client lose data** | PS-Poll flood, block acknowledgment flood | Asks for the stored data of a sleeping client in its place, or makes the access point ignore valid frames |
 | **Provoke a software fault** | Fuzzed beacons, probe requests and responses; malformed association and authentication | Sends invalid fields |
 | **Other suspicious activity** | AirDrop session, invalid MAC OUI | Links devices directly to each other, or uses a forged address without a valid manufacturer prefix |
 
 Two distinctions are useful:
 
 - **Flood or broadcast.** A deauthentication *flood* aims at a given client. A deauthentication *broadcast* disconnects all the clients of the access point with one destination address.
-- **By pair.** The signature *deauthentication flood by pair* follows both ends, the source and the target. It tells you which client is under attack.
+- **By pair.** The signature *deauthentication flood by pair* follows both ends, the source and the target. It tells you which client is under attack. Catalyst Center calls it *Targeted deauthentication*.
 
 RTS and CTS are normal frames. A busy network with old clients sends many of them. That is why a signature has a **threshold**: one frame proves nothing, a rate does.
 
@@ -50,12 +51,12 @@ RTS and CTS are normal frames. A busy network with old clients sends many of the
 <!-- section: enable-chain | objectives: 5.5.1 -->
 ## Turning on the whole chain
 
-aWIPS stays silent if one link is missing. In order:
+aWIPS stays silent if one link is missing. The first four steps follow the setup workflow of Cisco:
 
 1. **Install the package.** The **Rogue and aWIPS** application is a separate package of Catalyst Center.
-2. **Discover the controllers** by their wireless management address, and check that they are *reachable* and *managed*.
-3. **Build the hierarchy**, and place the access points on the floor maps.
-4. **Enable the data collection**: in the Rogue and aWIPS dashboard, **aWIPS > Enable** creates the subscription. Rogue has its own, separate switch.
+2. **Enable the application** in **Assurance > Rogue and aWIPS**. There, **aWIPS > Enable** starts the data collection. Rogue has its own, separate switch.
+3. **Discover the controllers** by their management address, not by the service port, and check that they are *reachable* and *managed*.
+4. **Build the hierarchy**, and place the access points on the floor maps.
 5. **Enable aWIPS in the AP profile** of the site, in the wireless network settings, then **provision** the controllers.
 6. **Assign an aWIPS profile** to each controller, and check that it was downloaded.
 
@@ -66,12 +67,11 @@ Sites inherit from the global level, and a setting saved for a site, building or
 ```text
 WLC-1(config)# ap profile HOSPITAL-JOIN
 WLC-1(config-ap-profile)# awips
-WLC-1(config-ap-profile)# awips forensic
 WLC-1(config-ap-profile)# exit
 WLC-1(config)# awips-syslog throttle period 60
 ```
 
-The last line limits repeated syslog messages: in each period (60 seconds by default, from 30 to 600), the same signature from the same access point isn't repeated.
+The command `awips forensic`, in the same mode, adds the packet capture. The last line limits repeated syslog messages: in each period (60 seconds by default, from 30 to 600), the same signature from the same access point isn't repeated.
 
 > **Exam trap.** Two settings are both called "enable aWIPS". One, on the dashboard, makes Catalyst Center **collect** the data. The other, in the AP profile, makes the access points **detect**. With only the first one, the dashboard is ready and empty.
 
@@ -108,7 +108,7 @@ A case: a university receives 300 *Authentication flood* alarms each day at the 
 An alarm says that an attack was recognized. The **forensic capture** keeps the packets, in a `pcap` file that you open in a protocol analyzer. It needs more than the alarm does:
 
 - aWIPS enabled; if aWIPS is disabled, the capture is disabled too;
-- the capture enabled in the **AP profile** and for the **signature** in the aWIPS profile;
+- the capture enabled in the **AP profile** and for the **signature** in the aWIPS profile. Catalyst Center sets it only in the **default** AP join profile. For custom join profiles, its pages disagree: one asks you to enable the capture yourself, another says that it isn't supported;
 - a direct path between the **access points** and Catalyst Center, with the required ports open;
 - **NTP** on the access points, so that the times are right.
 
@@ -118,7 +118,7 @@ To collect the file, open **Assurance > Rogue and aWIPS > Threats**, select the 
 
 Be selective. Cisco warns that the capture for **RTS flood** and **CTS flood** can affect the performance of Catalyst Center.
 
-> **Exam trap.** Alarms arrive, and no capture is ever offered. The controller and the subscription are good, otherwise there would be no alarm. Look at what only the capture needs: the path from the access points to Catalyst Center, a custom AP join profile where the capture wasn't enabled, or the signature's own switch.
+> **Exam trap.** Alarms arrive, and no capture is ever offered. The controller and the subscription are good, otherwise there would be no alarm. Look at what only the capture needs: the path from the access points to Catalyst Center, the capture switch of the AP profile, or the signature's own switch.
 
 <!-- section: read-alarm | objectives: 5.5.1 -->
 ## From an alarm to an answer
@@ -151,18 +151,19 @@ The place on the map has a condition. With Cisco Spaces or CMX integrated, a rog
 | --- | --- |
 | No aWIPS menu or data in Catalyst Center | Package, then **aWIPS > Enable** and the status of the subscription |
 | `CONFIG_NOT_ENABLED` on the controller | AP profile, provisioning, join profile created outside Catalyst Center |
-| Profile not downloaded | HTTP path from the controller to Catalyst Center; with a name instead of an address, DNS on the controller |
+| Profile assigned, but **Profile Config Download Status** is *Failure* | HTTP path from the controller to Catalyst Center. If Catalyst Center is known by its name (from IOS XE 17.12.6), DNS on the controller |
+| **Profile Config URL Push Status** is *Failure* | Catalyst Center couldn't send the address of the profile: read the reason beside the status |
 | One attack never detected | Signature not selected, or threshold too high |
 | Too many alarms | Default profile still assigned |
 | Alarms without capture | `show ap icap connection`, ports, NTP |
 
-On an Aironet 4800, aWIPS has priority over Hyperlocation and FastLocate when the access point isn't in monitor mode. If location becomes worse after aWIPS is enabled on this model, that is why (chapter 52).
+On an Aironet 4800, aWIPS has priority over Hyperlocation and FastLocate when the access point isn't in monitor mode. In **monitor mode**, both work. If location becomes worse after aWIPS is enabled on this model, that is why (chapter 52).
 
 <!-- section: key-points -->
 ## Key points
 
 - aWIPS detects and raises alarms. It doesn't contain.
-- Chain: package, managed controllers, data collection, AP profile and provisioning, aWIPS profile.
+- Chain: package, data collection, managed controllers, hierarchy, AP profile and provisioning, aWIPS profile.
 - Off by default on the controller, on by default in the AP profile settings of Catalyst Center.
 - One profile per controller. An edited profile is pushed to all its controllers.
 - The default profile is for high security. Raise a threshold for fewer alarms; don't clear the signature.

@@ -24,7 +24,7 @@ Order of deployment:
 5. Add the services that you need.
 6. Add the controllers, and wait for the **Active** state.
 
-> **Exam trap.** The token is refused or the page hangs, and the site has a proxy. The token isn't the first suspect: the connector must reach the cloud to use it. Cisco warns that a connectivity problem at this step can hang the connector without an error message. Test with `connectorctl troubleshooting connectivity`, which works before and after the token.
+> **Exam trap.** The token is refused or the page hangs, and the site has a proxy. The token isn't the first suspect: the connector must reach the cloud to use it. Cisco warns that a connectivity problem at this step can hang the connector without an error message. Test with `connectorctl troubleshoot connectivity -r <region> -e <environment>`, which works before and after the token.
 
 <!-- section: add-controller | objectives: 5.1.5 -->
 ## Attaching a Catalyst 9800
@@ -58,27 +58,28 @@ The **Test Connectivity** button runs two tests:
 After you add it, the controller takes about **five minutes** to become *Active*. The test proves SSH, not NMSP: if it succeeds and the controller stays inactive, check TCP **16113** and `show nmsp status` on the controller.
 
 <!-- section: connector-ha | objectives: 5.1.5, 5.4.1 -->
-## Two ways to double the connector
+## Three ways to double the connector
 
-| | VIP-paired | Active-active |
-| --- | --- | --- |
-| Addresses | Two, plus **one virtual address** | Two |
-| Who works | One instance is active, the other waits | **Both** connect to all controllers and send data |
-| Mechanism | **VRRP** | Cisco Spaces manages the duplicate data |
-| Network | **Same VLAN** and subnet | No shared virtual address |
-| AWS and Azure | Not supported | No such restriction given |
-| Setting in Cisco Spaces | **Configure VIP Pairing** | None: a second instance is enough |
-| IoT services with high availability | **Yes** | No |
-| After a failure | The virtual address moves | The other instance continues; services must be **provisioned again** |
-| Hyperlocation | | **No failover** |
-| Cost | A waiting machine | More traffic from the controllers to the cloud |
+| | VIP-paired | Cross data center | Active-active |
+| --- | --- | --- | --- |
+| Addresses | Two, plus **one virtual address** | Two | Two |
+| Who works | One instance is active, the other waits | One instance is active, the other waits | **Both** connect to all controllers and send data |
+| Mechanism | **VRRP** | An **HA peer link** gives the roles and synchronizes the state | Cisco Spaces manages the duplicate data |
+| Network | **Same VLAN** and subnet | **Routed links** are enough. Permit the peer link and gRPC in both directions | No condition given |
+| AWS and Azure | Not supported | No restriction given | No restriction given |
+| Setting in the **Instances** tab | **Configure VIP Pairing** | **Configure HA**, then **Cross data center** | None: a second instance is enough |
+| IoT services with high availability | **Yes** | Not stated | No |
+| After a failure | The virtual address moves. Services **aren't** provisioned again | The backup becomes active | The other instance continues. Services must be **provisioned again** |
+| Hyperlocation | No restriction given | No restriction given | **No failover** |
+| Cost | A waiting machine | A waiting machine | More traffic to Cisco Spaces |
 
-Both start in the same way: two virtual machines, **two tokens from the same connector**, then a check that both appear in the **Instances** tab with the same connector ID.
+All three start in the same way: two virtual machines, **two tokens from the same connector**, then a check that both appear in the **Instances** tab with the same connector ID.
 
 Choose from the requirement:
 
 - "IoT services must survive a failure": VIP-paired.
-- "The two machines can't share a VLAN": not VIP-paired. The guide sets no such condition for active-active.
+- "One active and one backup, in two data centers with routed links": cross data center.
+- "The two machines can't share a VLAN": not VIP-paired.
 - "The connectors run in AWS or Azure": not VIP-paired.
 - "No capacity must sit idle": active-active, if the services can be provisioned again after a failure.
 
@@ -154,7 +155,7 @@ The controllers are a special case. The NMSP session goes to the **physical addr
 | State or symptom | Meaning, next step |
 | --- | --- |
 | **Not configured** | No pair. An installed second server protects nothing until HA is enabled |
-| **Syncing** | The first copy is running: about one hour for 5 GB. Wait before testing |
+| **Primary syncing** | The first copy is running: about one hour for 5 GB. Wait before testing |
 | **Primary active** | Normal |
 | **Secondary failover active** | The secondary works. Repair the primary, then fail back |
 | Failure notified, nothing moved | The failover type is manual: run `cmxha failover` |
@@ -167,7 +168,7 @@ Three procedures to know:
 
 - **Test an automatic failover** with `cmxha failover`. Cisco says not to use `cmxos shutdown` on the primary for that.
 - **Restart both servers**: stop the secondary, restart the primary, check it, then start the secondary.
-- **Replace a dead primary**: disable HA on the secondary, convert it with `cmxha primary convert`, then pair it with a new server as secondary.
+- **Replace a dead primary**: make a backup on the secondary, disable HA there (`cmxha config disable`), and convert it with `cmxha primary convert`. Install the certificates on the new server while it is still a primary, make it a secondary, then run `cmxha config enable` on the surviving server.
 
 `cmxha diag collect` gathers the logs of both servers for Cisco support.
 
@@ -176,7 +177,7 @@ Three procedures to know:
 
 | | Connector, VIP-paired | CMX |
 | --- | --- | --- |
-| Different subnets | No | Yes, without a virtual address |
+| Different subnets | No (use the cross data center type) | Yes, without a virtual address |
 | Virtual address | Required | Optional |
 | Local data to copy back | Positions are computed in the cloud | Yes: slow synchronization and failback |
 | State command | `connectorctl ha show` | `cmxha info` |
@@ -188,6 +189,7 @@ Three procedures to know:
 - One connector, two instances, two tokens. Proxy before token.
 - For a 9800: local AAA, wireless management interface, SHA-256 certificate. The connectivity test proves SSH, not NMSP.
 - VIP-paired: same VLAN, protocol 112, TCP 443, one active. Required for IoT high availability.
+- Cross data center: one active, one backup, over routed links.
 - Active-active: both work, two addresses, services provisioned again, no Hyperlocation failover.
 - Two `ACTIVE` nodes: VRRP advertisements are blocked.
 - CMX: same version and size, NTP, layer 3 under 250 ms without virtual address.
