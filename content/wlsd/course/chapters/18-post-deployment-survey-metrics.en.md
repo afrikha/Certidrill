@@ -1,9 +1,9 @@
-A clinic has just opened its new wing: 42 access points, all green in the controller. On the first day, calls drop in a corridor and the canteen is slow. The network is up, but does it meet the requirements? The **post-deployment survey**, also called validation survey, answers with measurements. This chapter covers what to check, how to measure, how to read each metric, and how to go from a bad value to the right correction.
+A clinic has just opened its new wing: 42 access points, all green in the controller. On the first day, calls drop in a corridor and the canteen is slow. Does the network meet the requirements? The **post-deployment survey**, also called validation survey, answers with measurements. This chapter covers what to check, how to measure, and how to go from a bad value to the right correction.
 
 <!-- section: purpose | objectives: 1.5.1 -->
 ## What the validation proves
 
-A design is a promise. The validation compares three things: the **requirements**, the **design**, and the **network as installed**. According to Cisco's survey guide, it confirms that the radio coverage is sufficient for the design, and it covers interference sources, equipment placement and rogue devices.
+A design is a promise. The validation compares three things: the **requirements**, the **design**, and the **network as installed**. Cisco's survey guide also makes it cover interference sources, equipment placement and rogue devices. An unknown access point on the company's network is reported for investigation. If no business reason justifies it, it is disconnected immediately.
 
 | Question | Earlier surveys | Post-deployment survey |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ A design is a promise. The validation compares three things: the **requirements*
 | Can a phone roam from cell to cell? | Not proved | Measured with the real phone |
 | Does it hold at the busiest hour? | Calculated | Measured under load |
 
-Without written requirements, there is no verdict: the colors of a map only show thresholds that somebody chose. For the clinic, the contract says:
+Without written requirements, there is no verdict. For the clinic, the contract says:
 
 ```text
 Voice on 5 GHz, 20 MHz channels, everywhere including corridors and stairs
@@ -47,7 +47,7 @@ Wait until **all** the access points are on and their channels and power are sta
 <!-- section: method | objectives: 1.5.1 -->
 ## Measuring: listen, connect, then observe the load
 
-Three sources complete each other:
+Use three sources:
 
 | Source | Gives | Doesn't give |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Radiology   -60 - (-78) = 18 dB    signal 2 dB lower, SNR 17 dB lower
 
 At the voice threshold, -67 dBm with 25 dB of SNR leaves a limit for the noise: -67 - 25 = -92 dBm.
 
-**Channel utilization** may appear as a number from 0 to 255: it is the load that the access point announces in its beacons. Divide by 255. A value of 102 is 40 %, and 153 is 60 %. Cisco's guide for its current Wi-Fi phone asks for less than 40 %, on the access point in use and on its neighbors.
+**Channel utilization** may appear as a number from 0 to 255: it is the load that the access point announces in its beacons. Divide by 255. A value of 102 is 40 %, and 153 is 60 %. For voice, Cisco's guide for the Wireless Phone 9821 asks for less than 40 %, on the access point in use and on its neighbors. Older Cisco guides accept about 41 % or 50 %: apply the limit of the contract.
 
 **Retries.** An older Cisco voice guide asks to stay under 20 %. Every retry takes airtime again, so retries also raise the utilization.
 
@@ -149,7 +149,7 @@ Here, AP-22 needs another channel, then a lower transmit power if the cells stil
 <!-- section: correction | objectives: 1.5.1 -->
 ## From the finding to an accepted network
 
-**Correct in the order of the cost.** First the errors of installation, then channels, power, rates and SSIDs, then the position of an access point, and finally new access points. **Change one thing, measure again** in the same place, with the same device, under similar conditions. If three settings change together, nobody knows which one worked.
+**Correct in the order of the cost.** First the errors of installation, then channels, power, rates and SSIDs, then the position of an access point, and finally new access points. **Change one thing, measure again** in the same place, with the same device, under similar conditions. After several changes at once, nobody knows which one worked.
 
 | Evidence | First suspect | Not the answer |
 | --- | --- | --- |
@@ -158,9 +158,9 @@ Here, AP-22 needs another channel, then a lower transmit power if the cells stil
 | Good SNR, high utilization | Shared channel, low rates, too many clients | More power |
 | Good SNR, low utilization, many retries on one client model | This client, its driver, its weak transmitter | A new channel plan |
 | Good downlink, poor uplink | Access point louder than the client | More access point power |
-| Everything good, application slow | DHCP, server, WAN, wired QoS | Any radio setting |
+| Everything good, application slow | Speed of the switch port, DHCP, server, WAN, wired QoS | Any radio setting |
 
-The final report contains the requirements, the as-built plan with channel and power, the measuring device with its offset, the date, the paths, the results, the corrections, and the areas that weren't measured. It says **pass** or **fail** for each zone. In a year, a new complaint is compared with it.
+Don't judge by an average: strong points near the access points hide a weak corner. The final report contains the requirements, the as-built plan with channel and power, the measuring device with its offset, the date, the paths, the results, the corrections, and the areas that weren't measured. It says **pass** or **fail** for each zone.
 
 > **Exam tip.** In a results table, compare each column with its requirement before you read the options. The column that fails often names the diagnosis.
 

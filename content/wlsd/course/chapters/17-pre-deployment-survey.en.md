@@ -10,11 +10,11 @@ It answers three questions before the money is spent: does the signal travel as 
 | Voice while walking, medical or production devices | Yes: the cost of a failure is high |
 | High ceilings, racks, directional antennas | Yes: the model is least certain there |
 | Old building, unknown walls, wrong plans | Yes |
-| Expensive installation: lifts, asbestos, night work | Yes. Ekahau gives a rule of thumb: survey if installing costs more than the access point |
+| Expensive installation: lifts, asbestos, night work | Yes: each wrong position costs a second installation |
 | Forty identical shops | One or two typical shops, then the model corrected by the results |
 | Building not yet built | Impossible: model now, survey when the walls and racks are in place |
 
-It can complete a predictive design, or replace it: with one access point moved from place to place, the measured cells form the design.
+It can check the positions that a model proposes. Hamina also presents it as an alternative to a model: one access point moves from place to place, and the measured cells form the design.
 
 <!-- section: preparation | objectives: 1.4.1 -->
 ## Before the walk
@@ -28,7 +28,7 @@ Cisco's survey guides ask for the same preparation:
 5. **Preliminary positions**, with power, network access, cell overlap and channels in mind.
 6. **Spectrum analysis** (chapter 15).
 
-Also prepare the conditions of the day. Doors closed as in normal operation, racks filled with a representative stock, access to locked rooms, safety rules around forklifts. A room measured with its fire door open is a room measured in another building.
+Also prepare the conditions of the day. Doors closed (Cisco's guide asks for it), racks filled with a representative stock, access to locked rooms, safety rules around forklifts.
 
 > **Exam trap.** The survey is technically perfect, but it was done before the racks were delivered. Its result describes an empty hall. The next step is to survey again with the stock, not to order the access points.
 
@@ -56,9 +56,9 @@ Correction in free space                     6 dB = half the distance
 
 Every position in this design is too far from the next one. The survey must be corrected or repeated.
 
-**An access point without a controller.** Catalyst access points from the 9136 series on have a **site survey mode**: the access point works alone, broadcasts a survey SSID, gives addresses to the clients, and has its own web page for channel, width, power, SSID and data rates. It can run on a battery. One condition is easy to forget: it must have joined a Catalyst 9800 at least once, and it keeps the country code received there. An access point taken straight from its box can't enter this mode. Prepare it in the office. Meraki access points have an equivalent mode.
+**An access point without a controller.** The Catalyst 9136 introduced a **site survey mode**, which later models such as the CW9176 also have. The access point works alone, broadcasts a survey SSID, gives addresses to the clients, and has its own web page for channel, width, power, SSID and data rates. It can run on a battery. The CW9176 guide adds a condition: the access point must have joined a Catalyst 9800 at least once, and it keeps the country code received there. Straight from its box, it can't enter this mode. Prepare it in the office, with a controller set for the country of the site. Meraki access points have an equivalent mode.
 
-> **Exam trap.** In 6 GHz in the United States, standard power requires the approval of an AFC system. Meraki's documentation says that a rig on battery isn't a fixed installation: it must not be used to represent the final standard power performance. An indoor design at low power doesn't have this limit.
+> **Exam trap.** In 6 GHz in the United States, standard power requires the approval of an AFC system. Meraki's documentation says that a rig on battery isn't a fixed installation: it must not be used to represent the final standard power performance. Site survey mode can only check there the satellite reception that standard power needs.
 
 <!-- section: passive-active | objectives: 1.4.1 -->
 ## Passive or active: listen or connect
@@ -76,9 +76,9 @@ An active survey has two methods:
 - **BSSID method**: the client is locked to one radio and can't roam. It follows this cell to its limit: the natural choice with one temporary access point.
 - **SSID method**: the client roams between the access points of the SSID. It shows roaming, so it is used mostly after deployment (chapter 18).
 
-The two kinds complete each other. A passive survey gives the map. A short active test at the critical points, with the customer's **own device**, shows whether this device can work there. If several models exist, use the weakest one.
+A passive survey gives the map. A short active test at the critical points, with the customer's **own device**, shows whether this device can work there. If several models exist, use the weakest one.
 
-**The survey device isn't the client.** A professional receiver often hears better than a scanner. Measure both at the same spot:
+**The survey device isn't the client.** Cisco's guide warns that an adapter with a better receiver than the clients' gives inaccurate results. Measure both at the same spot:
 
 ```text
 Same point, same moment     survey device -61 dBm     scanner -66 dBm

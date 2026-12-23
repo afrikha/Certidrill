@@ -11,9 +11,9 @@ A Wi-Fi adapter decodes 802.11 frames. Anything else is, at best, "noise". A **s
 | Passive Wi-Fi survey | The same, on a floor plan | The type of a non-Wi-Fi source |
 | Spectrum analyzer | All the energy in the band: Wi-Fi and the rest | Names of networks, security, clients |
 
-The two views complete each other. Energy on a channel where the scanner finds no network probably comes from something that isn't Wi-Fi. Energy that matches a known access point is ordinary Wi-Fi: it asks for a channel plan, not for a hunt.
+Energy on a channel where the scanner finds no network probably comes from something that isn't Wi-Fi. Energy that matches a known access point is ordinary Wi-Fi: it asks for a channel plan, not for a hunt.
 
-**Why before the design?** Because the result decides which channels, and sometimes which band, the design may use. Cisco's survey guide places spectrum analysis in the planning of the survey. If the interferer appears after installation, the channel plan, the positions and the cabling may already be paid for.
+**Why before the design?** Because the result decides which channels, and sometimes which band, the design may use. Cisco's survey guide has spectrum analysis on its checklist. If the interferer appears after installation, the channel plan, the positions and the cabling may already be paid for.
 
 > **Exam trap.** "The Wi-Fi scan shows free channels" doesn't mean that the spectrum is free. If the question asks how to find a source that isn't Wi-Fi, the answer is spectrum analysis, not a passive survey.
 
@@ -34,7 +34,7 @@ A spectrum analyzer shows what is transmitted **here** and **now**. The preparat
 | --- | --- |
 | 2.4 GHz | Microwave ovens, Bluetooth, wireless cameras, baby monitors, game controllers, wireless microphones |
 | 5 GHz | Radar (DFS channels), wireless cameras and video links, motion sensors |
-| 6 GHz | Cleaner, but not empty: some high-definition audio and video equipment already uses it |
+| 6 GHz | Often quieter, but not reserved for Wi-Fi: AFC exists to protect the other users of the band |
 
 If the building doesn't exist yet, the survey can only show the neighborhood. Say so in the report, and repeat the measurement when the building is in use.
 
@@ -48,7 +48,7 @@ If the building doesn't exist yet, the survey can only show the neighborhood. Sa
 3. **How strong?** The level in dBm, at the place where the clients work.
 4. **How often?** The **duty cycle** is the share of time during which the source transmits.
 
-Tools draw the same energy in several ways:
+Tools draw this energy in several ways:
 
 | View | Shows | Good for |
 | --- | --- | --- |
@@ -60,14 +60,15 @@ The shape gives the family:
 
 | Shape | Family | Examples |
 | --- | --- | --- |
-| Wide and always present | Wideband continuous transmitter | Analog camera, jammer |
+| Wide and always present | Wideband continuous transmitter | Analog camera |
 | Wide, in bursts, only at certain hours | Microwave oven | Canteen, break room |
-| Thin peaks that jump over the whole band | Frequency hopper | Bluetooth, wireless headset, baby monitor |
-| Thin and fixed | Narrowband transmitter | Motion sensor, signal generator, radar |
+| Thin peaks that jump over the whole band | Frequency hopper | Bluetooth headset |
+| Thin and fixed | Narrowband transmitter | Signal generator, some sensors |
+| Short pulses on a DFS channel | Radar | Weather radar |
 
-**A tool can miss a source.** Some sources transmit in bursts of 20 to 100 ms. An analyzer that needs half a second to sweep the bands can pass over them. If the symptoms suggest an interferer and the screen is empty, look at the sweep speed and at the duration of the recording before you conclude.
+**A tool can miss a source.** Analyzers don't sweep a band at the same speed. A burst that is much shorter than one sweep can pass unseen. If the symptoms suggest an interferer and the screen is empty, compare the sweep time with the bursts, and look at the duration of the recording, before you conclude.
 
-> **Exam trap.** Strength alone doesn't rank the interferers. A strong source with a duty cycle of 1 % leaves the channel almost always free. A weaker one at 100 % never does.
+> **Exam trap.** Strength alone doesn't rank the interferers. A strong source that sends one burst from time to time, with a duty cycle of 1 %, leaves the channel almost always free. A weaker one at 100 % never does. The exception, in Cisco's CleanAir guide: short pulses that repeat fast. A jammer can close a channel with a very low duty cycle.
 
 <!-- section: analyze | objectives: 1.3.1 -->
 ## Analyzing: from a finding to a decision
@@ -114,7 +115,7 @@ The factory replaces the camera with a wired one. The report still requires a **
 
 What doesn't work:
 
-- **More transmit power.** It improves the SNR near the access point, extends the co-channel interference, and does nothing for the uplink of the headsets.
+- **More transmit power.** It extends the co-channel interference, and does nothing for the uplink of the headsets.
 - **More access points on the same channel.** They all wait or fail together.
 - **Leaving it to RRM.** Automatic channel selection can avoid a bad channel afterward. It can't give back a band that is full, nor remove the source (chapter 24).
 
@@ -124,8 +125,8 @@ What doesn't work:
 | Instrument | Strength | Limit |
 | --- | --- | --- |
 | Portable analyzer: Chanalyzer with its Wi-Spy hardware, or the analyzer inside a survey device | Works before any network exists, anywhere on the site | Shows one place at a time, while somebody holds it |
-| CleanAir on Cisco access points | Names the source, gives its duty cycle and severity, all day | Needs installed access points; a radio that serves clients reports on its own channel only |
-| Spectrum analysis from Catalyst Center | Live persistence, waterfall and interference charts, at a distance | A session is short, so an event that happens once a week can escape |
+| CleanAir on Cisco access points | Names the source, gives its duty cycle and severity, all day | Needs installed access points; in local mode, a radio reports on its serving channel only |
+| Spectrum analysis from Catalyst Center | Live persistence, waterfall and interference charts, at a distance | A session lasts minutes, so an event that happens once a week can escape |
 
 For a new site, only the portable analyzer is possible. For a site that already has Cisco access points, start with their history, then walk with the portable analyzer where the history points.
 
@@ -133,7 +134,7 @@ For a new site, only the portable analyzer is possible. For a site that already 
 
 **The report** contains, for each finding: the type, the frequencies, the level in each zone, the duty cycle, the days and hours, the position, the decision and its owner. It also says what was **not** measured: closed rooms, a stopped production line, the night shift. A designer who reads "no interferer found" must know when and where nobody looked.
 
-> **Exam trap.** CleanAir on radios that serve channels 36 and 44 says nothing about channel 149. "No interferer reported" isn't a proof for a channel that nobody served.
+> **Exam trap.** CleanAir on radios that serve channels 36 and 44 says nothing about channel 149. "No interferer reported" isn't a proof for a channel that nobody served. Two ways to get one: a portable analyzer, or an access point in monitor mode, which reports on all the channels that it monitors but serves no client.
 
 <!-- section: key-points -->
 ## Key points
@@ -141,8 +142,8 @@ For a new site, only the portable analyzer is possible. For a site that already 
 - A Wi-Fi scan shows networks. A spectrum analysis shows energy, whatever its source.
 - Do it before the design: the result chooses channels and bands.
 - Measure during real activity, in the critical zones, in every band that the design may use.
-- Four questions: which frequencies, how wide, how strong, how often. Duty cycle counts as much as level.
-- Wide and constant: camera or jammer. Jumping peaks: Bluetooth. Wide bursts at mealtimes: microwave oven.
+- Four questions: which frequencies, how wide, how strong, how often. Duty cycle counts as much as level, except for fast short pulses.
+- Wide and constant: analog camera. Jumping peaks: Bluetooth. Short pulses on a DFS channel: radar. Wide bursts at mealtimes: microwave oven.
 - Voice at -67 dBm with 25 dB of SNR needs noise at or below -92 dBm.
 - Decide zone by zone: remove, adjust, avoid the channel, avoid the band, or accept and document.
 - After excluding channels, count what remains before you choose the channel width.

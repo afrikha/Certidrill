@@ -141,6 +141,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | FIX-wlsd-course (26-210) | 5 chapitres et 1 question modifiés, 0 problème |
 | FIX-wlsd-course (35-37) | 3 chapitres et 4 questions modifiés, 0 problème |
 | FIX-wlsd-course (31-34) | 4 chapitres et 2 questions modifiés, 0 problème |
+| FIX-wlsd-course (15-18) | 4 chapitres et 2 questions modifiés, 0 problème |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -217,3 +218,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - FIX-wlsd-course 26 à 210 : 5 chapitres et la question 29-09 modifiés, relus ; les quatre phrases douteuses sont confirmées sur les pages (SNR 25, bornes au centre, 80 MHz aux États-Unis, confinement). Écart : 1 WebFetch cisco.com sur 11 avec une commande locale. Relecture humaine : ch. 28 (largeurs 6 GHz, avis d'un seul guide), ch. 27 (placement automatique), 29-09.
 - FIX-wlsd-course 35 à 37 : 3 chapitres et 4 questions (35-09, 35-10, 36-03, 36-07) modifiés, relus. Causes corrigées : low PMTU (keepalives de path MTU perdus) et écart de chiffrement. Relecture humaine : ch. 36 Low PMTU (une seule note Cisco), 36-03 et 36-07 (résultat de laboratoire donné dans l'énoncé).
 - FIX-wlsd-course 31 à 34 : 4 chapitres et les questions 31-03 et 32-08 modifiés, relus. Écart : 2 WebFetch cisco.com accompagnés d'un autre appel. Relecture humaine : 32-08 (trois contrôleurs foreign), ch. 34 (seuils d'Apple, mode adaptatif par défaut, 802.11r over the DS : deux pages diffèrent).
+- FIX-wlsd-course 15 à 18 : 4 chapitres et les questions 15-05 et 18-03 modifiés, relus. Erreur corrigée : un faible taux d'occupation n'est pas toujours sans danger (impulsions rapides, brouilleur). Écart : 2 WebFetch cisco.com sur 13 avec une commande locale. Relecture humaine : ch. 15 et 15-05, ch. 16 (export de Hamina), 1d-tool-design-sent-to-catalyst-center.

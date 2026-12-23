@@ -3,7 +3,7 @@ A company signs the lease of a building that won't be finished for eight months.
 <!-- section: when | objectives: 1.6.1 -->
 ## When a predictive survey is the right choice
 
-Cisco's survey guide separates three kinds of survey: passive, active and predictive. The predictive one uses software and RF calculations to place access points, usually without any measurement on site. The guide sees it as best in three cases: the building doesn't exist yet, a budget estimate is needed, or the roaming requirements are less strict.
+Cisco's survey guide separates three kinds of survey: passive, active and predictive. The predictive one uses software, usually without any measurement on site. The guide sees it as best in three cases: the building doesn't exist yet, a budget estimate is needed, or the roaming requirements are less strict.
 
 | Situation | Is a model enough? |
 | --- | --- |
@@ -25,8 +25,8 @@ Cisco's survey guide separates three kinds of survey: passive, active and predic
 | **Wall types and losses** | Subtracted at each crossing (chapter 14) | Coverage promised behind walls that stop it |
 | Racks and machines | Loss per meter crossed | Aisles green on the map, dead on site |
 | Ceiling height, number of floors | Distance to the client, bleed-through | Cells too large, floors that interfere |
-| Access point **model and antenna**, height, tilt | The tool applies this antenna's pattern | A good map for equipment that nobody will install |
-| Transmit power, channel width, bands | Size of the cell, SNR | Cells that the clients can't match |
+| Access point **model and antenna**, height, tilt | The tool applies this antenna's pattern | A good map for equipment that nobody will install; an access point entered above the slab |
+| Transmit power, channel width, bands | Size of the cell, SNR | Cells that the clients can't match; antenna gain counted twice if you enter the EIRP in a tool that adds the gain itself |
 | Client: transmit power, height | Uplink, realistic level | A map that is true for the access point only |
 | Requirements: signal, SNR, second access point, number of clients | They become the pass or fail thresholds | A colored picture without a verdict |
 
@@ -39,9 +39,9 @@ Extra free space loss   20 log10(25 / 20)  = 1.9 dB
 Real floor area         (100 / 80)^2       = 1.56 times the model
 ```
 
-The signal between the cells is lower than promised, but the area is the bigger problem: the floor is 56 % larger than the design believes, with the same number of access points.
+The area is the bigger problem: the floor is 56 % larger than the design believes, with the same number of access points.
 
-**Automatic help is a draft.** Current tools can detect walls and scale from an image. The tool sees a line, not a material. Confirm the scale and choose the material of each wall type yourself.
+**Automatic help is a draft.** Tools can detect walls and scale from an image. They see a line, not a material. Confirm the scale and choose the material yourself.
 
 > **Exam tip.** When a stem asks for the missing information before a predictive survey, look first for the scale, the wall materials, the ceiling height, the client devices and the requirements. The brand of the switches isn't an input.
 
@@ -56,7 +56,7 @@ Three ways to describe the building, from the weakest to the strongest:
 2. **Walls and objects** with typical losses: the usual predictive design.
 3. **Walls corrected by measurements** from the site: each wall type gets its measured loss, or the tool learns the losses from survey data.
 
-Moving from 2 to 3 is **calibration**. It needs little time: a visit, a transmitter, readings on both sides of each wall type. Ekahau calls this visit a **pre-design survey**, and adds three checks: the existing RF environment, the places where access points can be mounted, and radar on DFS channels.
+Moving from 2 to 3 is **calibration**. It needs a visit, a transmitter, and readings on both sides of each wall type. Use the same visit to look at the possible mounting points and at the neighbors' channels. If the tool learns the losses from a survey, enter every room and check the position of each measured access point on the plan first: a wrong position teaches wrong losses.
 
 The order of the work:
 
@@ -71,7 +71,7 @@ The order of the work:
 <!-- section: read-prediction | objectives: 1.6.1, 1.7.1 -->
 ## Reading the result: a color isn't a verdict
 
-A **heat map** colors each point by a value and a threshold. The same floor is green with a threshold of -70 dBm and red with -65 dBm. So the first question is never "is it green?" but "green for which value, which threshold and which direction?".
+A **heat map** colors each point by a value and a threshold. The same floor is green with a threshold of -70 dBm and red with -65 dBm. So ask "green for which value, which threshold and which direction?".
 
 | Map | Question it answers |
 | --- | --- |
@@ -79,6 +79,7 @@ A **heat map** colors each point by a value and a threshold. The same floor is g
 | Secondary signal | Is there a second one, for roaming and redundancy? |
 | Tertiary signal | Is there a third one, for location? |
 | SNR | How far is the signal above the noise that the model assumes? |
+| Data rate | Which rate does this SNR allow in theory? It isn't the speed of a file copy |
 | Channel overlap or interference | How many access points share the channel here? |
 | Uplink | How does the **access point** hear the client? |
 
@@ -97,7 +98,7 @@ Archive         -71 dBm   -82 dBm   21 dB   -75 dBm
 - **Staircase**: a caller has signal but nowhere to go: the second access point is 8 dB too weak. The uplink fails too.
 - **Archive**: nothing passes. Ask first whether voice is required in the archive.
 
-The correction is closer or additional access points. A lower transmit power on the access points would make the downlink map more honest. It would not improve the uplink.
+The correction is closer or additional access points. A lower transmit power on the access points wouldn't improve the uplink.
 
 > **Exam trap.** Coverage isn't capacity. A map can be perfect at -60 dBm everywhere with one access point for 200 active users. The number of clients and their airtime need their own calculation (chapters 11 and 28).
 
@@ -120,12 +121,12 @@ If the first measurements disagree with the model, look for the reason before yo
 <!-- section: planning-tools | objectives: 1.7.1 -->
 ## The planning tools: which one for which need
 
-The exam topics name four. Know their purpose, not their menus.
+The exam topics name four.
 
 | Tool | Purpose | Needs |
 | --- | --- | --- |
 | **Ekahau** | A family: predictive design (AI Pro), survey on site (Survey), spectrum and packet analysis (Analyzer) | For measurements, its device, the Sidekick 2 |
-| **Hamina** | Predictive design in the browser (Network Planner), passive survey on site (Onsite) | For measurements, a supported survey device |
+| **Hamina** | Predictive design in the browser (Network Planner), passive survey on site (Onsite) | For measurements, a survey device such as the Hamina Clip |
 | **Chanalyzer** | Layer 1 view of 2.4, 5 and 6 GHz: interference, busy channels, recording | Wi-Spy spectrum hardware |
 | **Spectrum analyzer** | A kind of tool, not a product: energy on each frequency. Portable, inside a survey device, or in Cisco access points (CleanAir) | Dedicated radio hardware |
 
@@ -140,9 +141,9 @@ From the requirement to the tool:
 | List the SSIDs and channels of the neighbors | Wi-Fi scanner or passive survey |
 | Know the real throughput of a scanner model | Active test with this scanner |
 
-Two limits decide many questions. A **design license or program alone doesn't measure**: without the measuring device, a tool only predicts. And a **spectrum tool alone doesn't design**: it shows energy, not where to put access points.
+Two limits decide many questions. A **design license alone**, such as Ekahau Plan, **doesn't measure**: it only predicts. And a **spectrum tool alone doesn't design**: it shows energy, not where to put access points.
 
-**The link with operations.** Catalyst Center can import an Ekahau project, with its walls and planned access points. Its floor maps can then show the planned design next to the network in operation.
+**The link with operations.** Catalyst Center can import an Ekahau project, with its obstacles and access points. Its heat maps are predictions too. Check what an export contains: in December 2026, Hamina's has the floor plan and the access points, but not the walls. Draw them in Catalyst Center before you compare the maps.
 
 > **Exam trap.** "Use Chanalyzer to predict the coverage" and "use a predictive design to find the interferer" exchange the roles. One listens to the real air, the other calculates an imaginary one.
 
@@ -156,4 +157,4 @@ Two limits decide many questions. A **design license or program alone doesn't me
 - Read a map with its value, its threshold and its direction. The uplink can fail where the downlink is green.
 - Second access point: roaming. Third: location. Coverage isn't capacity.
 - The model ignores neighbors, interferers, hidden materials, stock and real client behavior.
-- Ekahau and Hamina design and survey; Chanalyzer, with Wi-Spy, shows Layer 1. Measuring always needs hardware.
+- Ekahau and Hamina design and survey; Chanalyzer, with Wi-Spy, shows Layer 1. Measuring needs a survey device.
