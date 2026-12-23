@@ -42,6 +42,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Q-aitech-3a, Q-aitech-6a | 42 et 34 questions, 0 problème ; relues en entier |
 | Q-aitech-3b | 45 questions, 0 problème ; relues en entier |
 | Q-aitech-4a | 58 questions, 0 problème ; relues en entier |
+| Q-aitech-5b | 58 questions, 0 problème ; relues en entier |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -72,3 +73,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - Q-aitech-3a (42) et 6a (34) : lues, calculs refaits, aucune erreur ; paires à comparer à la passe de correction : ga-five-hundred-identical-runs et 6b-orch-same-four-agents-every-time (la plus proche), des-limit-reached-supplier et 6b-auto-forty-pages-updated, priv-taxi-booking et 6b-mcp-personal-data-in-a-search, priv-head-of-laboratory et 4a-ctl-comments-still-personal, fair-form-language et 4a-eth-part-time-column.
 - Q-aitech-3b (45) : lu, calculs refaits, aucune erreur. À relire avant publication : cmp-strict-obligations et cmp-oversight-person (obligations « haut risque » de l'AI Act, applicables à une date ultérieure, dates modifiées en 2026) — à soumettre à la relecture humaine. Voisins à comparer : rsk-order-before-launch / 3a safe-crane-launch, thr-compressed-file-tests / 1b hub-altered-behavior, mis-parcel-trace / 2b def-address-change.
 - Q-aitech-4a (58) : lu, calculs refaits (médiane, secret statistique, jointure, fuseaux, paradoxe de Simpson), aucune erreur. À comparer à la passe de correction : eth-part-time-column / 3a fair-form-language, eth-comments-in-german / 3a fair-island-accent et fair-open-languages, res-five-articles / 3b mis-five-pages-one-origin (même décision : pages qui remontent à une seule source).
+- Q-aitech-5b (58) : lu, calculs refaits (budget, cache, historique, étapes en parallèle, centiles), aucune erreur. Règles de cache et courbes de qualité données par l'énoncé, non sourcées. À comparer à la passe de correction avec 5a (5.2 et 5.3.1) : mon-stop-the-damage, mon-small-share-first, tok-steps-side-by-side ; et avec 6a : tok-thirty-tools / des-thirty-five-tools, tok-useless-tool-fields / des-five-thousand-lines.
