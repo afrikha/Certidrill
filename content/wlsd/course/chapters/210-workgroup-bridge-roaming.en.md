@@ -45,6 +45,8 @@ The design of the wired side has limits as well:
 - **No MAC filtering, no web authentication and no idle timeout** for the wired devices.
 - **Policy is inherited.** The wired devices take the QoS and the AAA override of the WGB. If two devices need different treatment, plan two VLANs or two WGBs.
 - **802.1X on a wired device behind the WGB** fails with a power injector, which drops these frames. Cisco proposes a PoE+ hub behind the WGB instead.
+- **No BPDUs.** The guide for the IW9167E says that a WGB drops them. Two WGBs behind one switch can create a Layer 2 loop that spanning tree doesn't see.
+- **Identical machines with the same private addresses** need one-to-one Layer 2 NAT on each WGB (same guide). Each device then has a unique outside address.
 
 > **Exam trap.** The security, the signal and the password are right, laptops connect, and the WGB never does. Look for what laptops don't need: Aironet IE, and an 802.11r mode that the WGB accepts.
 

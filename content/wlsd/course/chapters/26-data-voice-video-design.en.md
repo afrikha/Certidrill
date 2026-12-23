@@ -10,7 +10,7 @@ Chapter 12 says what an application asks of a cell. This chapter chooses the rad
 | Band | 5 and 6 GHz first | One good band everywhere, usually 5 GHz | 5 and 6 GHz |
 | DFS channels | Useful: more channels | Advised against by Cisco's phone guide | Accept them if the interruption is tolerable |
 | Aggressive load balancing, band select | Possible | **No** | **No** for interactive video |
-| QoS profile | Silver (default) | Platinum | Gold |
+| QoS profile | Silver (default) | Platinum (9821 guide) | Gold |
 
 A setting that is good for one column can break another. Band select, for example, makes some clients wait before they get an answer in 2.4 GHz. A laptop doesn't care. A phone that roams during a call does.
 
@@ -21,13 +21,13 @@ A setting that is good for one column can break another. Band select, for exampl
 
 Data is tolerant, so its design is a balance between coverage, airtime and cost. Work in this order:
 
-1. **Edge of the cell.** Cisco's guide for the 9800 surveys 5 GHz with −67 dBm. It also calls an SNR of 25 dB or more a good link. A better SNR gives a higher rate, so each client uses less airtime.
+1. **Edge of the cell.** Cisco's guide for the 9800 surveys 5 GHz with −67 dBm. The same section of this guide calls an SNR of 25 or better the sign of a good radio link. A better SNR gives a higher rate, so each client uses less airtime.
 2. **Number of radios.** Calculate from the active clients (chapter 11), not from the surface.
-3. **Channels.** 40 MHz is a safe choice in an ordinary company. Stay at 40 MHz at most in a building shared with other tenants. Keep 80 MHz and more for places without overlapping cells.
+3. **Channels.** 40 MHz is a safe choice in an ordinary company. Stay at 40 MHz at most in a building shared with other tenants. Keep 80 MHz and more for places without overlapping cells. Give neighboring access points the same width.
 4. **Overhead.** One to three SSIDs per band. Use RADIUS to give users their VLAN instead of adding SSIDs. Remove the 802.11b rates if no client needs them.
 5. **Bands.** Put the clients that can use 6 GHz there. It leaves airtime in 5 GHz for the others.
 
-Aggressive load balancing refuses a client at first, so that it tries another access point. It makes sense only where a second access point gives a good signal too. In a place with poor coverage, it only delays the connection.
+Aggressive load balancing refuses a client at first, so that it tries another access point. It makes sense only where a second access point gives a good signal too. In a place with poor coverage, it only delays the connection. Cisco asks for a window of five clients or more, to prevent association errors.
 
 A case. A law firm in a shared tower has 90 users on one floor and 6 access points. Speed is good at night and poor at 11:00.
 

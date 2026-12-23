@@ -1,9 +1,9 @@
-A harbor wants Wi-Fi and cameras on a quay where nobody may dig a trench. A mesh replaces the missing cable by a radio link between access points. It also creates new limits: throughput falls at each hop, one failure can isolate a whole branch, and a wired device behind the mesh needs settings on every access point of the path. This chapter covers the roles, the modes of operation, the capacity and Ethernet bridging. A machine that connects as a *client* is the subject of chapter 210.
+A harbor wants Wi-Fi and cameras on a quay where nobody may dig a trench. A mesh replaces the missing cable by a radio link between access points. It also creates new limits: throughput falls at each hop, one failure can isolate a whole branch, and a wired device behind the mesh needs settings on every access point of the path. A machine that connects as a *client* is the subject of chapter 210.
 
 <!-- section: when-mesh | objectives: 2.6.1 -->
 ## When mesh is the right answer
 
-Mesh is a solution for a constraint: **no cable is possible**. It is never the first choice for throughput.
+Mesh is a solution for a constraint: **no cable is possible**.
 
 | Situation | Choice |
 | --- | --- |
@@ -12,7 +12,7 @@ Mesh is a solution for a constraint: **no cable is possible**. It is never the f
 | Two buildings to connect, without a trench | Mesh used as a wireless bridge, or a dedicated bridge |
 | A moving vehicle with wired equipment | Workgroup bridge (chapter 210) |
 
-Collect four facts first: distance and line of sight between the points, permanent power, traffic at each point, and where a wired network already exists. The last one decides the number of roots.
+Collect four facts first: distance and line of sight between the points, permanent power, traffic at each point, and where a wired network already exists.
 
 <!-- section: roles-modes | objectives: 2.6.1 -->
 ## Roles and modes of operation
@@ -33,7 +33,9 @@ Two **modes**:
 | Native VLAN of the mesh | Set for the root access point | Set in the flex profile |
 | Consequence for the RAP port | Trunk if VLANs are bridged | Trunk with the client VLANs too |
 
-A question about a remote quarry, with a slow WAN and a local server, points to Flex+Bridge. In bridge mode, the traffic of the wireless clients would cross the WAN to the controller and come back.
+A remote quarry with a slow WAN and a local server points to Flex+Bridge. In bridge mode, the client traffic would cross the WAN and come back.
+
+Flex+Bridge has a limit during a WAN failure. Without the controller, a MAP keeps its parent. But if it loses this parent, it can't connect to a new one until it reaches the controller again.
 
 > **Exam trap.** RAP and MAP are roles; Bridge and Flex+Bridge are modes. "Change the MAP to Flex+Bridge" doesn't give it a cable, and doesn't make it a root.
 
@@ -49,7 +51,7 @@ A question about a remote quarry, with a slow WAN and a local server, points to 
 | Rate | Automatic | Each link uses the best rate that it can |
 | Clients on the backhaul radio | Off, the default | Clients would take airtime from the link |
 
-If the customer has only 5 GHz clients, the last line needs thought: with the backhaul on the 5 GHz radio and no client access on it, these clients find no 5 GHz service at the MAP. Choose a model with another radio for them, or enable *backhaul client access* and count their airtime. Changing this setting restarts the mesh access points.
+If the customer has only 5 GHz clients, the last line needs thought: with the backhaul on the 5 GHz radio and no client access on it, these clients find no 5 GHz service at the MAP. Choose a model with another radio for them, or enable *backhaul client access* and count their airtime. Enabling it restarts the MAPs, except those of a daisy chain.
 
 **Line of sight.** Meraki's mesh guide wants 60 to 70 % of the Fresnel zone to be free. At 300 m in 5.5 GHz, this zone has a radius of about 2 m in the middle. A straight view isn't enough if trucks or stacked containers rise into it: place the antennas higher.
 
@@ -59,6 +61,8 @@ If the customer has only 5 GHz clients, the last line needs thought: with the ba
 ## Hops, children and capacity
 
 With one backhaul radio, a relay receives a frame, then sends it again on the same channel. Meraki's guide counts a loss of **about 50 % at each hop**, and recommends only one hop. On the 9800, the outputs show a maximum of 4 hops, with 20 children recommended for a RAP and 10 for a MAP. These are limits, not targets.
+
+A MAP with a slow backhaul can be a **leaf node**: it serves clients, but no other access point can choose it as a parent. For calls, mesh admission control needs one named site tag, not the default one, for the whole tree.
 
 A harbor, with values given by the integrator:
 
@@ -78,7 +82,7 @@ The crane fails by itself, before the traffic of the gate is counted. Solutions,
 3. **Serial backhaul**: the uplink and the downlink use different channels, so the relay no longer divides the airtime of one channel. It needs a model with this function.
 4. Fewer cameras, or a lower rate. This changes the requirement: ask the customer.
 
-> **Exam trap.** More power on the relay doesn't help: the limit is the airtime, not the signal. And 20 children per RAP is a number of access points, not a promise of throughput.
+> **Exam trap.** More power on the relay doesn't help: the limit is the airtime, not the signal.
 
 <!-- section: redundancy | objectives: 2.6.1 -->
 ## When a parent fails
@@ -104,6 +108,8 @@ Four convergence methods set how fast a MAP notices that its parent is lost:
 | Noise-tolerant fast | 21 seconds | Uses missed answers from the parent; for links with interference |
 
 Detection isn't the whole interruption: the MAP must then find and join a parent. A fast method on a poor link can take noise for a failure. Improve the link first.
+
+These methods watch the radio link to the parent. **Mesh fast teardown** detects another failure: the uplink of the root, for example a microwave link.
 
 Capacity after a failure matters too. In the harbor with two roots, the loss of the crane's root puts the crane back behind the gate, at two hops: 100 Mbps for 120 Mbps of cameras. The design must say which cameras get a lower rate.
 
@@ -138,7 +144,7 @@ In transparent mode, filter the VLANs on the wired switches. Otherwise every bro
 
 Bridged traffic doesn't go to the controller. It enters the wired network at the RAP.
 
-> **Exam trap.** The camera works behind the first MAP and not behind the second. The radio is good. The first MAP is also the parent of the second: bridging must be enabled for every parent on the path, and the VLAN allowed.
+> **Exam trap.** The camera works behind the first MAP and not behind the second. The first MAP is also the parent of the second: bridging must be enabled for every parent on the path, and the VLAN allowed.
 
 <!-- section: multicast-chain | objectives: 2.6.2 -->
 ## Multicast and chained access points
@@ -153,7 +159,7 @@ A multicast mode decides where multicast from the bridged networks goes. It does
 
 Cameras that send multicast to a recorder on the main network need in-only. A machine behind one MAP that sends multicast to a screen behind another needs regular. With several roots in in-out mode, Cisco asks you to partition the network, so that one root doesn't send back what another one has just received.
 
-**Daisy chaining** connects access points to the Ethernet port of a MAP. It serves two needs: a serial backhaul, or an ordinary access point in local or FlexConnect mode where only the mesh arrives. It needs bridging, transparent mode off, a cable with four pairs at 1 Gb/s, and a model that supports it. Each access point in the chain makes convergence longer.
+**Daisy chaining** connects access points to the Ethernet port of a MAP. It serves two needs: a serial backhaul, or an ordinary access point in local or FlexConnect mode where only the mesh arrives. It needs bridging, transparent mode off, a cable with four pairs at 1 Gb/s, and a model that supports it. The chained access point has the root role, a strict wired uplink and a power injector. Each access point in the chain makes convergence longer.
 
 <!-- section: review | objectives: 2.6.1, 2.6.2 -->
 ## Reviewing a mesh design
@@ -164,7 +170,6 @@ Cameras that send multicast to a recorder on the main network need in-only. A ma
 | Two roots in different VLANs | The MAP needs a new address after a failure |
 | Transparent mode, and "only VLAN 40 on this port" | A filter per port needs transparent mode off |
 | Bridging enabled on the last MAP only | Every parent and the root need it |
-| Mesh for a forklift with a wired terminal | A vehicle is a client: workgroup bridge |
 
 <!-- section: key-points -->
 ## Key points

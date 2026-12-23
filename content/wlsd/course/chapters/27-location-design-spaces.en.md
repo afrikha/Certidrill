@@ -111,6 +111,7 @@ Maps are a deliverable, not a detail. Name in the project who gives the plan of 
 
 **Automatic placement** of access points in Cisco Spaces uses FTM distances between them. It saves work, and it adds conditions:
 
+- IOS XE 17.12.1 or later, and a model on Cisco's list;
 - a **site tag for each floor**, and never the default site tag;
 - access points dense enough to hear their neighbors at maximum power;
 - a few access points placed by hand on each floor, if satellites can't be received;
