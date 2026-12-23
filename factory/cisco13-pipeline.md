@@ -37,6 +37,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Q-dcid-1c | 43 questions, 0 problème ; le guide vPC de Cisco date de 2021 : seuls ses principes sont testés |
 | C-dcit-7 | chapitres 44, 51, 52, 53 (au plus 2 184 mots) ; codes 401 et 403 d'Intersight et de l'APIC : non tranchés, aucune question ne doit en dépendre ; deux lectures de www.cisco.com non isolées, sans effet ; cours DCIT entièrement écrit (31 chapitres) |
 | Q-dcid-2a | 58 questions, 0 problème ; chapitre 21 : nombre de liens d'un IFM contredit par les fiches Cisco, à corriger ; deux lectures de www.cisco.com dans un même message, sans effet |
+| Q-dcid-1e | 45 questions, 0 problème ; quelques réponses découlent des règles de la source sans citation directe : à revoir à la correction ; domaine réseau complet (239 questions) |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
