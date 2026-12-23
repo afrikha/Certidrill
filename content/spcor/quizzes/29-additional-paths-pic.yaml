@@ -1,0 +1,364 @@
+chapter: 29-additional-paths-pic
+questions:
+  - id: spcor-qz-29-01
+    objective: "2.4.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 and the route reflector RR1 have an iBGP session without the additional paths capability. RR1 announces 198.51.100.0/24 with the next hop 10.0.0.2. Later, it announces the same prefix with the next hop 10.0.0.3, and sends nothing else about it.
+
+        What does PE1 have for this prefix after the second message?
+    body:
+      options:
+        - { id: a, text: { en: "The path through 10.0.0.2 only" } }
+        - { id: b, text: { en: "The path through 10.0.0.3 only" } }
+        - { id: c, text: { en: "Both paths, one of them as a backup" } }
+        - { id: d, text: { en: "Both paths, with shared traffic" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "Without additional paths, a session carries one path for each prefix. The second announcement replaces the first one. A path identifier in front of the prefix would be needed to keep both."
+      options:
+        a: { en: "The newest announcement counts. The neighbor doesn't have to withdraw the old path first." }
+        c: { en: "PE1 can't keep a backup from this session, because the second message replaces the path instead of adding one." }
+        d: { en: "Load sharing needs several paths in the BGP table, and PE1 has only one." }
+    references:
+      - title: "RFC 7911: Advertisement of Multiple Paths in BGP"
+        url: https://www.rfc-editor.org/rfc/rfc7911.txt
+  - id: spcor-qz-29-02
+    objective: "2.4.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 sends the traffic of a customer to PE2, its BGP next hop. PE3 is connected to the same customer.
+
+        Which failure is a case of BGP PIC core, and not of BGP PIC edge?
+    body:
+      options:
+        - { id: a, text: { en: "PE2 loses its power supply" } }
+        - { id: b, text: { en: "The link between PE2 and the customer is cut" } }
+        - { id: c, text: { en: "A link inside the core, between PE1 and PE2, is cut" } }
+        - { id: d, text: { en: "PE2 is removed from the network for maintenance" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "In PIC core, the BGP next hop is still valid, and only the way to reach it changes. The routers repair the IGP path that all the prefixes behind this next hop share. A second BGP path isn't needed."
+      options:
+        a: { en: "The exit itself is lost, so PE1 must change the BGP next hop. This is PIC edge." }
+        b: { en: "The exit to the customer is lost. The repair goes to another PE router, which is PIC edge." }
+        d: { en: "For PE1, this is the same as a failure of PE2: the next hop disappears, and the path through PE3 is needed." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+  - id: spcor-qz-29-03
+    objective: "2.4.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 uses BGP PIC edge. PE2, the exit of the best path, fails. PE1 already forwards the traffic with the backup path through PE3.
+
+        What does BGP on PE1 still have to do?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, because PIC replaces the BGP convergence" } }
+        - { id: b, text: { en: "Restart its sessions to learn the path through PE3" } }
+        - { id: c, text: { en: "Return the traffic to PE2 until the hold time expires" } }
+        - { id: d, text: { en: "Select a new best path and send the needed updates" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "PIC repairs the forwarding table at once with a backup calculated in advance. BGP converges afterwards: it removes the lost path, chooses the best one again and informs its neighbors. The traffic doesn't wait for this work."
+      options:
+        a: { en: "PIC doesn't replace BGP convergence. It only avoids an interruption while BGP does its work." }
+        b: { en: "PE1 already knows this path, because the backup was installed before the failure." }
+        c: { en: "PE2 has failed. The traffic stays on the backup path, whatever the timers of the session are." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+  - id: spcor-qz-29-04
+    objective: "2.4.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The route reflector RR1 runs IOS XE. The exhibit shows its configuration, which gives two paths for each prefix to PE1 and PE7. PE7 (10.0.0.7) doesn't have enough memory: it must receive only the best path. PE1 (10.0.0.1) must keep its two paths.
+
+        Which line should the engineer remove?
+    exhibits:
+      - id: ex1
+        title: { en: "Extract of the configuration of RR1" }
+        body: |
+          ```text
+          router bgp 64500
+           address-family ipv4 unicast
+            bgp additional-paths send receive
+            bgp additional-paths select best 2
+            neighbor 10.0.0.1 activate
+            neighbor 10.0.0.1 advertise additional-paths best 2
+            neighbor 10.0.0.7 activate
+            neighbor 10.0.0.7 advertise additional-paths best 2
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "`neighbor 10.0.0.7 advertise additional-paths best 2`" } }
+        - { id: b, text: { en: "`neighbor 10.0.0.7 activate` in the address family" } }
+        - { id: c, text: { en: "`bgp additional-paths select best 2` in the address family" } }
+        - { id: d, text: { en: "`bgp additional-paths send receive` in the address family" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "On IOS XE, the capability and the selection are common to the address family, but the announcement is configured for each neighbor. Without its `advertise additional-paths` line, PE7 receives only the best path, and nothing changes for PE1."
+      options:
+        b: { en: "Without `activate`, PE7 would receive no IPv4 route at all from RR1." }
+        c: { en: "The selection serves the two neighbors. Without it, PE1 would lose its second path too." }
+        d: { en: "This line lets RR1 negotiate the capability with all the neighbors. PE1 would return to a single path." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Additional Paths [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-additional-paths.html
+  - id: spcor-qz-29-05
+    objective: "2.4.7"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        PE4 runs IOS XR and has three paths with different next hops for each customer prefix. The capability to send additional paths is negotiated with its iBGP neighbors. The engineer attaches the policy of the exhibit with `additional-paths selection route-policy TWO-JOBS`.
+
+        Which two effects does this policy have? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Selection policy on PE4" }
+        body: |
+          ```text
+          route-policy TWO-JOBS
+            set path-selection backup 1 advertise install
+          end-policy
+          ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "PE4 announces its three paths for each prefix" } }
+        - { id: b, text: { en: "PE4 announces the best path and one backup path" } }
+        - { id: c, text: { en: "PE4 divides the traffic between two next hops" } }
+        - { id: d, text: { en: "PE4 stops the announcement of its best path" } }
+        - { id: e, text: { en: "PE4 puts one backup path in its forwarding table" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: "`backup 1` selects one path besides the best one. `advertise` sends it to the neighbors that can receive several paths, and `install` puts it in the local forwarding table. The two words are independent, and this policy uses both."
+      options:
+        a: { en: "This is the effect of `set path-selection all advertise`. Here, only one additional path is selected." }
+        c: { en: "A backup carries no traffic until a failure. Load sharing is another function, BGP multipath." }
+        d: { en: "The best path is always announced. The policy adds a path, and replaces nothing." }
+    references:
+      - title: "BGP Configuration Guide for Cisco NCS 5500 Series Routers, IOS XR Release 7.9.x - BGP Prefix Independent Convergence [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/79x/b-bgp-cg-ncs5500-79x/bgp-pic.html
+      - title: "BGP Command Reference for Cisco NCS 5500 Series - BGP Commands [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/b-ncs5500-bgp-cli-reference/b-ncs5500-bgp-cli-reference_chapter_01.html
+  - id: spcor-qz-29-06
+    objective: "2.4.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        RR1 runs IOS XE with the lines `bgp additional-paths select group-best` and `neighbor 10.0.0.1 advertise additional-paths group-best`. The capability is negotiated with PE1 (10.0.0.1) in the right direction. The exhibit shows the six usable paths of RR1 to one prefix. All of them are internal, with the same weight, local preference and origin, and the best path options have their default values.
+
+        Which three paths does PE1 receive? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Paths to 198.51.100.0/24 on RR1" }
+        body: |
+          ```text
+          Path  Next hop   AS path            MED  IGP metric
+          ----  ---------  -----------------  ---  ----------
+          A     10.0.0.2   64510 64505        20   5
+          B     10.0.0.3   64510 64505        10   40
+          C     10.0.0.4   64511 64505        0    30
+          D     10.0.0.5   64511 64505        0    10
+          E     10.0.0.6   64512 64513 64505  0    50
+          F     10.0.0.8   64510 64505        15   10
+          ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Path A" } }
+        - { id: b, text: { en: "Path B" } }
+        - { id: c, text: { en: "Path C" } }
+        - { id: d, text: { en: "Path D" } }
+        - { id: e, text: { en: "Path E" } }
+        - { id: f, text: { en: "Path F" } }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: "`group-best` keeps the best path of each neighboring AS. For AS 64510, the paths A, B and F differ by the MED, and 10 is the lowest: path B. For AS 64511, the MEDs are equal, and the IGP metric 10 wins: path D. AS 64512 has a single path, E, which is the best one of its group although its AS path is longer."
+      options:
+        a: { en: "Path A has the lowest IGP metric of all, but it loses to path B on the MED, inside the group of AS 64510." }
+        c: { en: "Path C loses to path D on the IGP metric, inside the group of AS 64511." }
+        f: { en: "Path F has a MED of 15, and path B of the same group has 10." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP Additional Paths [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-additional-paths.html
+      - title: "Select BGP Best-path Algorithm - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+  - id: spcor-qz-29-07
+    objective: "2.4.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 is configured for BGP PIC edge, and it installs a backup path whenever a path is eligible. The exhibit shows the paths that PE1 has for five prefixes. 10.0.0.2 is PE2, 10.0.0.3 is PE3 and 10.0.0.4 is PE4. PE1 receives routes from two route reflectors. PE2 fails, and PE1 loses its route to 10.0.0.2.
+
+        For which prefixes does PE1 switch to a backup path before BGP converges?
+    exhibits:
+      - id: ex1
+        title: { en: "BGP paths on PE1 before the failure" }
+        body: |
+          ```text
+          Prefix  Next hop of the best path  Next hop of the second path
+          ------  -------------------------  ---------------------------
+          1       10.0.0.2                   10.0.0.3
+          2       10.0.0.2                   10.0.0.2
+          3       10.0.0.3                   10.0.0.2
+          4       10.0.0.2                   none
+          5       10.0.0.2                   10.0.0.4 (inaccessible)
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Prefixes 1 and 2" } }
+        - { id: b, text: { en: "Prefix 1 only" } }
+        - { id: c, text: { en: "Prefixes 1 and 3" } }
+        - { id: d, text: { en: "Prefixes 1, 2 and 5" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A backup must be usable and have another next hop than the best path. Only prefix 1 has such a path among those that lose their exit: PE1 switches from 10.0.0.2 to 10.0.0.3."
+      options:
+        a: { en: "The two paths of prefix 2 come from two reflectors, but both lead to PE2. They fail together, so the second one is no backup." }
+        c: { en: "The best path of prefix 3 goes through PE3. The traffic doesn't change, and PE1 only loses the backup of this prefix." }
+        d: { en: "Prefix 2 has the same next hop twice, and the second next hop of prefix 5 can't be reached. Neither has an eligible backup." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+      - title: "BGP Configuration Guide for Cisco NCS 5500 Series Routers, IOS XR Release 7.9.x - BGP Prefix Independent Convergence [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/79x/b-bgp-cg-ncs5500-79x/bgp-pic.html
+  - id: spcor-qz-29-08
+    objective: "2.4.8"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A customer is connected to PE2 (10.0.0.2) and PE3 (10.0.0.3), which use `next-hop-self` toward PE1. PE1 receives the traffic for the customer and prefers PE2. PE1 and PE2 have both installed the path through PE3 as a backup.
+
+        Drag the reactions on the left to the failures on the right. Each reaction can be used once or not at all.
+    body:
+      items:
+        - { id: core, text: { en: "PE1 keeps the next hop 10.0.0.2 and changes the way to reach it" } }
+        - { id: edge, text: { en: "PE1 replaces the next hop 10.0.0.2 with 10.0.0.3" } }
+        - { id: pe2, text: { en: "PE1 changes nothing at first, and PE2 sends the packets to PE3" } }
+        - { id: none, text: { en: "PE1 has no usable path left for the customer" } }
+        - { id: share, text: { en: "PE1 divides the traffic between 10.0.0.2 and 10.0.0.3" } }
+        - { id: wait, text: { en: "PE1 waits until the reflector announces a path through PE3" } }
+      targets:
+        - { id: t1, text: { en: "The link between PE2 and the customer is cut." } }
+        - { id: t2, text: { en: "PE2 loses its power." } }
+        - { id: t3, text: { en: "The core link that PE1 uses toward PE2 is cut, and another core path exists." } }
+        - { id: t4, text: { en: "PE2 and PE3 lose their power at the same time." } }
+      reuse: false
+    answer:
+      mapping:
+        t1: pe2
+        t2: edge
+        t3: core
+        t4: none
+    explanation:
+      correct:
+        en: "With `next-hop-self`, the loss of the customer link leaves 10.0.0.2 reachable, so only PE2 sees the failure and repairs it (PIC edge on PE2). When PE2 disappears, the IGP removes 10.0.0.2 and PE1 activates its backup (PIC edge on PE1). A core failure changes only the IGP path to the same next hop (PIC core). PIC protects against one failure: without the two exits, no path remains. PE1 already has the path through PE3, so it doesn't wait for the reflector, and a backup isn't load sharing."
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+  - id: spcor-qz-29-09
+    objective: "2.4.8"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        PE1 has 100,000 prefixes with the next hop 10.0.0.2, the loopback of PE2. For all of them, BGP PIC edge has installed a backup path with the next hop 10.0.0.3, the loopback of PE3. PE2 loses its power.
+
+        Which four events follow, in order? To answer, move the appropriate events from the list to the answer area and arrange them in the correct order.
+    body:
+      count: 4
+      actions:
+        - { id: rewrite, text: { en: "PE1 rewrites 100,000 entries, one by one, before the traffic resumes" } }
+        - { id: igp, text: { en: "The IGP of PE1 removes the route to 10.0.0.2" } }
+        - { id: best, text: { en: "BGP on PE1 finishes the selection of new best paths for the prefixes" } }
+        - { id: learn, text: { en: "PE1 receives the paths through PE3 for the first time" } }
+        - { id: detect, text: { en: "The core routers next to PE2 detect the loss of their links" } }
+        - { id: switch, text: { en: "PE1 activates 10.0.0.3 in the object that the prefixes share" } }
+    answer:
+      sequence: [detect, igp, switch, best]
+    explanation:
+      correct:
+        en: "PIC starts with the detection. The neighbors of PE2 see the failure, and the IGP carries the news to PE1, which loses the route to 10.0.0.2. PE1 then changes one shared object, and all the prefixes follow. BGP converges last, without an effect on the traffic."
+      options:
+        rewrite: { en: "This is the behavior of a flat forwarding table. With PIC, the time doesn't depend on the number of prefixes." }
+        learn: { en: "The backup was installed before the failure, so PE1 already had these paths." }
+    references:
+      - title: "IP Routing Configuration Guide for Cisco Routing Platforms, IOS XE Releases - BGP PIC Edge for IP and MPLS-VPN [Cisco IOS XE 26] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/ip-routing/b-ip-routing/m_irg-bgp-mp-pic-0.html
+  - id: spcor-qz-29-10
+    objective: "2.4.8"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        PE1 (IOS XR) should protect its customer prefixes against the loss of PE2. The route reflector announces all its paths. The session was reset after the last commit on both routers, and no failure has occurred. The exhibit shows PE1.
+
+        What should the engineer do to obtain an installed backup path?
+    exhibits:
+      - id: ex1
+        title: { en: "Configuration and BGP table of PE1 (extracts)" }
+        body: |
+          ```text
+          route-policy KEEP-BACKUP
+            set path-selection backup 1 install
+          end-policy
+          !
+          router bgp 64500
+           address-family ipv4 unicast
+            additional-paths receive
+
+          Paths to 198.51.100.0/24: 2 available, best #1
+            #1  10.0.0.2 (metric 20) from 10.0.0.9   valid, internal, best
+            #2  10.0.0.3 (metric 30) from 10.0.0.9   valid, internal
+          ```
+    body:
+      options:
+        - { id: a, text: { en: "Add `additional-paths send` to the address family, and reset the session" } }
+        - { id: b, text: { en: "Replace `install` with `advertise` in the route policy KEEP-BACKUP" } }
+        - { id: c, text: { en: "Reduce the IGP metric to 10.0.0.3 from 30 to 20, the value of the best path" } }
+        - { id: d, text: { en: "Attach KEEP-BACKUP to the address family with `additional-paths selection`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "PE1 receives two paths with different next hops, so the capability and the reflector are right. But the policy is only defined, and nothing uses it. The line `additional-paths selection route-policy KEEP-BACKUP` makes BGP calculate the backup and enables PIC."
+      options:
+        a: { en: "PE1 needs to receive several paths, not to send them. The two paths of the exhibit show that the reception works." }
+        b: { en: "`advertise` concerns the neighbors, and PE1 needs `install`. The policy would also remain unused." }
+        c: { en: "A backup doesn't need the same IGP metric as the best path. It needs another next hop, which it has." }
+    references:
+      - title: "BGP Command Reference for Cisco NCS 5500 Series - BGP Commands [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/b-ncs5500-bgp-cli-reference/b-ncs5500-bgp-cli-reference_chapter_01.html
+      - title: "BGP Configuration Guide for Cisco NCS 5500 Series Routers, IOS XR Release 7.9.x - BGP Prefix Independent Convergence [Cisco Network Convergence System 5500 Series] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/iosxr/ncs5500/bgp/79x/b-bgp-cg-ncs5500-79x/bgp-pic.html
