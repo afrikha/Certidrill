@@ -15,7 +15,7 @@ Start with two questions: **when** does the attacker act, and **what** does the 
 | **Model extraction** | In use | Sends many queries to copy the model's behavior | Loss of intellectual property |
 | **Resource exhaustion** | In use | Sends many or very expensive requests | Service unavailable, huge bill |
 
-Integrity suffers from poisoning, injection and evasion. Confidentiality suffers from extraction. Availability suffers from exhaustion.
+Integrity suffers from poisoning, injection and evasion. Confidentiality suffers from extraction. Availability suffers mainly from exhaustion.
 
 No filter, prompt or model version eliminates these threats. Solid designs limit what a deceived system can do.
 
@@ -78,7 +78,7 @@ A signature or a fingerprint proves that the file is the one that was published.
 - no more detail than needed in the answer (scores, probabilities);
 - terms of use that forbid it, and logs that show it.
 
-**Exhaustion.** Each request to a large model costs money and computing time. An attacker, or a badly written loop, can block the service or produce an enormous bill. Limiting the number of requests is not enough, because one request can be far heavier than another. Limit also the size of the input, the length of the output, the tokens per user and per day. Add a spending ceiling that really stops the service, not only an e-mail that warns. For agents, limit the number of steps.
+**Exhaustion.** Each request to a large model costs money and computing time. An attacker, or a badly written loop, can block the service or produce an enormous bill. Limiting the number of requests is not enough, because one request can be far heavier than another. Limit also the size of the input, the length of the output, the tokens per user and per day. Add a spending ceiling that really stops the service, not only an e-mail that warns. For agents, limit the number of steps. A service can also be lost without a flood of requests: one document planted in the knowledge base can make a RAG assistant refuse to answer on a subject.
 
 **Too much power.** The payment agent reads an invoice that contains a hidden instruction. If it can only prepare a draft, the damage is a bad draft. If it can pay, money leaves. The threat enters by injection; the size of the damage comes from the permissions. Chapter 62 treats the rights of an agent.
 

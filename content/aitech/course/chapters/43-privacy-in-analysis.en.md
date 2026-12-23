@@ -25,7 +25,7 @@ AI adds three concerns to an ordinary analysis.
 
 **Bias of the data set.** The file reflects past decisions and past gaps. If a company promoted few women, a model trained on its promotions can repeat the pattern. Removing the column "gender" isn't enough when other columns carry the same information, such as a part-time contract or the name of a school. Compare the results between groups, and check that each group has enough rows. Chapter 31 explains the mitigation.
 
-**Automatic decisions.** A summary for a manager and a list of employees to dismiss don't have the same weight. The more the result affects a person, the more it needs a human who can understand it, question it and refuse it, and a way for the person concerned to object.
+**Automatic decisions.** A summary for a manager and a list of employees to dismiss don't have the same weight. The more the result affects a person, the more it needs a human who can understand it, question it and refuse it, and a way for the person concerned to object. Look at the errors among the people whom the decision affects: a model can be right for 90 % of the staff and wrong for most of the employees it marks.
 
 **Transparency** applies to all three: tell people, as appropriate, that AI is used in the analysis and for what purpose, and tell the readers of the report how the figures were obtained.
 
@@ -95,7 +95,7 @@ The average of the Legal department is the pay of one person. The usual control 
 
 Three weaknesses remain, even with a threshold:
 
-- **Subtraction from a total.** If the table hides one department but shows the total of 60 people and the other two groups of 35 and 22, the hidden group has 60 − 57 = 3 people. Hide a second cell, or combine small departments.
+- **Subtraction from a total.** If the table hides one department but shows the total of 60 people and the other two groups of 35 and 22, the hidden group has 60 − 57 = 3 people. Hide further cells until neither a row nor a column gives the value back, even in several steps, or combine small departments.
 - **Two versions of a report.** In March, five people earn 4,000 on average: 20,000 in total. One leaves. In April, the four others, whose pay has not changed, earn 3,900 on average: 15,600. The person who left earned 4,400. Each report respected a minimum of four people; together they reveal a salary. The same applies when an assistant answers one question after another.
 - **A group where everybody is the same.** "The 8 people of the night team all reported stress." Nobody is singled out, but the answer of each one is known.
 

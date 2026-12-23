@@ -121,12 +121,12 @@ The **EU AI Act** is a good example of a law built on risk. The level depends on
 
 | Level | Consequence | Examples |
 | --- | --- | --- |
-| Unacceptable risk | Prohibited | Social scoring; emotion recognition in the workplace |
+| Unacceptable risk | Prohibited | Social scoring; emotion recognition in the workplace, except for medical or safety reasons |
 | High risk | Strict obligations: risk management, data quality, documentation, logs, human oversight, accuracy, security | Sorting CVs for recruitment; assessing a person's credit |
 | Transparency risk | People must be informed | A chatbot; a deepfake |
 | Minimal or no risk | No rule specific to this level | A spam filter; AI in a video game |
 
-The act separates the **provider**, who develops the system or puts it on the market under its name, from the **deployer**, who uses it at work: both can have obligations. It can apply to a company outside the Union, for example when the output of its system is used in the Union. And other laws, such as those on personal data, continue to apply beside it.
+The act separates the **provider**, who develops the system or puts it on the market under its name, from the **deployer**, who uses it at work: both can have obligations. The deployer of a high-risk system, for example, keeps the logs it controls for at least six months, unless other law provides otherwise. The obligations of each level start on their own date: check the text in force. The act can apply to a company outside the Union, for instance when the output of its system is used in the Union. Other laws, such as those on personal data, continue to apply beside it.
 
 Laws, frameworks and standards have different force:
 

@@ -136,6 +136,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | FIX-aitech-course (51-66) | 5 chapitres et 1 question de quiz modifiés, 0 problème |
 | FIX-wlsd-bank-survey (1c, 1d) | 91 questions relues, 68 fichiers modifiés, 0 problème, plus aucune référence refusée |
 | FIX-wlsd-bank-availability | 137 questions relues, 10 modifiées et 61 titres complétés, 0 problème |
+| FIX-aitech-course (31-44) | 8 chapitres et 80 questions relus, 6 chapitres et 1 question modifiés, 0 problème |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -207,3 +208,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - FIX-aitech-course 51 à 66 : chapitres 55, 62, 63, 64 et 65 et question 52-07 modifiés, relus. Relecture humaine : ch. 64 (elicitation par page web, révision MCP), ch. 65 (validité d'une approbation).
 - FIX-wlsd-bank-survey 1c et 1d : 68 fichiers (34 titres seuls), modifications relues. Les 33 références au blog d'Ekahau sont remplacées ou retirées. Relecture humaine : 1c-dd-evidence-to-next-step (réécrite), 1d-tool-design-sent-to-catalyst-center (l'export de Hamina peut changer).
 - FIX-wlsd-bank-availability : 10 questions modifiées sur le fond (4 réécrites), 61 titres complétés ; relues, chiffres refaits. Écart : 1 WebFetch cisco.com envoyé avec « sleep 1 ». Relecture humaine : 4c-pr-offices-lost-later, fb-hotel-unexpected-controllers, fb-floors-mixed-after-a-failure, fb-which-site-detects-faster (réécrites), 4a-sso-calls-lose-their-priority, 4b-an-healthy-anchor-no-internet. Cours, ch. 43 licences : pas de second jeu de licences si les contrôleurs déclarent en ligne à CSSM ; avec une réservation hors ligne (SLR), la FAQ décrit un second jeu, sauf secours réservé au failover.
+- FIX-aitech-course 31 à 44 : 6 chapitres et la question 34-02 modifiés, relus ; ch. 34 corrigé (reconnaissance des émotions au travail : interdite sauf raisons médicales ou de sécurité). 34-02 confirmée par les lignes directrices de la Commission. Relecture humaine : ch. 34 compliance (relire la page de la Commission), ch. 41 what-is-missing, ch. 43 small-groups.

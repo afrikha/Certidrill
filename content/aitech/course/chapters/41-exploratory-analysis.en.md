@@ -151,7 +151,7 @@ An assistant analyzes the rows it receives. It may notice a gap in the dates, bu
 - **What changed?** A new way of recording delays can create a jump that no truck caused.
 - **Which period?** One quarter can't show whether the same thing happens every year.
 
-These questions concern **bias** in the data: a systematic gap between the file and the reality it should describe. Chapter 31 covers the effect on people. During exploration, compare the shares in the file with known shares. If a region has 30 % of the customers but 4 % of the rows, conclusions about it are fragile, and a global average hardly shows it.
+These questions concern **bias**: a systematic gap between the file and the reality it should describe. Chapter 31 covers the effect on people. During exploration, compare the shares in the file with known shares. If a region has 30 % of the customers but 4 % of the rows, conclusions about it are fragile, and a global average hides it. When each group's own rate is reliable, weight it by the group's **real** share: two groups of equal size, at 80 % and 40 %, give 60 %, even if the file, with nine rows in ten from the first, shows 76 %.
 
 Finish by writing down the filters applied, the rows excluded and why, the code, and the hypotheses that failed. Another person must be able to obtain the same figures.
 

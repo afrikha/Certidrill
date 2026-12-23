@@ -130,7 +130,7 @@ Two lines deserve a word. **Embeddings** are not a form of encryption: researche
 
 **Logs** are useful for quality and investigations, and they collect everything people typed. The answer may be clean while its trace, open to 300 engineers, holds the full customer file.
 
-Training is the least reversible step. A fine-tuned model can memorize rare examples and repeat them. Deleting the source file afterwards does not remove what the model has learned. Remove personal data and secrets **before** fine-tuning. If the facts must stay under access control or be deleted on request, keep them in documents that the system retrieves, not in the model.
+Training is the least reversible step. A fine-tuned model can memorize rare examples and repeat them. Deleting the source file afterwards does not remove what the model has learned: the model has to be withdrawn, or trained again without those examples. Remove personal data and secrets **before** fine-tuning. If the facts must stay under access control or be deleted on request, keep them in documents that the system retrieves, not in the model.
 
 <!-- section: data-incident | objectives: 3.2.1, 3.2.2 -->
 ## When data has already left

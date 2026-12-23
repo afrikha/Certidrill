@@ -108,7 +108,7 @@ Values that can't be converted need the same attention. Many tools can either st
 | Scale | Bring age (18 to 90) and income (0 to 200,000) to comparable ranges | Extreme values can crush the others |
 | Encode | Turn categories into numbers for a model | Don't create an order that doesn't exist |
 
-**Joining** hides a classic error. An order of 100 EUR is joined to a customer table in which this customer appears twice. The result has two rows for one order, and the revenue shows 200 EUR. Nothing failed. Before the join, check that the key is unique in the reference table; after it, compare the totals.
+**Joining** hides a classic error. An order of 100 EUR is joined to a customer table in which this customer appears twice. The result has two rows for one order, and the revenue shows 200 EUR. No error appears. Before the join, check that the key is unique in the reference table; after it, compare the totals. Rows can also disappear: a join that keeps only the matches silently drops every order whose customer isn't in the table.
 
 **Scaling** changes the range of the values. For example, 20 to 120 becomes 0 to 1. The value 70 becomes (70 − 20) / 100 = 0.5. It is useful for models that would otherwise give more weight to the column with the largest numbers.
 
@@ -119,10 +119,10 @@ Values that can't be converted need the same attention. Many tools can either st
 
 If the prepared data will train a predictive model, part of the rows is kept aside to test it. The test is fair only if the model has learned nothing from those rows.
 
-Some preparation steps **learn** a value from the data: the mean used to fill a gap, the minimum and maximum used to scale. Computed on all the rows, that value carries information from the test rows into the training. The score then looks better than what the model will do on new data.
+Some preparation steps **learn** something from the data: the mean used to fill a gap, the minimum and maximum used to scale, the choice of the most useful columns. Computed on all the rows, the result carries information from the test rows into the training. The score then looks better than the results on new data will be.
 
 1. Split the rows into a training part and a test part.
-2. Compute the fill value and the scaling limits on the **training part only**.
+2. Compute the fill value and the scaling limits, and choose the columns, on the **training part only**.
 3. Apply these same values to the test part, and later to the new data in production.
 
 With the limits 20 and 120 learned in training, a new value of 140 becomes 1.2. That is expected: if the limits were recomputed for each file, the same amount would mean something different every day.
@@ -140,7 +140,7 @@ Also check that copies of one record aren't present on both sides: the model wou
 - **Record** which rule changed what, and who approved it.
 - **Watch for change.** A supplier renames a column or switches to pounds, and yesterday's rule is wrong today. Run the checks on every new file.
 
-The assistant can write these tests too, but the expected results come from someone who knows the data.
+The assistant can write these tests, but someone who knows the data supplies the expected results.
 
 <!-- section: key-points -->
 ## Key points
@@ -151,6 +151,6 @@ The assistant can write these tests too, but the expected results come from some
 - Ask why a value is missing before you delete, fill or leave it. Mark what you filled.
 - Zero, 9999 and empty have different meanings.
 - A wrong reading of dates, units, separators or leading zeros can change the meaning without an error.
-- After a join, compare the rows and the totals.
+- After a join, compare the rows and the totals: it can add rows or lose some.
 - For a model that will be tested: split first, learn the fill values and limits on the training part only.
 - Keep the raw file, count the rows, record the rules.
