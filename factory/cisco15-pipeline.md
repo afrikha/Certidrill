@@ -29,6 +29,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clcor-10 (ch. 58, 59, 61, 62) | Quatre chapitres, 0 problème ; seuils de perte, gigue et délai différents selon les pages : toujours dans l’énoncé ; deux écarts de lecture sur www.cisco.com |
 | C-clhct-1 (ch. 00, 11–13) | Quatre chapitres, 0 problème ; synchronisation des groupes : pages Webex contradictoires, pas de question ; espace rétabli dans une expression du ch. 12 |
 | Q-clcor-3b | 50 questions, 0 problème ; priorité de la route list sur le pattern et bascule entre membres documentées seulement dans des guides 4.x ; un écart de lecture sur www.cisco.com |
+| C-clcor-6 (ch. 36–39) | Quatre chapitres, 0 problème, cours CLCOR complet (41 chapitres) ; en-têtes exacts envoyés par Unity Connection non trouvés chez Cisco, pas de question ; trois écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
