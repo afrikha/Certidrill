@@ -67,6 +67,7 @@ Set up on 2026-12-23, during the correction passes of wave 13, on the owner's in
 | Q-wlsi-1b | 46 questions, 0 problème ; quatre questions OfficeExtend appuyées en partie sur un guide 17.3 de 2020 ; une lecture de www.cisco.com avec une commande locale, un git status en lecture seule |
 | Q-wlsi-3a | 37 questions, 0 problème ; une question appuyée sur un guide de commutateur ; chapitre 32 à corriger ; une lecture de www.cisco.com avec une commande locale, un git status en lecture seule |
 | Q-wlcor-7a | 61 questions, 0 problème ; rien de testé sur un contrôleur réel ; deux lectures de www.cisco.com avec une commande locale |
+| Q-wlsi-4b | 31 questions, 0 problème ; hachage des adresses dans CMX à relire ; chapitres 42 et 43 à compléter ; une lecture de www.cisco.com avec une recherche |
 
 ## Review / FIX notes
 - WLCOR: no question on a wrong clock or certificate that stops an access point from joining until a Cisco page says it. PMF with Wi-Fi 7 (required or optional) differs between the controller guide and the Meraki guide: no question on it. Wi-Fi 7: no page read says that WLAN settings must be equal on all links.
