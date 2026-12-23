@@ -21,7 +21,7 @@ The second question eliminates most wrong answers. A controller that manages you
 | **ThousandEyes** | Tests from Cloud, Enterprise and Endpoint Agents; BGP data | Paths you don't own, SaaS, DNS, web tests, comparison of locations | The code of the application |
 | **Catalyst Center** (Assurance) | Telemetry of the managed campus and branch devices | Wired and wireless clients: onboarding, signal, device health, issues | Networks it doesn't manage |
 | **Catalyst SD-WAN Analytics** | Data exported by SD-WAN Manager | Applications, sites, circuits and tunnels of the SD-WAN fabric, over time | Sites outside the fabric |
-| **Meraki Insight** | Real HTTP and HTTPS flows through an MX, uplink measurements | LAN, WAN or server fault for a web application of a Meraki site | Traffic that doesn't cross the MX; other protocols for application tracking |
+| **Meraki Insight** | Real HTTP and HTTPS flows through an MX; probes from its uplinks for VoIP Health | LAN, WAN or server fault for a web application of a Meraki site; comparison of uplinks for voice | Traffic that doesn't cross the MX; other protocols for application tracking |
 | **Webex Control Hub** | Quality data of Webex meetings and calls | One participant of one meeting | Other applications |
 | **Splunk AppDynamics** | Agents in the application, and in its web or mobile front end | Business transactions, code, tiers, errors | The network path hop by hop |
 | **Splunk platform** | Data that other systems send | Search and correlation of logs and events from many sources | It measures no network path itself |
@@ -52,7 +52,7 @@ This phrase isn't defined in the exam topics. In practice, it covers two situati
 |---|---|
 | Quality of experience per application, site and tunnel over the last weeks | Catalyst SD-WAN Analytics |
 | Better path for an application, from history | WAN Insights and its path recommendations (chapter 13) |
-| Health score of business applications measured on your routers | Catalyst Center, Application Health |
+| Health score of business applications, from the traffic seen by your routers or wireless controllers | Catalyst Center, Application Health |
 | Which application or user group consumes the link | Traffic Insights |
 
 The detail that decides is often the **ownership of the path**. SD-WAN Analytics compares your tunnels. It can show that a tunnel over the internet has 4 % of loss. To find the provider and the hop where this loss begins, you need a ThousandEyes path visualization.
@@ -99,6 +99,8 @@ Meraki Insight has [documented limits](https://documentation.meraki.com/SASE_and
 - An MX that is an Auto VPN **hub** can't analyze the traffic that arrives from the spokes: enable Insight on the spoke.
 - Traffic that comes from the internet toward a server on the site isn't tracked.
 
+**VoIP Health**, another function of Meraki Insight, is active. The MX sends ICMP probes from each uplink to the VoIP servers that you enter, and gives the [loss, latency, jitter and MOS](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/User_Guides/MI_VoIP_Health_Overview) of each uplink. It answers "which uplink is better for voice?", not "how good was this call?".
+
 <!-- section: events | objectives: 1.8.1 -->
 ## Requirement: events
 
@@ -138,7 +140,7 @@ Large companies combine the platforms, and chapter 15 gives the types of link: a
 
 - Decide in this order: segment, ownership, real or synthetic traffic, one user or all, use of the answer.
 - ThousandEyes: networks you don't own, SaaS, web tests, BGP. Catalyst Center: clients and devices of the campus. SD-WAN Analytics: sites, circuits, tunnels and applications of the fabric.
-- Meraki Insight: real HTTP and HTTPS traffic through the MX, without probes; blind to what doesn't cross the MX.
+- Meraki Insight: real HTTP and HTTPS traffic through the MX, without probes; blind to what doesn't cross the MX. Its VoIP Health function probes the VoIP servers from each uplink.
 - AppDynamics: inside an application that you can instrument. ThousandEyes: from outside, even for a SaaS.
 - Employees can have an Endpoint Agent; customers can't: Cloud Agents, or monitoring in the page.
 - Internet Insights says whether others are affected too; Event Detection correlates the anomalies of your own tests.

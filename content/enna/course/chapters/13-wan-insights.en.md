@@ -141,7 +141,7 @@ Conditions for this workflow:
 - SD-WAN Manager 20.12 or later. With an earlier version, recommendations still appear, but you apply them manually.
 - An **AAR policy already exists** for that application at that site.
 - The user has administrator permissions.
-- The traffic is site-to-site: the workflow doesn't cover Cloud OnRamp applications.
+- The traffic is site-to-site: in December 2026, the workflow doesn't cover Cloud OnRamp applications.
 
 After the change, compare the measured quality with the projected one. If the improvement doesn't come, use **Request to Revert**.
 
@@ -167,7 +167,7 @@ Alert rules exist in two types, which can't be mixed in one rule:
 | Site quality | A percentage of quality | 60 minutes |
 | Capacity | A percentile with a percentage of saturation, over the past 30 days | 24 hours |
 
-A quality rule "3 out of 5 times in a row" therefore needs at least 3 bad hourly rounds, so it can't fire in the first minutes of a problem. These alerts can leave the platform through a custom webhook, but the ThousandEyes API doesn't offer them. WAN Insights can also send a daily e-mail with the changes in recommendations. It is off by default.
+A quality rule "3 out of 5 times in a row" needs at least 3 bad rounds among the 5 rounds considered. Despite its name, the 3 rounds needn't be consecutive. With hourly rounds, the rule can't fire in the first minutes of a problem. These alerts can leave the platform through a custom webhook, but the ThousandEyes API doesn't offer them. WAN Insights can also send a daily e-mail with the changes in recommendations. It is off by default.
 
 <!-- section: key-points -->
 ## Key points

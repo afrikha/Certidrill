@@ -18,7 +18,7 @@ There is no native version for Windows or macOS. On a Windows server, host a vir
 
 | Form | BrowserBot |
 |---|---|
-| Linux package | Optional, `-b` flag; x86_64 only |
+| Linux package | Optional, `-b` flag; x86_64 only. On Ubuntu, the [documentation](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents) requires a Docker container |
 | Docker | Optional, chosen when you create the agent |
 | Virtual appliance | Included, enabled by default |
 | Kubernetes, Meraki MX | Not supported |
@@ -60,7 +60,7 @@ The agent opens the connections itself, from inside to outside. Prepare these ru
 Two points cause many tickets.
 
 - **Clock.** Results are correct only with an accurate time. A container can't set the clock: it uses the clock of its host, so configure NTP on the Docker host or on the switch.
-- **Proxy.** The agent can use a static proxy or a PAC file. If the proxy decrypts TLS, its CA certificate must be added to the agent. Network-layer measurements reach the proxy, not the server behind it. The package manager has its own proxy setting: an agent can work and still fail to update.
+- **Proxy.** The agent can use a static proxy or a PAC file. If the proxy decrypts TLS, its CA certificate must be added to the agent. Network-layer measurements reach the proxy, not the server behind it. The package manager has its own proxy setting: an agent can work and still fail to update. This matters with a [PAC file](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/proxy/configuring-an-enterprise-agent-to-use-a-proxy-server): the package manager can't read it and needs a static proxy. The agent then also ignores its own bypass list, so write the exceptions in the PAC file.
 
 <!-- section: server-install | objectives: 2.1.1 -->
 ## On an application server: Linux package or container
@@ -168,12 +168,12 @@ Application health information
 |---|---|
 | State DEPLOYED | The application was never activated and started |
 | RUNNING, but absent from the platform | DNS, default gateway, VLAN on the trunk, firewall, proxy, token |
-| Agent in the wrong account group | Token copied from another group |
+| Agent in the wrong account group | Token copied from another group. No setting moves the agent: [reset it](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/managing/resetting-an-enterprise-agent) and enter the right token. It becomes a new agent, without its tests |
 | Results with a wrong time, clock warning | NTP on the host device |
 | Certificate errors behind a decrypting proxy | CA certificate missing in the agent |
 | Gaps in the results of many tests | Utilization of the agent |
 
-**Utilization isn't CPU load.** It is the share of time that the tests occupy in a queue before the next round. There are four queues: **Browser**, **General**, **Bandwidth** and **Voice**. At 100 %, some tests miss their round. More memory or CPU rarely helps: reduce the tests, lengthen the interval, or add an agent.
+**Utilization isn't CPU load.** It is the share of time that the tests occupy in a queue before the next round. There are four queues: **Browser** (page load and transaction), **General** (network, DNS and HTTP server), **Bandwidth** (bandwidth and throughput metrics) and **Voice**. They are [independent](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/managing/enterprise-agent-utilization): a full Browser queue doesn't delay the DNS tests. At 100 %, some tests of the queue miss their round. More memory or CPU rarely helps: reduce the tests, lengthen the interval, or add an agent.
 
 Agents that share one location can form a **cluster**. New tests go to the least used member. A cluster shares load, it isn't high availability: if a member stops, its tests stay with it until you remove it.
 

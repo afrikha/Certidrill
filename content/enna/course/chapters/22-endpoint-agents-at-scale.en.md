@@ -49,7 +49,7 @@ Without another switch, it installs the agent **with** Extended Network Tests su
 
 Two points deserve a decision before the pilot.
 
-**Extended Network Tests** rely on the Npcap driver, which the agent uses for TCP tests on Windows. If Npcap is already installed, for example with Wireshark, the installer doesn't change it. If that version isn't on the list allowed for your account group, the agent doesn't run TCP tests. An administrator can add versions to the list in the agent settings.
+**Extended Network Tests** rely on the Npcap driver, which the agent uses for TCP tests on Windows. If Npcap is already installed, for example with Wireshark, the installer doesn't change it. If that version isn't on the list allowed for your account group, the agent doesn't run TCP tests. An administrator can add versions to the list in the agent settings, from [version 1.0](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/installing/windows/npcap-upgrade).
 
 **Browser extensions** must have one owner. If Group Policy or Chrome's cloud management already controls them, [don't install them with the MSI](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/installing/windows/install-browser-extension-via-group-policy): the installer modifies registry keys and may conflict with the policy. Install the base MSI, then push the extensions with the policy that forces extensions.
 
@@ -131,7 +131,8 @@ The agent runs on personal workstations, so plan privacy with the rollout. [Dedi
 | Situation | What to use |
 | --- | --- |
 | New agent version | Nothing to redeploy: agents [update automatically](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/how-endpoint-agents-work/how-does-the-endpoint-agent-work), gradually, over 72 hours |
-| Laptops lost or unused | [Agent Status Settings](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/managing/manage-endpoint-agent-settings): **Auto-disable** after some days of inactivity, **Auto-delete** later, **Auto-enable** if the agent shows activity again |
+| Laptops lost or unused | [Agent Status Settings](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/managing/manage-endpoint-agent-settings): **Auto-disable** after some days of inactivity, **Auto-delete** later, **Auto-enable** if the agent shows activity again. Auto-enable must have fewer days than Auto-delete |
+| Laptop given to a team that uses another account group | [Transfer Ownership](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/managing/manage-endpoint-agent-settings) in the agent settings. The history stays in the original account group, and an offline agent moves at its next check-in |
 | Windows PC reinstalled with the same hostname | [Reinstallation key](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/installing/windows/reinstall-the-endpoint-agent) with `ENDPOINT_REINSTALLATION_METHOD=MERGE_BY_HOSTNAME`: history, alerts and tests are kept, without a duplicate |
 | Group agents by subnet, VPN state or location | [Dynamic tags](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/configuring/dynamic-tags): rules add and remove them as the agent moves |
 | Agent registered but not collecting | [Agent Health](https://docs.thousandeyes.com/product-documentation/global-vantage-points/endpoint-agents/managing/endpoint-agent-health): state, reason, impact and recommended action |

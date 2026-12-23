@@ -9,7 +9,7 @@ Users blame "the application" when a name doesn't resolve, and "the network" whe
 | **DNS Trace** | Is the delegation correct from the root to my zone? | [Follows the hierarchy itself](https://docs.thousandeyes.com/product-documentation/tests), from the root down to the record, through the authoritative servers |
 | **DNSSEC** | Is the record signed, and is the chain of trust intact? | Validates the digital signatures up to the root |
 
-The difference between the first two decides many questions. A DNS Server test talks to servers that **you** choose: the company's resolver, a public resolver or the authoritative servers. A DNS Trace test doesn't ask your resolver to do the work. It can therefore succeed while every user fails, because their resolver is down.
+A DNS Server test talks to servers that **you** choose: the company's resolver, a public resolver or the authoritative servers. A DNS Trace test doesn't ask your resolver to do the work. It can therefore succeed while every user fails, because their resolver is down.
 
 > **Exam trap.** "Employees complain about slow name resolution with the internal resolver" needs a DNS Server test to that resolver, from an Enterprise Agent that can reach it. A DNS Trace test would measure another path. A Cloud Agent can't reach a private resolver address.
 
@@ -28,9 +28,9 @@ The [settings that matter](https://docs.thousandeyes.com/product-documentation/t
 
 **Send recursive queries** sets the Recursion Desired (RD) flag. The flag is only a request: the server decides. An authoritative server that refuses recursion may return an error or partial data, and a resolver queried without the flag may give an incomplete answer: a false alarm on a healthy server.
 
-Don't confuse two protocol choices. **Transport** carries the DNS query. **Protocol**, in the network measurements, carries the loss and latency probes, and is TCP by default.
+**Transport** carries the DNS query. **Protocol**, in the network measurements, carries the loss and latency probes, and is TCP by default.
 
-**Retries.** The agent waits up to three seconds for each attempt and retries up to two times. If a UDP answer is truncated, it continues over TCP. All this stays inside one result, which can be a success with a high resolution time.
+**Retries.** The agent waits up to three seconds for each attempt and retries up to two times. If a UDP answer is truncated, it continues over TCP: the firewall must also permit [TCP 53](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/configuring/firewall-configuration-for-enterprise-agents). All this stays inside one result, which can be a success with a high resolution time.
 
 <!-- section: dns-server-results | objectives: 2.3.2 -->
 ## Reading the results of a DNS Server test
@@ -42,7 +42,7 @@ Two metrics are drawn on the timeline: [Availability and Resolution Time](https:
 
 A `NOERROR` code isn't enough. The answer must contain a usable record of the requested type. If the domain has no MX record, an MX query can return `NOERROR` and still give 0 % with an error such as `No resource records of type MX found`.
 
-Example: three agents query two resolvers for `portal.example.com`, type A. Each row of the table is an agent and server pair.
+Example: three agents query two resolvers for `portal.example.com`, type A.
 
 | Agent | Server | Availability | Resolution time | Loss to server | Latency to server |
 | --- | --- | --- | --- | --- | --- |
@@ -74,7 +74,9 @@ A [DNS Trace](https://docs.thousandeyes.com/product-documentation/tests/dns-test
 
 Failed queries with 100 % availability mean that a query failed on the way, but the trace still ended well. Users may notice nothing. Check the delegation and each authoritative server.
 
-To succeed, a trace needs an answer that carries the **AA** (authoritative answer) flag. A server that answers without this flag, whether badly configured or false, causes an error. The test is therefore useful after a move to a new DNS provider: it proves that the parent zone points to the new servers, and that they claim authority.
+A trace needs port 53 open to **all destinations**, because it queries the servers of each level. It starts at the root, so a purely internal zone, without public delegation, needs a DNS Server test.
+
+To succeed, a trace needs an answer with the **AA** (authoritative answer) flag. A server that answers without it, badly configured or false, causes an error. The test is useful after a move to a new DNS provider: it proves that the parent zone points to the new servers, and that they claim authority.
 
 The [DNSSEC test](https://docs.thousandeyes.com/product-documentation/tests/dns-tests) adds validation to the trace. Its result has three values:
 
@@ -114,7 +116,7 @@ The default transport is TCP, on port 5060. [With TLS, the default port is 5061]
 | Error type | Meaning | Where to look |
 | --- | --- | --- |
 | DNS | The server name isn't resolved | DNS service |
-| Connect | The TCP handshake fails (never shown with UDP) | Path, firewall, server down |
+| Connect | The TCP handshake fails (with UDP, neither this error nor a **Connect Time** exists) | Path, firewall, server down |
 | Register | Registration fails | Account, password, registrar |
 | Options | The capabilities of the remote side can't be read | SIP server or an intermediate SIP device |
 

@@ -102,6 +102,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | FIX-sdsi-bank-applications | 171 questions relues, 37 fichiers corrigés dont 4 réécrites et 22 pour un titre de référence, 0 problème |
 | FIX-enna-course (25-33) | 6 chapitres et 2 quiz corrigés, 0 problème |
 | FIX-sdsi-bank-infrastructure (1a, 1b) | 101 questions relues, 25 fichiers corrigés dont 4 réécrites et 10 pour un titre de référence, 0 problème ; 3 chemins de documentation acceptés |
+| FIX-enna-course (11-24) | 10 chapitres et 4 quiz corrigés, 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).

@@ -15,9 +15,9 @@ ThousandEyes calls the places it measures from **vantage points**. There are thr
 | Sees Wi-Fi, gateway, VPN of a user | No | No | Yes |
 | Typical question | "Is our public site reachable from Asia?" | "Is this office's path to the application healthy?" | "Why is it slow for this user at home?" |
 
-An **Enterprise Agent** is Linux-based software. It comes as a Linux package, a Docker container, a virtual appliance, a physical appliance, or an application hosted on supported Cisco devices. There is no native version for Windows or macOS: on those systems, you host the virtual appliance in a virtualization product.
+An **Enterprise Agent** is Linux-based software. It comes as a Linux package, a Docker container, a virtual appliance, a physical appliance, or an application hosted on supported Cisco devices. There is no native version for Windows or macOS (chapter 21).
 
-An **Endpoint Agent** runs natively on Windows and macOS, and can be deployed at scale with software distribution tools. Beyond application tests, it records the device's wired or wireless connection, gateway, VPN, proxy and DNS servers. ThousandEyes recommends a broad installation in advance. Installing it when a user complains is too late, because the history of the problem is missing.
+An **Endpoint Agent** runs natively on Windows and macOS, and can be deployed at scale with software distribution tools. Beyond application tests, it records the device's wired or wireless connection, gateway, VPN, proxy and DNS servers. ThousandEyes recommends a broad installation in advance: after a complaint, the history of the problem is missing.
 
 > **Exam trap.** No agent runs a BGP test. BGP data comes from route monitors, not from Cloud or Enterprise Agents. "Install an Enterprise Agent to see how the internet reaches our prefix" is a wrong answer (chapter 32).
 
@@ -32,9 +32,7 @@ Topic 1.1 names three kinds of agents: "synthetic user agent, scripting agent, a
 | Scripting agent | Replay a sequence: log in, search, download | A transaction test, which follows a script |
 | Local collection agent | Measure from inside, on your site or your device | An Enterprise Agent or an Endpoint Agent |
 
-Reason from the need, not from the label.
-
-The browser is a component of its own. **BrowserBot** runs an instance of Chromium for page load and transaction tests. HTTP server tests don't need it, because they use a cURL library. BrowserBot adds memory requirements and supports only the x86_64 architecture. So a requirement such as "test the complete login" eliminates every agent on which BrowserBot can't run. Meraki MX appliances are the classic example: their Enterprise Agent runs neither page load nor transaction tests.
+The browser is a component of its own. **BrowserBot** runs an instance of Chromium for page load and transaction tests. HTTP server tests don't need it, because they use a cURL library. BrowserBot adds memory requirements and supports only the x86_64 architecture. So "test the complete login" eliminates every agent without BrowserBot, such as the one on a Meraki MX appliance.
 
 <!-- section: choosing-agent | objectives: 1.1.1 -->
 ## Matching an agent to a requirement
@@ -54,22 +52,22 @@ The browser is a component of its own. **BrowserBot** runs an instance of Chromi
 Two limits often decide the answer:
 
 - **Endpoint Agents have fewer test types.** Their scheduled tests are agent-to-server (network) and HTTP server (web). A scripted transaction belongs to a Cloud or Enterprise Agent.
-- **A proxy stops an Endpoint Agent's network test.** When a proxy is in use, the path trace, loss, latency and jitter are measured to the proxy, not to the final target.
+- **A proxy stops an Endpoint Agent's network test.** When a proxy is in use, the path trace, loss, latency and jitter are measured to the proxy, not to the final target. An Enterprise Agent has the same limit, unless its network traffic bypasses the proxy and the firewall permits it.
 
-> **Exam trap.** "Cloud Agents run every test type" doesn't mean "with every option". They are shared, so settings that would affect all customers, such as a proxy for web tests, aren't available.
+> **Exam trap.** "Cloud Agents run every test type" doesn't mean "with every option". They are shared, so settings that would affect all customers, such as a proxy for web tests or the root certificate of a private CA, aren't available. ThousandEyes can also close a location: the agent disappears from its tests, and a test without another agent is disabled.
 
 <!-- section: security | objectives: 1.1.1, 1.2.1 -->
 ## Security requirements
 
-The topics ask you to meet "network assurance **and security** requirements". These facts answer most of the security questions:
+These facts answer most of the questions about security requirements:
 
 | Concern | Fact |
 | --- | --- |
 | "We allow no inbound connection from the internet" | The Enterprise Agent initiates all communication with the ThousandEyes platform, so the platform needs no inbound access |
-| "The path visualization is empty" | ICMP error messages must be able to reach the agent. A stateful firewall usually allows them for outbound traffic, but not always |
+| "The path visualization is empty" | ICMP error messages must be able to reach the agent. A stateful firewall usually allows them for outbound traffic, but not always. A many-to-one NAT can block the type 11 messages: use a one-to-one rule |
 | "The agent must follow our hardening policy" | Install the Linux package on a host you manage: you control its security and compliance |
 | "Web traffic must go through our inspection proxy" | Use an agent that supports the proxy. If the proxy decrypts TLS, the agent also needs the proxy's CA certificate |
-| "An agent behind NAT must be the target of a test" | Agent-to-agent tests have a NAT traversal option, which avoids most NAT and firewall changes |
+| "An agent behind NAT must be the target of a test" | Agent-to-agent tests have a NAT traversal option, which avoids most NAT and firewall changes. It fails with symmetric NAT, and a UDP target needs a public IP address |
 | "We must not expose users' identities" | Permissions hide what identifies the agent, user, network, location or visited pages. The values are anonymized, not deleted |
 | "Don't record private browsing" | Real user tests cover only the domains in the monitored domain set |
 
@@ -93,13 +91,13 @@ Start from the traffic you want to represent, then put the agent where that traf
 
 Inside the location, three rules apply:
 
-1. **As close to the users as possible.** Hosting the agent on an access switch, such as a Catalyst 9300, is an efficient way to do it. An agent in the data center doesn't cross the branch's LAN or WAN link, so it can't see their faults.
+1. **As close to the users as possible.** An access switch, such as a Catalyst 9300, can host the agent. An agent in the data center doesn't cross the branch's LAN or WAN link, so it can't see their faults.
 2. **On the same network as the users.** The test traffic then meets the same QoS, firewall and routing policies.
 3. **No more than needed.** An agent on every floor is rarely necessary, unless you need visibility per floor or per VLAN.
 
 **Interface selection** lets a test use one interface or source address of the agent. A single agent can then test the same target over two internet links. It doesn't apply to page load, transaction, API and DNS tests. If those must run from two networks, plan two agents.
 
-When one location needs more capacity, agents can form a **cluster**, which shares out the tests. A cluster isn't a high-availability mechanism: if a member becomes unreachable, its tests stay assigned to it.
+When one location needs more capacity, agents can form a **cluster**, which shares out the tests. Its members need the same account group and the same address family, and lose interface selection. A cluster isn't a high-availability mechanism: if a member becomes unreachable, its tests stay assigned to it until you remove it from the cluster.
 
 > **Exam trap.** The server room is often the easiest place to install an agent, and often the wrong one. If the server VLAN has other firewall rules, or skips the QoS marking of the user VLAN, the agent reports a health that no user experiences.
 
@@ -120,7 +118,7 @@ Read it by elimination:
 
 - The two Cloud Agents and Clinic A get normal results, so the portal is available and answers quickly.
 - Only Clinic B has loss and high latency. The problem is on the part of the path that Clinic B doesn't share with the others: its LAN, its access link or its provider.
-- The path visualization of the Clinic B agent is the next thing to open (chapter 31).
+- Open the path visualization of the Clinic B agent next (chapter 31).
 
 Now remove agents, and see what you can no longer conclude:
 
@@ -130,7 +128,7 @@ Now remove agents, and see what you can no longer conclude:
 | The Cloud Agents | That Clinic B has a problem at all |
 | The Clinic A and B agents | Whether the portal is healthy for the rest of the internet |
 
-One step further: suppose the Clinic B agent shows 0 % loss and 20 ms, but one nurse still complains. The office path is healthy, so the cause is closer to that user. An Endpoint Agent on the laptop shows the Wi-Fi signal, the gateway and the VPN (chapters 33 and 34).
+If the Clinic B agent shows 0 % loss and 20 ms but one nurse still complains, the office path is healthy, and the cause is closer to that user. An Endpoint Agent on the laptop shows the Wi-Fi signal, the gateway and the VPN (chapters 33 and 34).
 
 > **Exam tip.** When a stem asks for "the minimum set of agents", count the comparisons it needs: inside against outside, site against site, user against office. Each comparison needs one agent on each side.
 

@@ -34,7 +34,7 @@ curl https://api.thousandeyes.com/v7/tests \
 | **API key** | The organization, with its own permissions | Production integrations and automation |
 | **OAuth bearer token** | One user, with this user's permissions | Tests, exploration, occasional requests |
 
-An integration built on the personal token of an administrator depends on that person's account. For a permanent script, use an API key with only the permissions it needs, and plan its renewal, because keys expire.
+An integration built on the personal token of an administrator depends on that person's account. For permanent scripts, create one API key for each integration, with only the permissions it needs, and plan the renewal, because keys expire.
 
 **The limit is the number of requests.** The [documentation](https://developer.cisco.com/docs/thousandeyes/rate-limits/) gives a limit of 240 requests per minute for the organization, and says that the value can change. It isn't a limit per script: all the integrations that use API keys or bearer tokens share it. Above the limit, the API answers **HTTP 429**. The response headers `X-Organization-Rate-Limit-Remaining` and `X-Organization-Rate-Limit-Reset` tell a client how many requests are left and when to resume.
 
@@ -80,7 +80,7 @@ Facts that decide a design:
 - **Each message stands alone.** Every custom webhook notification is a new `POST`. If the same alert triggers and then clears, the receiver must match the two messages itself, with the alert identifier.
 - **The Test button uses a sample alert.** It checks the URL, the authentication and the format, not your real alert.
 
-A PagerDuty notification opens an incident there, and the PagerDuty escalation policy decides who is called and when. An AppDynamics notification appears as a custom event of an application; that integration covers only Cloud and Enterprise Agent alerts and BGP alerts, not Endpoint Agent alerts.
+A PagerDuty notification opens an incident there, and the PagerDuty escalation policy decides who is called and when. An AppDynamics notification appears as a custom event of an application; that integration covers only Cloud and Enterprise Agent alerts and BGP alerts, not Endpoint Agent alerts. Event Detection (chapter 16) also has its own limit: in December 2026, its alert rules notify only by [e-mail and custom webhook](https://docs.thousandeyes.com/product-documentation/event-detection).
 
 <!-- section: opentelemetry | objectives: 1.7.1 -->
 ## OpenTelemetry: a continuous stream to an observability platform
@@ -106,7 +106,7 @@ The destination has [conditions](https://docs.thousandeyes.com/product-documenta
 | **HTTP** target: the URL has the full path | `https://otel.example.com` |
 | **gRPC** target: the URL has **no** path | `https://otel.example.com/v1/metrics` |
 
-Delivery is **best effort**. For an error that can be retried, ThousandEyes tries for up to 30 seconds, then drops the measurements. If a stream fails for 12 hours in a row, a warning appears in the platform. After 12 more hours of failure, the integration is **disabled**, and somebody must enable it again. So a stream doesn't fill the hole left by a long outage of your collector. If a report must be complete, read the results through the API.
+Delivery is **best effort**. For an error that can be retried, ThousandEyes tries for up to 30 seconds, then drops the measurements. If a stream fails for 12 hours in a row, a warning appears in the platform. After 12 more hours of failure, the integration is **disabled**, and somebody must enable it again. Any successful export resets this count to zero, so short failures never add up. A stream still doesn't fill the hole left by a long outage of your collector. If a report must be complete, read the results through the API.
 
 <!-- section: itsm | objectives: 1.7.1 -->
 ## ITSM: an incident with an owner and a state
@@ -150,7 +150,7 @@ If an integration is chosen for its *tool* ("we have Splunk, so we need the Splu
 ## Key points
 
 - API: the other system asks, on demand; the only type that creates and changes objects. Count the requests against the organization's limit; above it, HTTP 429.
-- API key for permanent integrations, bearer token of a user for exploration.
+- One API key for each permanent integration, bearer token of a user for exploration.
 - Alert notification: ThousandEyes tells you about an event at its start, and at its end if you ask. It never carries the values below the threshold.
 - Webhooks and OpenTelemetry streams come **from the ThousandEyes cloud** to your receiver, which must be reachable.
 - OpenTelemetry: metrics, traces, logs of user activity; best-effort delivery; public certificate; full path for HTTP, no path for gRPC.

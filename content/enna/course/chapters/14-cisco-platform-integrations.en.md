@@ -41,14 +41,14 @@ The key design choice is the [VPN](https://www.cisco.com/c/en/us/td/docs/routers
 
 In a service VPN, the agent address must be unique in the fabric, and each router needs two free addresses: one for the agent, one for the router's virtual port group. From that VPN, the agent needs DNS and HTTPS access to the ThousandEyes cloud; otherwise it can't register.
 
-The traffic between the two products also goes the other way. WAN Insights analyzes data from Catalyst SD-WAN Analytics and returns path recommendations (chapter 13). That is a separate function, based on flow records of the routers, not on agent tests.
+In the other direction, WAN Insights analyzes data from Catalyst SD-WAN Analytics and returns path recommendations (chapter 13). The path quality comes from the BFD and Cloud OnRamp probes of the routers, not from agent tests.
 
 <!-- section: catalyst-center | objectives: 1.5.1 -->
 ## Catalyst Center
 
 You connect Catalyst Center once. It displays a **device authentication code**; you confirm the code in ThousandEyes and sign in. After that, the integration gives two things.
 
-1. **Deployment.** A guided setup asks for the account group, the applications to test (Microsoft 365, Webex, a custom application and others), the test interval, the locations and the switches. Catalyst Center installs the agent as an application on Catalyst 9300 and 9400 switches, and on some industrial models. Later, **Manage Agents** lets you start, stop, upgrade or uninstall agents and assign tests.
+1. **Deployment.** A guided setup asks for the account group, the applications to test (Microsoft 365, Webex, a custom application and others), the test interval, the locations and the switches. Catalyst Center installs the agent as an application on switches such as the Catalyst 9300 and 9400. Later, **Manage Agents** lets you start, stop, upgrade or uninstall agents and assign tests.
 2. **Test data in Assurance.** The **Application Health** dashboard shows the number of Enterprise Agents, tests and active alerts, and a table of tests.
 
 | Test type | Metrics shown in Catalyst Center |
@@ -57,9 +57,9 @@ You connect Catalyst Center once. It displays a **device authentication code**; 
 | HTTP server | Response time |
 | RTP stream | MOS, packet loss, latency, PDV (packet delay variation) |
 
-Catalyst Center computes an application health score from loss, latency and jitter, and those values come from **routers**. For applications seen by Catalyst 9000 switches, the guide lists only the application name, usage and throughput, with no health score. An agent on the switch adds active measurements of loss, latency and jitter from the access layer.
+Catalyst Center computes an application health score from loss, latency and jitter. These values come from **routers**, from Catalyst 9800 wireless controllers (depending on release and SSID mode) and from the Traffic Telemetry Appliance. For applications seen by Catalyst 9000 switches, the guide lists only the application name, usage and throughput, with no health score. An agent on the switch actively measures loss, latency and jitter from there.
 
-> **Exam trap.** The two sources stay different. The health score comes from **user traffic** measured by routers. The Enterprise Agent table comes from **test traffic**. Compare the path and the time before you link a failing test to a poor score.
+> **Exam trap.** The health score comes from **user traffic** seen by network devices. The Enterprise Agent table comes from **test traffic**. Compare the path and the time before you link a failing test to a poor score.
 
 <!-- section: webex-control-hub | objectives: 1.5.1 -->
 ## Webex Control Hub
@@ -90,9 +90,9 @@ Webex also hosts ThousandEyes **Cloud Agents** at the entrance of several of its
 <!-- section: meraki | objectives: 1.5.1 -->
 ## Meraki: three separate links
 
-"The Meraki integration" can mean three different things. Read which data the stem asks for.
+"The Meraki integration" can mean three different things.
 
-**1. Enterprise Agent on an MX appliance.** The Meraki Dashboard deploys the agent on supported MX models in NAT mode, and test results are read in ThousandEyes. The agent runs network, DNS, HTTP server and other non-browser tests. It doesn't run page load or transaction tests, and it can't be the **target** of an agent-to-agent or RTP stream test. A virtual MX and a concentrator can't host it. One Meraki organization links to one ThousandEyes account, of the matching region.
+**1. Enterprise Agent on an MX appliance.** The Meraki Dashboard deploys the agent on supported MX models in NAT mode, and test results are read in ThousandEyes. The agent runs network, DNS, HTTP server and other non-browser tests. It doesn't run page load or transaction tests, and it can't be the **target** of an agent-to-agent or RTP stream test. A virtual MX and a concentrator can't host it. One Meraki organization links to one ThousandEyes account, and the [regions must match](https://documentation.meraki.com/SASE_and_SD-WAN/MX/Integrations/MI_-_Meraki_Insight/Product_Information_and_Configuration/Meraki_MX_ThousandEyes_Configuration_Guide): an EU account for the EU region, a North America account for all the others, Asia Pacific and Japan included.
 
 **2. Data enrichment.** ThousandEyes calls the Meraki Dashboard API with a Meraki API key. When you point at a Meraki node in a path visualization, ThousandEyes fetches the details of that node. It is a request on demand, not a stream, so the integration stays **Pending** until somebody looks at a Meraki node for the first time.
 
@@ -134,7 +134,7 @@ When an integration fails, follow the data: agent registered and online, test ru
 - For each integration, know the direction: SD-WAN Manager and Catalyst Center **deploy** agents; Catalyst Center and Control Hub also **display** ThousandEyes data; Meraki data enrichment brings Meraki data **into** ThousandEyes.
 - Account group token: Enterprise Agent. Connection string: Endpoint Agent. OAuth bearer token or API key: API access, for example for Control Hub.
 - In SD-WAN, put the agent in the **service VPN** to follow the users' path; several WAN links in VPN 0 mean load-balanced probes.
-- Catalyst Center shows agent test data in **Application Health**; the health score itself comes from user traffic measured by routers.
+- Catalyst Center shows agent test data in **Application Health**; the health score itself comes from user traffic, and isn't available for Catalyst 9000 switches.
 - Control Hub needs an Endpoint Agent on the user's device, a Webex test and an API token. Path loss is measured before error recovery, audio loss after.
 - The agent on an MX runs no browser tests and can't be the target of agent-to-agent tests. Data enrichment works on demand with a Meraki API key.
 - Secure Client installs the Endpoint Agent as a module on Windows and macOS; the agent must still register.

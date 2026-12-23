@@ -1,4 +1,4 @@
-Loss, latency and jitter are the base of every other result: a slow page or a poor call often starts with one of them. ThousandEyes measures them with two network tests. This chapter explains what each test sends, what its numbers mean, and which options to set for a given requirement. It also gives the definitions that chapters 31 and 41 use to diagnose and to alert.
+Loss, latency and jitter are the base of every other result: a slow page or a poor call often starts with one of them. ThousandEyes measures them with two network tests. This chapter explains what each test sends, what its numbers mean, and which options to set for a given requirement.
 
 <!-- section: two-tests | objectives: 2.3.1 -->
 ## Two tests: one agent or two
@@ -15,7 +15,7 @@ An **agent-to-server** test runs from an agent to any IP address or hostname. An
 | Transfer rate | Capacity and Available Bandwidth (Enterprise Agents only) | Throughput |
 | Typical use | SaaS, web server, any device you don't control | Site to site, data center to cloud, voice path, asymmetric routing |
 
-The reason for the first difference is simple. With agent-to-server, the measurement [relies on the target's responses](https://docs.thousandeyes.com/product-documentation/tests/network-tests/network-tests-explained). A lost probe and a lost answer look the same. With agent-to-agent, the receiving agent counts and times the packets itself, and reports the result directly.
+With agent-to-server, the measurement [relies on the target's responses](https://docs.thousandeyes.com/product-documentation/tests/network-tests/network-tests-explained). A lost probe and a lost answer look the same. With agent-to-agent, the receiving agent counts and times the packets itself, and reports the result directly.
 
 UDP has no answer built into the protocol, so agent-to-server doesn't offer it. If a stem requires UDP probes, it requires two agents.
 
@@ -49,7 +49,7 @@ You choose the **Direction**: **Source to Target**, **Target to Source** or **Bo
 | Latency | 18 ms | 31 ms | 49 ms | Sum |
 | Jitter | 1 ms | 4 ms | 2.5 ms | Average |
 
-In this example, the return direction is worse on all three metrics. An agent-to-server test between the same sites couldn't have shown it.
+The return direction is worse here, which an agent-to-server test couldn't have shown.
 
 One-way timing needs two clocks that agree. The agents exchange a few packets to calculate the clock offset [before the probes](https://docs.thousandeyes.com/product-documentation/tests/network-tests/agent-to-agent-test-overview). A stateful firewall can disturb this exchange:
 
@@ -58,7 +58,7 @@ One-way timing needs two clocks that agree. The agents exchange a few packets to
 | Loss is reported, latency and jitter are empty | Synchronization was incomplete, but probes arrived; the loss value can be valid | Inspect the firewalls between the agents |
 | `Connection to source/target agent failed`, no metric at all | The initial exchange failed | Check for dropped packets on firewalls; try UDP instead of TCP |
 
-The target agent must be reachable on the configured **Server Port**, 1024 or higher when Cloud Agents take part. Check the firewall rules, NAT and port forwarding in front of an Enterprise Agent.
+The target agent must be reachable on the configured **Server Port**, 1024 or higher when Cloud Agents take part. Check the firewall rules, NAT and port forwarding in front of an Enterprise Agent. If its NAT device blocks inbound sessions, turn on [**Behind a NAT**](https://docs.thousandeyes.com/product-documentation/global-vantage-points/enterprise-agents/configuring/nat-traversal-for-agent-to-agent-tests) in the settings of the agent that receives the test traffic (limits in chapter 11).
 
 <!-- section: protocol-choice | objectives: 2.3.1 -->
 ## Choosing ICMP, TCP or UDP
@@ -76,7 +76,7 @@ For TCP, the **Probing mode** has [two methods](https://docs.thousandeyes.com/pr
 | **Prefer SACK** (default) | One TCP connection. A deliberate gap in the data makes the target send a selective acknowledgment for each packet received | Normal case; light for the target |
 | **Force SYN** | Up to 50 SYN packets, each from its own source port | The target or a device on the path doesn't support SACK |
 
-With **Prefer SACK**, the agent falls back to SYN by itself, for example if the target doesn't announce SACK support.
+With **Prefer SACK**, the agent falls back to SYN by itself in three common cases: the target doesn't announce SACK support, no SACK response arrives within one second, or the round-trip time of the probes is much lower than that of the TCP handshake.
 
 > **Exam tip.** "The target's administrator sees bursts of SYN packets from many source ports" points to SYN probing. "The application uses TCP 443 and ICMP is blocked" points to a TCP test on port 443, not to an ICMP exception.
 
@@ -88,14 +88,15 @@ With **Prefer SACK**, the agent falls back to SYN by itself, for example if the 
 | A stateful firewall treats path traces as probes and blocks them | **Path trace mode**: **In Session**, inside an established TCP session |
 | See more of the equal-cost paths | Increase **Number of path traces** (3 by default, 10 at most) |
 | Check that the network honors a QoS class | Set **DSCP**; the path visualization shows [the links where the value changes](https://docs.thousandeyes.com/product-documentation/tests/network-tests/dscp-options-in-network-tests) |
-| Avoid all agents starting at the same instant | **Randomized** test execution schedule |
+| Compare agents at the same instant | **Default** test execution schedule: all start together |
+| Avoid a burst from many agents on the target | **Randomized** schedule |
 | Find outages of a few seconds | [One-second measurements](https://docs.thousandeyes.com/product-documentation/tests/network-tests/network-tests-explained), for agent-to-server tests with a one-minute interval |
 | Correlate loss with a routing change | **Collect BGP data** |
 | Force IPv4 or IPv6 to a dual-stack target | **IPv6 Policy** |
 
-The one-second option deserves an explanation. By default, the 50 probes leave in a burst at the start of the minute. A cut of five seconds in the middle of the minute isn't seen. With the option, one packet leaves each second, and loss is the average over the minute.
+Without the one-second option, the 50 probes leave in a burst at the start of the minute. A cut of five seconds in the middle of the minute isn't seen. With the option, one packet leaves each second, and loss is the average over the minute.
 
-DSCP needs care too. Setting the value 46 (EF) on the probes doesn't create priority: the routers must trust it and have a policy. Many networks reset it to 0, and the test shows where.
+Setting the value 46 (EF) on the probes doesn't create priority: the routers must trust it and have a policy. Many networks reset it to 0, and the test shows where.
 
 <!-- section: mtu | objectives: 2.3.1 -->
 ## Path MTU and packet size
@@ -107,12 +108,10 @@ You have two complementary tools:
 - **MTU measurement** finds the path MTU. It depends on ICMP feedback: if a device drops the large packet without sending the message, the limiting hop isn't identified.
 - **Manual payload size** sends probes of a fixed size. If small probes pass and large ones are lost, the path doesn't carry the large packets.
 
-The value you enter is the payload, not the whole packet. For IPv4, an ICMP or UDP packet adds 28 bytes (20 + 8). To fill a 1,500-byte MTU, enter 1,472 bytes. A TCP segment without options adds 40 bytes, so the limit is 1,460. For agent-to-agent tests, **Auto** uses path MTU discovery to choose a size that fits. Sizes above 1,400 bytes are generally reserved for Enterprise Agents.
+The value you enter is the payload, not the whole packet. For IPv4, an ICMP or UDP packet adds 28 bytes (20 + 8). To fill a 1,500-byte MTU, enter 1,472 bytes. A TCP segment without options adds 40 bytes, so the limit is 1,460. For agent-to-agent tests, **Auto** uses path MTU discovery to choose a size that fits. Sizes above 1,400 bytes are generally reserved for Enterprise Agents. In December 2026, virtual appliances and agents hosted on Cisco devices don't support these jumbo-frame probes.
 
 <!-- section: capacity-throughput | objectives: 2.3.1 -->
 ## Capacity, available bandwidth and throughput
-
-These three names aren't synonyms.
 
 - **Capacity** estimates the upper limit of the path's transfer rate. **Available Bandwidth** estimates [how much of it is usable now](https://docs.thousandeyes.com/product-documentation/tests/thousandeyes-metrics-what-do-your-results-mean). Both belong to agent-to-server measurements, from Enterprise Agents only, and there is no value when the test goes through a proxy.
 - **Throughput** is the one-way rate measured between two agents. The receiving agent [counts the bytes](https://docs.thousandeyes.com/product-documentation/tests/network-tests/agent-to-agent-test-overview), which is more accurate.
