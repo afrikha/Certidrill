@@ -65,7 +65,7 @@ mpls ldp
 
 R5 needs only the `mpls ldp` part: no PIM, no `multicast-routing`. On IOS XE edge routers, the command is `ip multicast mpls mldp`, with `ip pim ssm default` and `ip pim mpls source Loopback0`; there, in-band signaling carries SSM only.
 
-> **Exam trap.** The root must be an address that the core can reach. If the source's route keeps an external next hop, the label tree can't be built. Set next-hop-self on R1.
+> **Exam trap.** The root must be an address that the core can reach. If the source's route keeps an external next hop, R1 doesn't own the root address: even if the IGP announces it, the tree stops at R1, which doesn't read the opaque value. Set next-hop-self on R1.
 
 <!-- section: p2mp-te-and-checks | objectives: 2.2.5 -->
 ## A P2MP TE tunnel, and how to check a label tree

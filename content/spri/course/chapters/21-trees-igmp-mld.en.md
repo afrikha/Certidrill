@@ -137,7 +137,7 @@ A leave is a change to INCLUDE with an **empty** list: "I want no source".
 
 One EXCLUDE is enough for the whole group to pass to EXCLUDE mode on the router. R3 stops only the sources that **nobody** wants. So 10.1.0.20 is blocked, 10.1.0.10 is forwarded for A, and every other source is forwarded for B.
 
-**Old hosts change the result.** One IGMPv2 report for a group puts this group in version 2 mode on the router. A version 2 report means EXCLUDE with an empty list: all the sources. BLOCK records and source lists are then ignored for this group, even those of the IGMPv3 hosts. An IGMPv2 **querier** has a wider effect: every host on the link falls back to version 2.
+**Old hosts change the result.** One IGMPv2 report for a group puts this group in version 2 mode on the router. A version 2 report means EXCLUDE with an empty list: all the sources. For this group, the router then ignores the BLOCK records of the IGMPv3 hosts, and the source list of a change to EXCLUDE. An IGMPv2 **querier** has a wider effect: every host on the link falls back to version 2.
 
 > **Exam trap.** In the SSM range, an IGMPv2 report is ignored, because it names no source. The host shows no error; it simply gets no picture. The fix is IGMPv3 on the host, or SSM mapping on the router (chapter 22).
 

@@ -64,7 +64,7 @@ R2(config)# ip pim send-rp-announce Loopback0 scope 16 group-list 1
 R2(config)# ip pim send-rp-discovery Loopback0 scope 16
 ```
 
-**The circular problem.** To learn the RP, a router needs two multicast groups; in sparse mode, a group needs an RP. Auto-RP solves it by flooding these two groups in dense mode. The IOS XR table above shows them as `DM perm`. On IOS XE, interfaces in sparse mode need `ip pim autorp listener`. The old `sparse-dense-mode` also works, but it floods **every** group that has no RP.
+**The circular problem.** To learn the RP, a router needs two multicast groups; in sparse mode, a group needs an RP. Auto-RP solves it by flooding these two groups in dense mode. The IOS XR table above shows them as `DM perm`. On IOS XE, interfaces in sparse mode need `ip pim autorp listener`, which floods only these two groups. The old `sparse-dense-mode` also works, but it floods **every** group that has no RP. With `ip pim sparse-mode` on **all** interfaces, this fallback is off by default; in the other cases, `no ip pim dm-fallback` prevents it.
 
 On IOS XR, Auto-RP isn't supported on VRF interfaces.
 
@@ -74,7 +74,7 @@ On IOS XR, Auto-RP isn't supported on VRF interfaces.
 1. The candidate BSRs elect one bootstrap router: **highest** priority, then highest address.
 2. The candidate RPs send their address, their groups and their priority to the BSR, by unicast.
 3. The BSR floods the complete list, hop by hop, in PIM messages. No multicast group is needed before the RP is known.
-4. Each router chooses for itself. The rules are the same everywhere, so the results are too.
+4. Each router chooses for itself, with the same rules: the **longest group prefix** that contains the group, then the lowest RP priority value, then the hash. For 239.10.4.7, a candidate for 239.10.0.0/16 wins over a candidate for 239.0.0.0/8, whatever the priorities are.
 
 ```text
 RP/0/RP0/CPU0:R2(config)# router pim
@@ -109,7 +109,7 @@ One problem remains. A source near R2 registers on R2; a receiver near R3 joins 
 | --- | --- | --- |
 | How sources are shared | The RP that received the register sends a source-active message | It copies the register to the other RPs of the set |
 | Address families | IPv4 only | IPv4 and IPv6 |
-| Cisco documentation read for this course | IOS XE configuration; MSDP commands on both systems | IOS XE for IPv6: `ipv6 pim anycast-rp` |
+| Commands | `router msdp` (IOS XR), `ip msdp peer` (IOS XE) | `ipv6 pim anycast-rp` (IOS XE, IPv6) |
 
 R2 on IOS XR, with MSDP:
 
@@ -198,7 +198,7 @@ The redundancy then comes from the longest match in unicast routing:
 
 The RP address 10.255.1.2 belongs to nobody. While R2 is up, all routers build the tree toward R2. If it fails, the /29 remains and the tree moves to R3, without MSDP and without a change of RP address.
 
-The IGP must advertise the /30 and the /29 themselves. OSPF advertises a loopback as a /32 by default: 10.255.1.1/32 doesn't contain 10.255.1.2, and the design fails.
+The IGP must advertise the /30 and the /29 themselves. OSPF advertises a loopback as a /32 by default: 10.255.1.1/32 doesn't contain 10.255.1.2, and the design fails. On IOS XE, `ip ospf network point-to-point` on the loopback makes OSPF advertise the configured prefix.
 
 > **Exam trap.** The phantom RP is for BIDIR-PIM only. PIM-SM needs a real RP: someone must receive the registers and answer them.
 
@@ -207,7 +207,7 @@ The IGP must advertise the /30 and the /29 themselves. OSPF advertises a loopbac
 
 - Same group, same RP on every router. A dynamic mapping wins over a static one, except with `override`.
 - Auto-RP: candidates to 224.0.1.39, mapping agent to 224.0.1.40, highest address wins; the two groups travel in dense mode.
-- BSR: highest BSR priority, lowest RP priority value, hash between equals; no group needed in advance.
+- BSR: highest BSR priority; for the RP, longest group prefix, lowest priority value, then hash; no group needed in advance.
 - Anycast RP: one shared /32, unique addresses for MSDP peers and originator ID; without MSDP or PIM anycast RP, sources stay unknown to the other RP.
 - BIDIR: only (\*,G), no register, no SPT, one DF for each link, traffic always goes up to the root.
 - Phantom RP: BIDIR only, unowned address, two mask lengths, longest match.

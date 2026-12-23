@@ -39,7 +39,7 @@ PIM (Protocol Independent Multicast) computes no route. It reads the routes that
 
 **Phase 2: the RP joins the source.** Encapsulation is expensive. The RP sends an (S,G) join toward S. When the packets also arrive natively, the RP discards the encapsulated copies and sends a **Register-Stop** to R1.
 
-**Phase 3: the shortest-path tree (SPT).** The path through the RP can be a detour. The last-hop router may send its own (S,G) join toward S. When traffic arrives on this second tree, the router drops the copies from the shared tree and sends an **(S,G,rpt) prune** toward the RP: "no more of this source on the shared tree".
+**Phase 3: the shortest-path tree (SPT).** The path through the RP can be a detour. The last-hop router may send its own (S,G) join toward S. When traffic arrives on this second tree, the router drops the copies from the shared tree and sends an **(S,G,rpt) prune** toward the RP: "no more of this source on the shared tree". This stream no longer needs the RP; a new source still does.
 
 | Message | From, to | How it travels |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Several routers can share a LAN. Two different mechanisms avoid duplicates.
 | | Designated router (DR) | Assert winner |
 | --- | --- | --- |
 | When | Always, from the hello messages | Only when two routers forward the same packet on one LAN |
-| Winner | Highest DR priority, then highest IP address | The router with (S,G) state; if both or neither have it, the best metric to the source or RP |
+| Winner | Highest DR priority, then highest IP address | The router with (S,G) state; if both or neither have it, the lowest administrative distance to the source or RP, then the lowest metric, then the highest address |
 | Work | Sends the joins for local receivers, the registers for local sources | Continues to forward; the other one stops |
 
 On IOS XR, the DR priority is 1 by default and hellos leave every 30 seconds. If one router of the LAN does not announce a priority, the address alone decides.
@@ -190,7 +190,7 @@ R4(config)# access-list 11 permit 232.1.1.0 0.0.0.255
 R4(config)# ip igmp ssm-map static 11 198.51.100.10
 ```
 
-The mapping can also come from a DNS server. On IOS XE, DNS lookup is on as soon as mapping is enabled, but a static entry wins. Mapping concerns only the last-hop router: the rest of the network sees ordinary (S,G) joins.
+The mapping can also come from a DNS server. On IOS XE, DNS lookup is on as soon as mapping is enabled, but a static entry wins. If several static entries match a group, the router joins all their sources: two active encoders give duplicates. Mapping concerns only the last-hop router: the rest of the network sees ordinary (S,G) joins.
 
 | Symptom in the SSM range | Evidence | Correction |
 | --- | --- | --- |

@@ -59,7 +59,7 @@ Which table does PIM read?
 | IOS XE, IPv4 | Compares static mroutes, multicast BGP and unicast routes. The lowest administrative distance wins; if equal, static mroute, then multicast BGP, then unicast |
 | IOS XE, IPv6 | Routes learned by BGP unicast aren't used for multicast |
 
-Neither the IOS XR list nor the IPv6 rule contains BGP unicast routes. A source known only through BGP **unicast** can therefore fail the RPF check, although a ping works.
+So a source known only through BGP **unicast** can fail the RPF check, although a ping works: the IPv6 rule excludes these routes, and the IOS XR guide doesn't name them among the sources of the separate table. Announce the source prefixes in the multicast family, and check with `show pim rpf`.
 
 > **Exam trap.** The multicast address family doesn't replace PIM or MSDP. BGP gives the path back to the source, MSDP announces that a source is active, PIM builds the tree.
 
@@ -131,7 +131,7 @@ Example: R2 has the eBGP and MSDP peers 192.0.2.2 (AS 64497) and 192.0.2.6 (AS 6
 
 Two consequences for the design:
 
-- **Use the same address** for the BGP session and the MSDP session of a peer.
+- **Use the same address** for the BGP session and the MSDP session of a peer. IOS XE looks for a BGP neighbor with the address of the MSDP peer; without a match, it applies the last row of the table.
 - **Inside a domain**, use a mesh group: SAs from a member are accepted without a check, and never sent to the other members. All members must therefore peer with all others.
 
 > **Exam trap.** A mesh group with a missing session loses messages: nobody relays an SA between two members.
