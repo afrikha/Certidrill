@@ -15,5 +15,6 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | Orchestrator | wave 13 set up |
 | R-cisco-27 (DCID) | version v1.2 confirmée, aucune nouvelle version annoncée (révision possible au 3e trimestre 2027) ; anglais seulement ; 21 sujets, 46 sous-sujets ; hôtes ajoutés à lib/vendors.ts ; une lecture de www.cisco.com faite à côté d'une commande locale, et une page GitHub refusée à curl (403) ouverte avec un autre navigateur, sans effet sur les faits |
 | R-cisco-26 (DCIT) | version v1.2 confirmée, aucune nouvelle version annoncée (révision possible au 3e trimestre 2027) ; anglais seulement ; 19 sujets, 44 sous-sujets ; aucun hôte à ajouter ; une lecture de www.cisco.com faite à côté d'une recherche, sans effet sur les faits |
+| A-dcit, A-dcid | DCIT : 5 domaines, 55 objectifs, 31 chapitres ; DCID : 4 domaines, 55 objectifs, 32 chapitres (le chapitre Fibre Channel, trop dense, est coupé en deux) ; 27 lots de questions ; une lecture de www.cisco.com faite à côté d'une commande locale (DCID), sans effet |
 
 ## Review / FIX notes
