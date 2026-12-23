@@ -28,6 +28,7 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 | C-dcit-4 | chapitres 22 à 25 (au plus 2 172 mots) ; pages Cisco en désaccord sur des paires de matériel (FI 6652 et IFM 9108-100G, anciens IOM) et sur le VLAN 1 : aucune question ne doit en dépendre ; deux lectures de www.cisco.com non isolées, sans effet |
 | C-dcit-8 | chapitres 54 à 56 (au plus 2 159 mots) ; messages de journal de DAI contradictoires dans le guide NX-OS, état d'une interface MDS après un refus non documenté : aucune question ne doit en dépendre ; deux lectures de www.cisco.com dans un même message, sans effet |
 | C-dcit-6 | chapitres 34, 41, 42, 43 (au plus 2 172 mots) ; affichage d'une commande bloquée par EEM : lecture de l'agent, à revoir à la correction |
+| C-dcid-6 | chapitres 31 à 34 (au plus 2 174 mots) ; aucune page n'interdit un port channel à la place du multipathing iSCSI : la question doit donner l'exigence qui tranche |
 
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
