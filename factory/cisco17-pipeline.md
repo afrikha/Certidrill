@@ -45,6 +45,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Q-aitech-5b | 58 questions, 0 problème ; relues en entier |
 | Q-aitech-5a | 58 questions, 0 problème ; relues en entier ; doublon avec 5b noté |
 | Q-aitech-6b | 49 questions, 0 problème ; relues en entier ; banque AITECH complète (578) |
+| quiz aitech | 30 tâches de quiz générées, réparties en huit groupes |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
