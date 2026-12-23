@@ -101,14 +101,15 @@ cd /opt/certidrill
 df -h /          # le contenu a beaucoup grossi : vérifier la place avant de construire l'image
 docker compose exec backup pg_dump -h db -U certidrill -d certidrill -Fc -f /backups/avant-maj-$(date +%F-%H%M).dump
 git pull --ff-only --tags origin main
-docker compose build migrate
+APP_VERSION=$(git describe --tags --always) docker compose build migrate app
 docker compose run --rm migrate     # charge le contenu pendant que le site actuel tourne encore
-APP_VERSION=$(git describe --tags --always) docker compose up -d --build
-docker compose ps -a                # migrate : Exited (0) ; app, db, backup : Up
+# seulement si la ligne précédente s'est terminée sans erreur :
+APP_VERSION=$(git describe --tags --always) docker compose up -d --no-deps app
+docker compose ps -a                # app (certidrill-app-1), db, backup : Up
 curl -sI https://certidrill.com | head -3
 ```
 
-Le seed lit maintenant environ 60 000 questions de banque. Lors de la répétition du 23/12/2026, le premier chargement des 87 certifications dans une base vide a pris 12 minutes, avec d'autres travaux en cours sur la machine. `docker compose up` ne démarre la nouvelle application qu'une fois `migrate` terminé, et l'ancienne peut être arrêtée entre-temps. D'où le chargement lancé **avant**, avec `docker compose run --rm migrate` : celui de `up` n'a alors presque rien à écrire. Prévoir tout de même quelques minutes d'interruption et choisir une heure calme.
+Le seed lit maintenant environ 60 000 questions de banque. Durées mesurées le 23/12/2026 pendant la répétition, avec d'autres travaux en cours sur la machine : 12 minutes dans une base vide, 6 min 30 quand rien ne change. Avec le `docker compose up -d --build` habituel, la nouvelle application attend la fin de ce chargement et le site peut rester coupé pendant ce temps. D'où l'ordre ci-dessus : le contenu est chargé d'abord, pendant que le site tourne, puis seule `app` est remplacée (`--no-deps` évite de relancer `migrate`). Cet ordre n'a pas été essayé sur le serveur.
 
 À ce stade, le lot est dans le back-office, toujours invisible des candidats.
 
