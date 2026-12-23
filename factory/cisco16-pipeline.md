@@ -15,5 +15,6 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | Orchestrator | wave 16 set up |
 | Orchestrator (tâches R) | tâches R-cisco-32 et R-cisco-33 écrites |
 | R-cisco-33 (SPRI) | v1.1 seule version (depuis le 20/09/2024), 90 min, anglais seulement, 77 objectifs ; IOS XR 26.4.1 actuel ; phantom RP sans page Cisco ; un écart de lecture sur www.cisco.com ; à revérifier avant publication (trimestre de publication de la filière) |
+| R-cisco-32 (SPCOR) | v1.1 seule version (depuis le 20/09/2024), 120 min, anglais seulement ; « BGP prefix suppression » et « Traceback » non définis par Cisco ; PBB et Telnet retirés d'IOS XR ; chemins ETSI, IEEE, O-RAN et 3GPP ajoutés ; deux écarts de lecture sur www.cisco.com |
 
 ## Review / FIX notes

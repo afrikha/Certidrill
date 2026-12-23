@@ -225,6 +225,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "www.law.cornell.edu", "www.etsi.org", "spaces.cisco.com", "networkmanager.dev",
       // Collaboration (CLHCT 7.1, 7.2): RoomOS with its xAPI and macros, Webex App Hub.
       "roomos.cisco.com", "apphub.webex.com",
+      // Service provider (SPCOR 1.1): 5G transport in the O-RAN and 3GPP documents.
+      "www.o-ran.org", "www.3gpp.org",
     ],
     // Shared hosts are not Cisco's: only the references these exams need count as documentation here
     // (learn.microsoft.com stays Microsoft's and docs.aws.amazon.com AWS's for vendorOfUrl, which localizes them).
@@ -259,9 +261,11 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "infinibandta.org": ["/ibta-specification/", "/about-infiniband/"],
       "fibrechannel.org": ["/roadmap/"],
       "www.law.cornell.edu": ["/cfr/text/47/"],
-      "www.etsi.org": ["/technologies/"],
+      "www.etsi.org": ["/technologies/", "/deliver/etsi_gs/"],
       "spaces.cisco.com": ["/setupguide/"],
       "roomos.cisco.com": ["/xapi", "/doc/"],
+      "www.o-ran.org": ["/specifications"],
+      "www.3gpp.org": ["/technologies/"],
       "networkmanager.dev": ["/docs/"],
       "techdocs.broadcom.com": ["/us/en/vmware-cis/"],
       "fidoalliance.org": ["/specifications/"],
@@ -293,7 +297,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
       "kubernetes.io": ["/docs/concepts/", "/docs/tasks/configure-pod-container/security-context/", "/docs/tasks/manage-gpus/"],
       "mlcommons.org": ["/benchmarks/"],
       "docs.redhat.com": ["/en/documentation/openshift_container_platform/"],
-      "1.ieee802.org": ["/dcb/"],
+      "1.ieee802.org": ["/dcb/", "/security/"],
       "www.energystar.gov": ["/products/data_center"],
       "oasis-open.github.io": ["/cti-documentation/"],
       "docs.oasis-open.org": ["/cti/", "/cacao/", "/security/saml/"],

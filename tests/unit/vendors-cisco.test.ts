@@ -68,6 +68,8 @@ describe("the Cisco vendor", () => {
       "https://www.etsi.org/technologies/wireless-mobile-technologies/",
       "https://spaces.cisco.com/setupguide/app-captive-portals/",
       "https://roomos.cisco.com/xapi", "https://roomos.cisco.com/doc/TechDocs/MacroTutorial", "https://apphub.webex.com/",
+      "https://www.o-ran.org/specifications", "https://www.3gpp.org/technologies/5g-system-overview", "https://1.ieee802.org/security/802-1ae/",
+      "https://www.etsi.org/deliver/etsi_gs/NFV/001_099/002/01.02.01_60/gs_NFV002v010201p.pdf",
       "https://networkmanager.dev/docs/api/latest/nmcli.html",
       "https://ebpf.io/what-is-ebpf/",
       "https://kubernetes.io/docs/concepts/security/",
