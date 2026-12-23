@@ -75,6 +75,8 @@ The cache lasts 24 hours by default, which is also the maximum for this mode.
 
 Two consequences: a user who **never connected before** the outage is refused if a check by LDAP is required. And clients must trust the certificate of the access points, which comes from a public CA.
 
+Two limits: the LDAP check can't detect an Active Directory account that is **locked or disabled**, and without the OCSP check a **revoked** certificate is still accepted.
+
 A second option, **Local Auth Fallback**, belongs to an SSID with your own RADIUS server. The access point remembers earlier authentications (EAP-TLS or MAC-based) and uses them when the RADIUS server is down.
 
 > **Exam trap.** Windows laptops use PEAP-MSCHAPv2 and fail on an SSID with Local Auth. The password isn't the problem: the method isn't supported. Use certificates, or configure one of the two supported methods on the clients.
@@ -97,7 +99,7 @@ Three points to check:
 - The address is written in **lowercase, without separators**. `00:11:22:33:44:AA` doesn't match.
 - Local MAC entries use `username ... mac`. Network users and guests use `user-name`, with a hyphen.
 
-To use a RADIUS server, point the authorization list to its server group, and enable `aaa-override` in the policy profile.
+To use a RADIUS server, point the authorization list to its server group, and enable `aaa-override` in the policy profile. Keep the latency to this server low: the client receives its association response only after the check, and may give up before.
 
 **It isn't security by itself.** A MAC address is visible in every frame and can be copied. And many phones use a **random** address, so a known phone may look new. Combine MAC filtering with a key or with 802.1X.
 
@@ -152,9 +154,9 @@ WLC-1(config-wlan)# no shutdown
 | --- | --- |
 | List of type `login` | Web authentication uses `login`, not `dot1x`. It can point to a RADIUS or LDAP group instead of `local` |
 | `aaa authorization network default local` | The local login list doesn't work without it |
-| **Global** parameter map | Holds the virtual IP address and the trustpoint. Other parameter maps inherit them |
+| **Global** parameter map | Holds the virtual IP address and the trustpoint. Other parameter maps change the page and its behavior for one WLAN |
 | Virtual IP `192.0.2.1` | An address that isn't routed anywhere. Don't use 1.1.1.1: it's a real public address |
-| Trustpoint | The certificate of the page. A self-signed one gives a browser warning |
+| Trustpoint | The certificate of the page. A self-signed one gives a browser warning, and so does a virtual host name that differs from the common name of the certificate |
 | `webauth-http-enable` | HTTP for web authentication, when the HTTP server of the controller is disabled |
 
 A visitor account is a network user with a lifetime of at most one year:
@@ -165,9 +167,11 @@ WLC-1(config-user-name)# password 0 ExamplePassword
 WLC-1(config-user-name)# type network-user description visitor guest-user lifetime year 0 month 0 day 2 hour 0
 ```
 
-**Don't intercept HTTPS** (`intercept-https-enable`) unless you have to. It loads the processor and causes certificate warnings.
+**Don't intercept HTTPS** (`intercept-https-enable`) unless you have to. It loads the processor of the controller.
 
-**Another page.** `custom-page` replaces the four internal pages (login, success, failure, expired) with your files. `redirect for-login` and `redirect portal` send the user to an **external** web server. With an external page, the controller still checks the credentials: that is the difference from central web authentication (chapter 56).
+**Another page.** `custom-page` replaces the four internal pages (login, success, failure, expired) with your files. Configure all four: with fewer, the controller shows its internal pages. `redirect for-login` and `redirect portal` send the user to an **external** web server. The address in `redirect portal` creates access lists that permit HTTP and HTTPS to this server, DHCP and DNS before the login. If the page needs another server, permit it too.
+
+With an external page, the browser sends the form to the virtual IP address, and the controller still checks the credentials: that is the difference from central web authentication (chapter 56).
 
 <!-- section: combinations | objectives: 5.2.1 -->
 ## Combinations and timers
@@ -186,7 +190,7 @@ A **sleeping client** is a device that logged in, slept and came back. With `sle
 | Symptom | First check |
 | --- | --- |
 | No page, client in Webauth Pending | DNS, then HTTP for web authentication |
-| Page shown with a certificate warning | Trustpoint of the global parameter map |
+| Page shown with a certificate warning | Trustpoint of the global parameter map, virtual host name |
 | Page shown, every local login fails | The `authorization network` list |
 | Known device sees the page | Format of the MAC address, or a randomized address |
 | Visitors log in again after each pause | Session timeout, sleeping client |

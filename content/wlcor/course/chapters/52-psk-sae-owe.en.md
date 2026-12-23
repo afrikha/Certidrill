@@ -12,14 +12,14 @@ Every secured WLAN ends with the same 4-way handshake. It turns a **pairwise mas
 | OWE | A Diffie-Hellman exchange | **Nothing** | Enhanced Open |
 | 802.1X | The EAP method | Its own identity | WPA2 or WPA3-Enterprise |
 
-**Why SAE replaces PSK.** With WPA2-PSK, an attacker who records a 4-way handshake can test passphrases at home, as fast as their hardware allows. With SAE, each guess needs a live exchange with the network: this is resistance to **offline dictionary attacks**. SAE also gives **forward secrecy**: someone who learns the passphrase later can't decrypt traffic that they recorded before.
+**Why SAE replaces PSK.** With WPA2-PSK, an attacker who records a 4-way handshake can test passphrases at home, as fast as their hardware allows. The right passphrase and the handshake then give the keys of the session. With SAE, each guess needs a live exchange with the network: this is resistance to **offline dictionary attacks**. SAE also gives **forward secrecy**: someone who learns the passphrase later can't decrypt traffic that they recorded before.
 
 SAE doesn't make the passphrase personal. Everyone who knows it can still connect, and it must be changed when it leaks.
 
 The order of the frames differs too:
 
 - **PSK**: open authentication, association, 4-way handshake. A wrong passphrase appears **in the handshake**.
-- **SAE**: commit and confirm in the **authentication** frames, then association, then the handshake. A wrong passphrase stops the client **before association**.
+- **SAE**: commit and confirm in the **authentication** frames, one of each from both sides, then association, then the handshake. A wrong passphrase stops the client **before association**.
 - **OWE**: open authentication, association with the Diffie-Hellman values, then the handshake.
 
 > **Exam trap.** OWE encrypts, but it authenticates neither the client nor the access point. An attacker can imitate the network and sit in the middle. "Encrypt the visitor SSID without a password" is OWE. "Make sure that only our visitors connect" isn't: add a portal.
@@ -45,13 +45,13 @@ One key for everybody is hard to change. Two variants keep one SSID with several
 | --- | --- | --- |
 | Where the keys are | In the WLAN, on the controller | On a RADIUS server such as ISE |
 | Number | Up to **five**, priorities 0 to 4. Priority 0 is mandatory | One per device or per group |
-| How a key is chosen | Any of the five opens the same network | By the **MAC address** of the client |
+| How a key is chosen | Any of the five opens the same network | By the **MAC address** of the client; a randomized address breaks the choice |
 | Different VLAN per key | No | Yes, returned with the key |
 | Needs | `security wpa wpa2 mpsk` | `mac-filtering`, `aaa-override` and the RADIUS server |
 
-With iPSK, the server returns two Cisco attribute pairs: `psk-mode=ascii` and `psk=` followed by the key. If it returns none, the client must use the key of the WLAN. iPSK also works with SAE and H2E, on access points in local mode.
+With iPSK, the server returns two Cisco attribute pairs: `psk-mode=ascii` and `psk=` followed by the key. If it returns none, the client must use the key of the WLAN. The order is: association request, MAC address sent to the server, Access-Accept with the key, master key computed by the controller, 4-way handshake. The passphrase typed on the device is never sent. With `peer-blocking allow-private-group` in the WLAN, clients that share a key can communicate, and clients with different keys can't. iPSK also works with SAE and H2E, on access points in local mode.
 
-MPSK can help to change a key step by step: add the new one, migrate the devices, remove the old one.
+MPSK can help to change a key step by step: add the new one, migrate the devices, remove the old one. A FlexConnect access point in standalone mode accepts only the key with priority 0.
 
 > **Exam trap.** "A different key and VLAN for each type of sensor" is iPSK. MPSK offers several keys, but it treats all clients in the same way.
 
@@ -87,7 +87,7 @@ The default is `both-h2e-hnp`: each client uses what it supports. Choose H2E alo
 
 **Fast transition.** The *adaptive* mode of 802.11r doesn't support SAE. If you want 802.11r, enable both **SAE** and **FT + SAE**, so that clients without 802.11r can still connect (chapter 55).
 
-**Flood protection.** The *anti-clogging threshold* limits the effect of a flood of SAE requests, which cost processor time.
+**Flood protection.** SAE requests cost processor time. `security wpa akm sae anti-clogging-threshold` sets a number of open sessions; above it, the anti-clogging procedure starts for new ones, which limits the effect of a flood.
 
 <!-- section: transition | objectives: 5.2.1 -->
 ## WPA3 transition mode
@@ -107,7 +107,9 @@ WLC-1(config-wlan)# security wpa akm psk
 | WPA2 clients | Yes | Yes, with PSK | **No** |
 | WPA3 clients | With PSK, if they accept WPA2 | Yes, with SAE | Yes |
 | Protected management frames | Disabled by default | **Optional** | **Required** |
-| 6 GHz | No | WPA3 clients only | Yes |
+| 6 GHz | No | WPA3 clients only, from IOS XE 17.12.1 | Yes |
+
+From that release, a WLAN with WPA2 and WPA3 can also use 6 GHz: the controller applies only its WPA3 settings on that band.
 
 Transition has a price. The passphrase is the same for both, so an attacker can still attack the clients that use WPA2-PSK. Use it for a migration, then move to WPA3 only.
 
@@ -128,7 +130,7 @@ Without protection, anyone can forge a deauthentication frame and disconnect a c
 
 PMF needs WPA2 or WPA3 with AES. It doesn't work on an open, WEP or TKIP WLAN.
 
-It also protects a connected client against a false association request in its name. The access point refuses the request for a short time (**association comeback**) and asks the real client with an **SA query**. If the client answers, its connection stays.
+It also protects a connected client against a false association request in its name. The access point refuses the request for a short time (**association comeback**, status code 30) and asks the real client with an **SA query**. If the client answers, its connection stays.
 
 > **Exam tip.** "Clients are disconnected in waves, and a capture shows deauthentication frames that our access points never sent" calls for PMF. A longer passphrase or a new channel doesn't stop forged frames.
 
@@ -157,17 +159,18 @@ WLC-1(config)# wlan LOBBY
 WLC-1(config-wlan)# security wpa transition-mode-wlan-id 31
 WLC-1(config-wlan)# exit
 WLC-1(config)# wlan LOBBY-OWE
+WLC-1(config-wlan)# no broadcast-ssid
 WLC-1(config-wlan)# security wpa transition-mode-wlan-id 30
 ```
 
-Here, `LOBBY` is the open WLAN with ID 30. Users select one name; clients that support OWE move to the encrypted WLAN by themselves. The controller doesn't check that the pair is consistent, so verify both IDs. The WPA3 specification doesn't allow OWE transition in 6 GHz: use OWE only there.
+Here, `LOBBY` is the open WLAN with ID 30, and `no broadcast-ssid` hides the other one. Users select one name; clients that support OWE move to the encrypted WLAN by themselves. The controller doesn't check that the pair is consistent, so verify both IDs. The WPA3 specification doesn't allow OWE transition in 6 GHz: use OWE only there.
 
 <!-- section: bands-dashboard | objectives: 5.2.1 -->
 ## 6 GHz, Wi-Fi 7 and the dashboard
 
 **6 GHz** accepts only new security: no WPA2, no open network, PMF required. The choices are SAE with H2E, OWE, or 802.1X with SHA-256.
 
-**Wi-Fi 7** asks for more, such as beacon protection, the GCMP-256 cipher and the SAE-EXT-KEY key management for a passphrase. A WLAN that doesn't meet the rules still works, but its clients don't get multi-link operation (chapter 22).
+**Wi-Fi 7** asks for more, such as beacon protection, the GCMP-256 cipher and the SAE-EXT-KEY key management for a passphrase. A WLAN that doesn't meet the rules still works, but its clients don't get multi-link operation (chapter 22). On the dashboard, choose GCMP256 with SAE and SAE-EXT-KEY in the advanced WPA3 settings.
 
 On the **Meraki dashboard**, the same choices are in the access control settings of the SSID:
 
@@ -191,7 +194,7 @@ Authentication Key Management : SAE
 Protected Management Frame - 802.11w : Yes
 ```
 
-On a transition SSID, this is how you count the clients that still use PSK before you remove WPA2.
+On a transition SSID, this is how you count the clients that still use PSK before you remove WPA2. With iPSK, the line `AAA override passphrase: Yes` shows that the key came from the server.
 
 <!-- section: key-points -->
 ## Key points
