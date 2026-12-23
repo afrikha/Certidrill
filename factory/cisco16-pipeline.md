@@ -20,7 +20,9 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | A-spcor | 5 domaines, 99 objectifs, 44 chapitres (dont 00), banque de 1 103 prévue ; LPTS actif sans configuration mais débits réglables ; une lecture www.cisco.com non isolée |
 | C-spri-9 (46 à 49) | 4 chapitres ; plusieurs couleurs sur IOS XR non documentées : le nommer d'après la RFC 9256 ou IOS XE ; une lecture www.cisco.com non isolée |
 | C-spcor-1 (00, 11 à 13) | 4 chapitres (vocabulaire, IOS XR, accès, 5G, optique) ; une lecture www.cisco.com non isolée |
+| C-spri-1 (00, 11 à 13) | 4 chapitres (OSPF, IS-IS) ; une lecture www.cisco.com non isolée |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
 - spcor 11 à 13 (rapport C-spcor-1, « Doubts ») : aucune question sur le type de VPN (EVPN ou L3VPN) d'un segment xHaul, un délai de fronthaul, le délai par défaut de `commit confirmed`, l'en-tête de `show configuration failed`, le stockage de la configuration au redémarrage ou les plateformes qui gardent le plan d'administration.
+- spri 11 à 13 (rapport C-spri-1, « Doubts ») : aucune question sur la route de rejet d'un `range` OSPF sur IOS XR, sur le coût par défaut d'un `area range` sur IOS XE (donner `cost`), sur `set-attached-bit` contre `attached-bit send always-set`, sur le mode de topologie IPv6 par défaut d'IOS XE (montrer la configuration) ni sur le nombre d'aires d'un routeur IS-IS.
