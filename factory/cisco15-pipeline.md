@@ -145,6 +145,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | QZ-clhct-43 | 10 (dragdrop 1, multi 2, single 7), 0 problème |
 | QZ-clhct-44 | 10 (dragdrop 1, multi 1, ordering 1, single 7), 0 problème |
 | FIX-clcor-bank-callcontrol-2 | 170 questions relues (3d, 3e, 3f), 12 fichiers modifiés, aucune réponse changée ; écart : 2 lectures www.cisco.com non isolées ; à relire d'abord : 3f-rbac-sign-in-role (deux pages Cisco divergent), 3f-uc-prepend-digits, 3f-uc-keys-safe-to-lock |
+| FIX-clcor-bank-endpoints | 110 questions relues, 17 corrigées (réponse SDP H.264, commande named-event, service TCP 2445…) ; écart : 2 lectures www.cisco.com non isolées ; à relire d'abord : 2b-reg-third-party-tls, 2b-reg-cube-503-sources |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
