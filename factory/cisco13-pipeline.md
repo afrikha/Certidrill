@@ -54,3 +54,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - DCIT chapter 41: the exhibit where EEM blocks a command shows a silent return to the prompt; no page says it. The correction pass describes the effect in prose (the configuration is unchanged) or finds the page. No question on what the screen shows.
 - SCSI and NVMe on one Fibre Channel fabric: settled (Cisco paper cited in DCID chapter 35), questions may use it.
 - DCIT chapters 44 and 53: the 401 and 403 definitions of Intersight come from search extracts, and the pages disagree on the APIC code for a refused write: no question depends on them.
+- DCID chapter 22 and dcid-2a-st questions use 5 or 6 Fibre Channel links in one SAN port channel; the UCS Manager 6.0 guide gives a maximum of four according to Q-dcid-2b. The correction pass opens the page (and the Intersight one), then changes the examples or gives the limit in the stem.
