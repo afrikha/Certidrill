@@ -44,6 +44,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Q-aitech-4a | 58 questions, 0 problème ; relues en entier |
 | Q-aitech-5b | 58 questions, 0 problème ; relues en entier |
 | Q-aitech-5a | 58 questions, 0 problème ; relues en entier ; doublon avec 5b noté |
+| Q-aitech-6b | 49 questions, 0 problème ; relues en entier ; banque AITECH complète (578) |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
@@ -76,3 +77,4 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 - Q-aitech-4a (58) : lu, calculs refaits (médiane, secret statistique, jointure, fuseaux, paradoxe de Simpson), aucune erreur. À comparer à la passe de correction : eth-part-time-column / 3a fair-form-language, eth-comments-in-german / 3a fair-island-accent et fair-open-languages, res-five-articles / 3b mis-five-pages-one-origin (même décision : pages qui remontent à une seule source).
 - Q-aitech-5b (58) : lu, calculs refaits (budget, cache, historique, étapes en parallèle, centiles), aucune erreur. Règles de cache et courbes de qualité données par l'énoncé, non sourcées. À comparer à la passe de correction avec 5a (5.2 et 5.3.1) : mon-stop-the-damage, mon-small-share-first, tok-steps-side-by-side ; et avec 6a : tok-thirty-tools / des-thirty-five-tools, tok-useless-tool-fields / des-five-thousand-lines.
 - Q-aitech-5a (58) : lu, calculs refaits, aucune erreur. À traiter à la passe de correction : wf-two-pumps et 5b err-order-sent-twice testent la même décision (même numéro à chaque tentative) : en changer une. À comparer : dep-prompt-sentence / 5b mon-versions-in-the-log.
+- Q-aitech-6b (49) : lu, calculs refaits (0,98^5, 74 étapes, chemin critique), aucune erreur. À la passe de correction : orch-same-four-agents-every-time et 6a ga-five-hundred-identical-runs (même décision, contexte différent) : en garder une ou en changer une. À relire avant publication : mcp-bank-key-in-a-form (mode « page web » de l'elicitation, encore susceptible de changer selon la spécification).
