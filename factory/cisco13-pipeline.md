@@ -30,3 +30,4 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 - DCID 1.1.5: no Cisco definition of operational sustainability; no question on the definition. SmartNIC against DPU: no question on the difference between the two words.
 - DCID chapter 111: the single view over connected Nexus Dashboard clusters, used by the worked example, was seen only in search extracts: the correction pass opens the page or changes the example. No question on the ACI PBR action when all nodes are down (the pages disagree) nor on the maximum number of anycast border gateways (4 or 6).
 - DCID chapters 21 and 22: the pages disagree on whether a change of Fibre Channel mode always restarts the fabric interconnect; no question on it, and the correction pass checks the wording of the chapters.
+- DCID chapter 17: no question on whether a supervisor failure triggers a stateful or a graceful OSPF restart, nor on BFD during a switchover (pages disagree or are silent).
