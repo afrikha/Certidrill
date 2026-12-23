@@ -24,6 +24,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | C-clcor-9 (ch. 54–57) | Quatre chapitres, 0 problème, aucun écart de règle ; doute : type d’appel d’un utilisateur contre motif d’un site, ordre non documenté |
 | C-clcor-2 (ch. 14–17) | Quatre chapitres, 0 problème ; signataire de l’ITL : deux pages de Cisco se contredisent ; deux écarts de lecture sur www.cisco.com |
 | C-clcor-3 (ch. 18, 21–23) | Quatre chapitres, 0 problème ; option 150 contre 66 : sources en désaccord, pas de question ; quatre écarts de lecture sur www.cisco.com |
+| A-clhct | 7 domaines, 51 objectifs, 32 chapitres (dont 00), banque de 683 prévue, 682 à écrire ; trois pièges proposés écartés faute de source |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
