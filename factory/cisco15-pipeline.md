@@ -51,6 +51,7 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Q-clcor-5c | 46 questions, 0 problème ; bascule entre trunks et unicité des motifs lues seulement dans la Preferred Architecture d’août 2025 |
 | Q-clcor-4b | 55 questions, 0 problème ; ressources DSP lues dans un guide IOS 15M&T ; deux écarts de lecture sur www.cisco.com |
 | Q-clcor-3d | 62 questions, 0 problème ; urgence et tonalité d’un code refusé documentées seulement dans de vieux guides ; un écart de lecture sur www.cisco.com |
+| Q-clcor-5d | 58 questions, 0 problème ; identifiant d’organisation différent sur un ordinateur : page Webex à deux lectures, cas précisé dans l’énoncé |
 
 ## Review / FIX notes
 - CLCOR: 41 chapters accepted (telephony starts from zero). Chapter 11 owns the general vocabulary; the other chapters define a term in a few words and refer to it. The order of partitions as a tie-breaker, and the closest match with an urgent pattern, need a page that opens today (A-clcor, section 'Read today'): until then, no question rests on them. The SRND 12 pages open on a landing page: don't cite them.
@@ -74,3 +75,4 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 - CLCOR ch. 53 : compléments listés dans factory/reports/Q-clcor-5c.md (départage à égalité, certificats wildcard, enregistrement A et non CNAME, trunk utilisé non supprimable, format de l’identité de l’appelant), à reprendre au FIX.
 - CLCOR ch. 41 à 44 : compléments listés dans factory/reports/Q-clcor-4b.md (hôte avant utilisateur dans une URI, VRF, max-conn et 503, règles avec type, request ANY, effet d’un bind, port d’écoute d’un tenant), à reprendre au FIX.
 - CLCOR ch. 31, 35 et 36 : compléments listés dans factory/reports/Q-clcor-3d.md (base du Dialed Number Analyzer, Monitor User Event, Any Status, numéros non affectés, nom du code FAC) ; ch. 31 : phrase sur \+! urgent à confirmer ou retirer au FIX.
+- CLCOR ch. 54 à 56 : compléments listés dans factory/reports/Q-clcor-5d.md (permissions entrantes, réponse 608, PIN téléphonique, import CSV de domaines, espaces publics, mode annonce, rôle de compliance officer), à reprendre au FIX.
