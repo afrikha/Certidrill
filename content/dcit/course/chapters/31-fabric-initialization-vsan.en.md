@@ -1,4 +1,4 @@
-Topic 3.1 starts with two questions: did the switches build one fabric, and is the right VSAN carried from end to end? A Fibre Channel link can be physically up and still carry nothing, because each VSAN initializes separately. The switch then prints an isolation reason, and that reason is usually the answer. This chapter covers fabric initialization, domain IDs, isolated ISLs, trunks and VSAN membership on Cisco MDS 9000 switches (NX-OS 9.x). Buffer credits are in chapter 32, NPV and FCIDs in chapter 33, zone merges in chapter 34, and fabric binding, which can also isolate a link, in chapter 56.
+Topic 3.1 starts with two questions: did the switches build one fabric, and is the right VSAN carried from end to end? A Fibre Channel link can be physically up and still carry nothing, because each VSAN initializes separately. The switch then prints an isolation reason, and that reason is usually the answer. This chapter covers Cisco MDS 9000 switches (NX-OS 9.x). Buffer credits are in chapter 32, NPV and FCIDs in chapter 33, zone merges in chapter 34, and fabric binding, which can also isolate a link, in chapter 56.
 
 <!-- section: normal-initialization | objectives: 3.1.1 -->
 ## What a healthy fabric shows
@@ -23,7 +23,7 @@ Domain ID              WWN
 
 Here MDS-1 has domain 34 and the other switch is principal. If the list shows only the local switch, the VSAN is not joined to its neighbor: go to the isolation reason, not to the hosts.
 
-Work in that order: link, trunk VSAN, domain list, routing, and only then logins and zoning.
+Work in that order, and only then look at logins and zoning.
 
 <!-- section: isolation-reasons | objectives: 3.1.1, 3.1.4 -->
 ## Isolated ISLs: read the reason
@@ -35,10 +35,12 @@ Work in that order: link, trunk VSAN, domain list, routing, and only then logins
 | **domain overlap** | Both sides use the same domain ID in this VSAN | Compare `show fcdomain domain-list` on both switches; change one ID |
 | **vsan not configured on peer** | The VSAN is missing, or not allowed, on the other side | `show vsan` and the trunk allowed list on the peer |
 | **zone merge failure** | The active zone sets or zoning settings conflict | Chapter 34 |
-| **port vsan mismatch** | Two E ports (no trunking) in different VSANs | `show vsan membership`; put both ends in the same VSAN |
+| **VSAN mismatch** (**port vsan mismatch** in older releases) | Two E ports (no trunking) in different VSANs | `show vsan membership`; put both ends in the same VSAN |
 | **ELP failure** or **ESC failure** | The port parameters could not be negotiated | Compare the configuration of the two ports |
-| **domain other side eport isolated** | The *remote* port isolated the VSAN | Read the reason on the remote switch first |
+| **other side of the link E port isolated** | The *remote* port isolated the VSAN | Read the reason on the remote switch first |
 | **invalid fabric reconfiguration** | The port was isolated during a fabric reconfiguration | `show fcdomain vsan`, on both sides |
+| **domain manager disabled** | fcdomain is disabled in this VSAN | Enable it: `fcdomain vsan 10`, then a disruptive restart |
+| **domain ID assignment failure** | The assigned domain ID is not valid | The configured IDs and the allowed lists |
 
 The log message for the first case is `PORT-5-IF_DOWN_DOMAIN_OVERLAP_ISOLATION`.
 
@@ -53,14 +55,14 @@ A port that is down for another reason is not isolated: *link failure or not con
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
-| Two stable fabrics are joined and the link is isolated | Same ID in both domain lists; `Auto-reconfiguration: Disabled` | Overlap; nobody may renumber | Change one ID, or enable `fcdomain auto-reconfigure` on **both** switches |
+| Two stable fabrics are joined and the link is isolated | Same ID in both domain lists; `Auto-reconfiguration: Disabled` | Overlap; nobody may renumber | Change one ID. Auto-reconfigure helps only if it is enabled on **both** switches *before* the connection: enabled later, the fabrics stay isolated |
 | A switch isolates its own interfaces in a VSAN | Configured ID is `(static)` and another switch already has it | The principal offered another ID, and a static switch refuses it | Choose a free static ID, or use *preferred* |
 | A switch joins with an unexpected domain ID | Configured ID is `(preferred)`, current ID is different | The preferred ID was taken; the switch accepted another | Free the ID, or accept the new one |
 | A new switch is isolated in a VSAN although its ID is free | `show fcdomain allowed` does not contain the ID | A subordinate that receives an ID outside its allowed list isolates all its interfaces in the VSAN | Correct the allowed lists; they must overlap and contain the IDs in use |
 | New priority or domain ID configured, nothing changed | Running and configured values differ in `show fcdomain vsan` | No restart since the change | `fcdomain restart`, disruptive for a new domain ID |
 | Auto-reconfigure is on, but the fabrics do not renumber | **RCF-reject** is Enabled on the interface | The interface refuses the reconfigure fabric frames | `no fcdomain rcf-reject vsan 10` on the interface |
 
-**Which restart?** `fcdomain restart vsan 10` is nondisruptive: it is enough for a priority change. `fcdomain restart disruptive vsan 10` sends RCF frames to the other switches and disrupts the whole VSAN. The guide asks for it for most changes, manual domain IDs included.
+**Which restart?** `fcdomain restart vsan 10` is nondisruptive: it is enough for a priority change. It still disrupts a switch whose configured static ID differs from the running one. `fcdomain restart disruptive vsan 10` sends RCF frames to the other switches and disrupts the whole VSAN. The guide asks for it for most changes, manual domain IDs included.
 
 **The price of a new domain ID.** The first byte of every FCID is the domain ID. Renumbering a switch therefore gives new FCIDs to all its devices in that VSAN (chapter 33). Renumber the side with the fewest logged-in devices.
 
@@ -77,10 +79,11 @@ A port that is down for another reason is not isolated: *link failure or not con
 | Port down, reason **inactive** | `show vsan membership interface fc1/7` shows VSAN 4094, or the VSAN is suspended | The VSAN was deleted: its ports moved to the **isolated VSAN** | Create the VSAN again **and** assign the ports again |
 | VSAN missing from the *admin allowed and active* list | `show vsan` on the local switch | VSAN not created, suspended, or not in the allowed list **here** | Create, activate or allow it locally |
 | VSAN in the *isolated* list, *vsan not configured on peer* | `show vsan` on the peer | Same problem, **on the peer** | Fix the peer |
+| Host port trunks (TF), several VSANs stay in *initializing* | One VSAN is *up* | Normal until the host logs in to those VSANs | Check the logins, not the trunk |
 | Only one VSAN crosses the ISL | The port is **E**, not **TE** | Trunk mode *off* on one side, or *auto* on both | *on* at one end, *auto* or *on* at the other |
 | A new VSAN is refused on trunks that work | `show trunk protocol` | Trunking protocol disabled: the TE port keeps only the VSANs negotiated before | Enable the protocol |
 
-Three facts from the [VSAN guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html) decide many items. Deleting a VSAN does not remove it from the trunk allowed lists. Creating it again does not bring its ports back. All ports of a suspended VSAN are disabled, but they keep their membership, so removing the suspension is enough.
+Three facts from the [VSAN guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_vsans.html) decide many items. Deleting a VSAN does not remove it from the trunk allowed lists. Creating it again does not bring its ports back. All ports of a suspended VSAN are disabled, but the VSAN stays configured: remove the suspension.
 
 > **Exam trap.** The list that misses the VSAN tells you where to look: absent from *allowed and active* is a local problem, present in *isolated* is a disagreement with the peer.
 
@@ -109,7 +112,7 @@ On MDS-2, the same command also shows one domain, 0x15(21), with its own WWN.
 
 1. The link and the trunk are good: VSANs 1 and 10 are up on them.
 2. VSAN 20 exists and is allowed on both sides. Otherwise it would be missing from the first list, or the reason would be *vsan not configured on peer*.
-3. Zoning is not the cause: the reason would be *zone merge failure*. Activating a zone set would change nothing.
+3. Zoning is not the cause: the reason would be *zone merge failure*.
 4. Both switches are principal of their own VSAN 20 with domain 21. That is the overlap.
 
 The fix keeps the FCIDs of the production side, MDS-1. On MDS-2:
@@ -119,7 +122,7 @@ MDS-2(config)# fcdomain domain 22 static vsan 20
 MDS-2(config)# fcdomain restart disruptive vsan 20
 ```
 
-Then check that `show fcdomain domain-list vsan 20` lists 21 and 22 on both switches. The tape library now has an FCID that starts with 0x16. Enabling auto-reconfigure on both sides would also end the isolation, but you would not choose which switch is renumbered.
+Then check that `show fcdomain domain-list vsan 20` lists 21 and 22 on both switches. The tape library now has an FCID that starts with 0x16. Enabling auto-reconfigure now, on both sides, would not end the isolation: it had to be enabled before the link was connected.
 
 <!-- section: fspf-and-timers | objectives: 3.1.1 -->
 ## Domains are fine, but traffic does not pass
@@ -140,7 +143,7 @@ These strings come from the older [MDS troubleshooting guide](https://www.cisco.
 
 - Everything happens per VSAN: a trunk can carry VSAN 10 and isolate VSAN 20.
 - `show interface fc1/13 trunk vsan 20` gives the isolation reason; the domain list confirms it.
-- Domain overlap isolates the link unless auto-reconfigure is enabled on both sides. A refused static ID isolates the switch; a preferred ID is replaced.
+- Domain overlap isolates the link, unless auto-reconfigure was enabled on both sides **before** the connection. A refused static ID isolates the switch; a preferred ID is replaced.
 - A domain ID change needs a disruptive restart and changes the FCIDs of the renumbered switch.
 - A deleted VSAN moves its ports to VSAN 4094; creating it again does not restore them.
 - VSAN absent from *allowed and active*: local. VSAN *isolated*, not configured on peer: remote.

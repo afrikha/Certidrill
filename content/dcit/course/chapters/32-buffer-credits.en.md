@@ -34,7 +34,7 @@ Credits are local to one link. A host never exchanges credits with its storage a
 | 3, extreme delay | **Credit loss recovery** | No Tx credit for **1 second (F port)** or **1.5 seconds (E port)**: the switch sends a link reset (LR) | `show process creditmon credit-loss-events` |
 | 2, retransmission | **Tx timeout discards** | Frames dropped after waiting for the congestion-drop time, **500 ms** by default | `show interface counters`, `show logging onboard error-stats` |
 | 1, latency | **tx-credit-not-available** | No Tx credit for **100 ms** | `show system internal snmp credit-not-available` |
-| 1, latency | **TxWait** | Time without Tx credit while frames wait, in units of **2.5 microseconds** | `show interface counters detailed`, `show logging onboard txwait` |
+| 1, latency (**1.5** from 30 percent of TxWait) | **TxWait** | Time without Tx credit while frames wait, in units of **2.5 microseconds** | `show interface counters detailed`, `show logging onboard txwait` |
 | Weak hint | **Credit transitions to zero** | *How often* zero was reached, not for how long | `show interface counters` |
 
 Consequences to recognize:
@@ -56,10 +56,12 @@ In `show logging onboard error-stats`, `FCP_SW_CNTR_CREDIT_LOSS` is level 3 and 
 | --- | --- | --- | --- |
 | **Slow drain** | High TxWait on the F port, and a **low** Tx data rate | The device withholds R_RDY: overloaded host, faulty HBA or driver | Repair or isolate the device |
 | **Over-utilization** | Tx data rate of the F port close to the link speed, for example `TX_DATARATE_RISING` in `show logging onboard datarate`; little or no TxWait on that port | The device asks for more data than its link can carry (many targets, or a slower link than the array) | Faster or additional links, fewer concurrent targets, or DIRL |
-| **Lost credits** | Credit loss events on one link, with errors such as invalid words | Frames or R_RDYs corrupted on the way | Optic, cable; BB_SCN recovers lost credits |
+| **Lost credits** | Credit loss events on one link, or on **one member** of a port channel, with errors such as invalid words | Frames or R_RDYs corrupted on the way | Optic, cable; BB_SCN recovers lost credits |
 | **Too few credits for the distance** | A long ISL that never reaches its speed, TxWait on the ISL, no congested F port behind it | Credits return too late | More receive credits on **both** ends |
 
 The 9.x [congestion guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/congestion_avoidance_isolation.html) insists that over-utilization can look identical to slow drain in the fabric. The difference is on the **edge port**: an over-utilized device does not withhold credits. Only the data rate tells them apart.
+
+Two comparisons help. In a port channel, credit loss on **one** member points to its physical components; on several members, to congestion. For a device connected to fabrics A and B, congestion on both sides at the same times points to the device itself.
 
 **Distance.** The [buffer guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_interface_buffers.html) gives the minimum per kilometer (one way) for full-size frames: 4 credits at 8 Gbps, 8 at 16 Gbps, 16 at 32 Gbps and 32 at 64 Gbps. Smaller frames need more: multiply by 2150 and divide by the average frame size.
 
@@ -132,7 +134,7 @@ These features protect the fabric. None of them repairs the device.
 | **congestion-drop** timeout | Drops frames that have waited too long in the switch | On by default, 500 ms, down to 200 ms |
 | **no-credit-drop** timeout | Drops the frames for an **edge** port that has had no Tx credit for the configured time | **Off by default**; set it lower than congestion-drop |
 | **Port monitor** | Watches counters such as `txwait` and `credit-loss-reco` and raises alerts or actions | The action applies only if the policy is active |
-| **Congestion isolation** | Moves the traffic for the slow device to a low-priority virtual link on the ISLs | ISLs must be in ER_RDY mode |
+| **Congestion isolation** | Moves the traffic for the slow device to a low-priority virtual link on the ISLs | ISLs must be in ER_RDY mode, which an ISL takes only after a flap |
 | **DIRL** | Limits the ingress rate of the congested **F port**, so the device requests less data | Uses the fabric performance monitor (FPM) feature |
 | **FPIN** | Tells the end devices about the congestion | The devices must register for it |
 
@@ -146,4 +148,5 @@ If hosts report I/O errors after someone lowered a timeout, the drops are the fe
 - Slow drain: high TxWait and low data rate on the F port. Over-utilization: high data rate and no withheld credits.
 - E port with Tx congestion: go to the next switch. F port with Tx congestion: you have the source.
 - "Link Reset failed nonempty recv queue" names a victim.
+- Credit loss on one member of a port channel: optic or cable. On several: congestion.
 - Long ISL: size the receive credits on both ends, from speed, distance and average frame size.

@@ -1,4 +1,4 @@
-A Cisco UCS C-Series server fails in one of three ways: nobody can manage it, its hardware is faulty, or the domain that should manage it never discovers it. The first question is always who manages the server, because the tool, the evidence and the fix depend on it. This chapter covers objective 2.1. Fabric interconnect and chassis pairs are in chapter 22, adapters and firmware in chapter 26, the connection to Cisco Intersight in chapter 52.
+A Cisco UCS C-Series server fails in one of three ways: nobody can manage it, its hardware is faulty, or the domain that should manage it never discovers it. The first question is always who manages the server, because the tool, the evidence and the fix depend on it. This chapter covers objective 2.1. Chassis are in chapter 22, adapters and firmware in chapter 26, the connection to Cisco Intersight in chapter 52.
 
 <!-- section: who-manages | objectives: 2.1.1 -->
 ## Who manages this server?
@@ -10,7 +10,7 @@ A Cisco UCS C-Series server fails in one of three ways: nobody can manage it, it
 | UCS Manager, through fabric interconnects | UCS Manager | Service profile |
 | Intersight Managed Mode (IMM), through fabric interconnects | Intersight | Server profile; the fabric interconnects follow a domain profile |
 
-A change made in the wrong place does not hold: once UCS Manager has taken a server over, Cisco IMC no longer manages it. UCS Manager has an announced end of life (last support on 2030-12-31), and M8 is its last server generation. Both vocabularies are in use, so this course gives the two.
+A change made in the wrong place does not hold: once UCS Manager has taken a server over, Cisco IMC no longer manages it. UCS Manager has an announced end of life (last support on 2030-12-31), and M8 is its last server generation.
 
 > **Exam trap.** Read the mode in the question before the options. "Acknowledge the server" belongs to UCS Manager, "deploy the domain profile" to IMM, "change the NIC mode" to a standalone server.
 
@@ -24,13 +24,12 @@ A standalone server is healthy when Cisco IMC has an address on the port that is
 | No answer, link up on the dedicated management port | The F8 utility shows Shared OCP Extended or Cisco Card | Cisco IMC listens on other ports | NIC mode **Dedicated**, redundancy **None** |
 | No answer after an mLOM VIC and an OCP card were exchanged | The mode names the card that was removed | The mode no longer matches a present card | Set the mode in F8, or reset to factory defaults and set it |
 | Cisco Card mode, VIC present, no answer | The VIC is in a slot without NC-SI support | That slot cannot carry management | Move the VIC to a supported slot or the mLOM |
-| Unstable access in active-active redundancy | The switch has the ports in a port channel | No port channel is allowed for active-active members | Remove the port channel |
+| Unstable access in active-active redundancy | The switch has the ports in a port channel | No port channel is allowed for active-active members | Remove the port channel, or choose active-standby, which allows it |
 | Access lost after a security change, some stations still work | IP filtering is enabled | Only the listed addresses are accepted | Add the station to the filter |
+| Access lost, then back by itself after 5 to 15 minutes | IP blocking is enabled, and the log shows failed logins | Too many failures lock the station out for the penalty time | Correct the credentials, often those of a script |
 | Access lost after a VLAN change | The VLAN ID in Cisco IMC differs from the switch port | Tagged frames reach no management VLAN | Same VLAN at both ends |
 
-For a planned adapter exchange, choose first a mode that keeps a connected port, for example Dedicated, and set the final mode afterwards.
-
-> **Exam trap.** The defaults depend on the hardware. A C220 M7 with a VIC and an OCP card starts in Shared OCP Extended with active-active redundancy; without them, in Dedicated. A cable in the dedicated port is not enough to know the mode.
+> **Exam trap.** The defaults depend on the hardware. A C220 M7 with a VIC and an OCP card starts in Shared OCP Extended with active-active redundancy; without them, in Dedicated.
 
 <!-- section: hardware-faults | objectives: 2.1.1 -->
 ## Reading a hardware fault
@@ -54,13 +53,14 @@ Start with the front panel, continue with the **Fault Summary** (current faults,
 | F0184, DIMM degraded (warning) | Many *correctable* errors; the memory still works | Watch it, replace it if it becomes inoperable |
 | F0185, DIMM inoperable (major) | The error threshold is exceeded | Check the SEL, replace the DIMM |
 | F1008, virtual drive degraded | The volume works without full protection | Replace the failed drive, check consistency |
+| F1007, virtual drive inoperable | The error is not recoverable | Save the data if it is still readable, replace failed drives, create the volume again |
 | F0531, RAID battery inoperable | Battery voltage below the normal range | Replace the battery |
 
-Three details avoid wrong conclusions:
+To avoid wrong conclusions:
 
-- When F0743 comes with F0883, correct the input first. A new supply on the same dead circuit changes nothing.
+- When F0743 comes with F0883, correct the input first.
 - Both power supplies must be of the same type and wattage.
-- The SEL tab displays only the 3,008 most recent entries, and its indicator then stays at 100 % until the log is cleared. An older event can be missing.
+- The SEL tab displays only the 3,008 most recent entries, and its indicator then stays at 100 % until the log is cleared.
 
 > **Exam trap.** DIMM fault LEDs inside the C240 M7 light only in standby power mode. A dark LED on a running server proves nothing.
 
@@ -78,7 +78,7 @@ Cisco IMC has its own processor and works in standby power. "Cisco IMC answers" 
 | POST succeeds, no operating system found | Boot order or virtual drive wrong | The boot volume is not selected | Correct the boot order |
 | Cisco IMC itself does not work after an update | No answer on any port | Current management image | Start the alternate image with the board header, then remove the jumper |
 
-Switches and jumpers must return to their normal position. If not, the setting is cleared, or the alternate image is used, at every start.
+Return switches and jumpers to their normal position. If not, they act at every start.
 
 With UCS Manager or IMM, the boot order comes from the boot policy: chapter 24.
 
@@ -103,7 +103,7 @@ In UCS Manager, `show server status` prints a **Discovery** column; `Complete` i
 <!-- section: worked-case | objectives: 2.1.1 -->
 ## Worked case: one server of two
 
-A university adds two identical C240 M7 servers to a UCS Manager domain. Each has one four-port mLOM VIC. The first is discovered in a few minutes. The second fails. The facts:
+A university adds two identical C240 M7 servers to a UCS Manager domain. Each has one four-port mLOM VIC. The first is discovered, the second fails.
 
 | Fact | Server 1 | Server 2 |
 | --- | --- | --- |
@@ -113,24 +113,27 @@ A university adds two identical C240 M7 servers to a UCS Manager domain. Each ha
 | Cables | Port 1 to A, port 3 to B | Port 1 to A, port 2 to B |
 | Transceivers | One type | Same |
 
-Eliminate line by line. Slot, role and release are good and identical. The connection policy is global to all rack servers, and server 1 was discovered at once, so it is not User Acknowledged. Only the cables differ: ports 1 and 2 of the card belong to the same internal port channel, and it now ends on two different fabric interconnects. Cisco documents "discovery and configuration failures" for this cabling.
+Slot, role and release are good and identical. The connection policy is global to all rack servers, and server 1 was discovered at once, so it is not User Acknowledged. Only the cables differ: ports 1 and 2 of the card belong to the same internal port channel, and it now ends on two different fabric interconnects. Cisco documents "discovery and configuration failures" for this cabling.
 
-Move the cable from port 2 to port 3, then acknowledge the server again. A decommission would only remove the server from the configuration.
+Move the cable from port 2 to port 3, then acknowledge the server again.
 
 <!-- section: after-discovery | objectives: 2.1.1 -->
 ## Actions on a discovered server
 
 | Need | UCS Manager | IMM |
 | --- | --- | --- |
-| Inventory wrong after a part was replaced, or server stuck in a discovery state | Re-acknowledge (`acknowledge server 2`) | **Rediscover**: rebuilds the inventory without disturbing traffic |
+| Inventory wrong, or server stuck in a discovery state | Re-acknowledge (`acknowledge server 2`): disruptive | **Rediscover**: rebuilds the inventory without disturbing traffic |
+| Alarm **EquipmentFruReplaced** after a part of a rack server was replaced | – | Decommission, then recommission |
 | Take the server out for a time, hardware still connected | Decommission, then recommission after a few minutes | **Decommission Only**: the profile is unassigned and the server powered off |
 | Change the server number | Decommission, recommission with the new number | Recommission, with the server ID of your choice |
-| Management controller of the server does not respond | Reset the CIMC | – |
+| Management controller of the server does not respond | Reset the CIMC | **Reboot Management Controller** |
 | Remove a server | Disconnect it first: a server that is present cannot be removed | Decommission |
 
-In IMM, do not move the cables of a rack VIC while the server is on after discovery: it is supported only after a soft shutdown.
+In IMM, move the cables of a rack VIC only after a soft shutdown. **Reset Memory Errors** also needs a server that is powered off: it brings back a DIMM disabled by past errors, if the next POST finds no new one.
 
-> **Exam trap.** Decommission is not a diagnostic step: in IMM it takes the profile away and stops the server.
+With UCS Manager, start and stop an associated server from its service profile. After the front button, the real power state can differ from the desired one.
+
+> **Exam trap.** Decommission is not harmless: in IMM it takes the profile away and stops the server.
 
 <!-- section: key-points -->
 ## Key points
@@ -141,4 +144,4 @@ In IMM, do not move the cables of a rack VIC while the server is on after discov
 - F0184 is a warning for correctable errors; F0185 asks for a replacement.
 - Discovery: server role, factory defaults, supported slot, port 1 to A and port 3 to B, one transceiver type, no User Acknowledged, minimum release.
 - IMM: the port policy acts only after the domain profile is deployed.
-- Re-acknowledge or rediscover before you decommission.
+- Rediscover (IMM) or re-acknowledge (UCS Manager, disruptive) before you decommission.

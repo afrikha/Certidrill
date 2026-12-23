@@ -1,4 +1,4 @@
-Two devices are logged in to the same VSAN and still cannot talk: the cause is almost always a rule that was written but not applied. Topic 3.2 covers the three services where this happens. A zone waits for an activation, a device alias waits for a commit, and Cisco Fabric Services (CFS) carries both the commit and the lock that blocks the next administrator. Each time, compare what is **configured** with what is **in force**, then look for a lock. Logins are in chapter 33, isolated ISLs in chapter 31, the UCS side in chapter 24.
+Two devices are logged in to the same VSAN and still cannot talk: the cause is almost always a rule that was written but not applied. Topic 3.2 covers the three services where this happens. A zone waits for an activation, a device alias waits for a commit, and Cisco Fabric Services (CFS) carries both the commit and the lock that blocks the next administrator. Compare what is **configured** with what is **in force**, then look for a lock.
 
 <!-- section: host-target-not-visible | objectives: 3.2.2 -->
 ## The host does not see its target
@@ -12,7 +12,8 @@ Two devices are logged in to the same VSAN and still cannot talk: the cause is a
 | The zone is active, with an old or mistyped pWWN | Wrong member | Correct the member, activate again |
 | "Zoneset not present", default zone deny | No active zone set | Activate one |
 | Hosts without any zone reach storage on one switch only | The default zone is permit there. In basic mode, this policy is **not distributed** | `no zone default-zone permit vsan 10`, after zoning the devices that rely on it |
-| Two *initiators* of one active zone cannot talk, `smart-zoning: enabled` | Smart zoning allows only initiator to target | Normal: disable smart zoning for this zone if they must talk |
+| Two *initiators* of one active zone cannot talk, `smart-zoning: enabled` | Smart zoning allows only initiator to target | Normal: disable smart zoning for this zone if they must talk; the device types stay configured |
+| A member of a smart zone has the wrong type | The type of the device differs between two zones | One device must have the same type in all its zones |
 
 Worked case. On MDS-1, a second array port was added to a zone an hour ago. The host still sees one path:
 
@@ -29,7 +30,7 @@ zoneset name FABRIC-A vsan 10
   * fcid 0x210020 [pwwn 50:06:01:60:3c:e0:1a:f3]
 ```
 
-The third member is in the full zone set (the configuration) and not in the active one (the copy that the hardware enforces). Nothing has to be rewritten: activate the zone set. If the new port were also missing from the name server, activation alone would not be enough.
+The third member is in the full zone set (the configuration) and not in the active one (the copy that the hardware enforces). Activate the zone set.
 
 > **Exam trap.** Activation replaces the whole active zone set. If someone activates FABRIC-B "to add one zone", all the zones of FABRIC-A that are not in FABRIC-B stop working.
 
@@ -62,10 +63,9 @@ VSAN: 10 default-zone: permit distribute: active only Interop: default
 ```
 
 - The cause is `default-zone`, the only field that differs.
-- Not merge control: both sides allow the union. Not a lock: `session: none` on both.
 - Importing the neighbor's zone set would not help: the policy is not part of it.
 
-Fix the policy on MDS-2, then restart the merge for this VSAN only: remove VSAN 10 from the allowed list of the trunk and add it again. A `shutdown` of the port would also cut VSAN 20.
+Fix the policy on MDS-2, then restart the merge for this VSAN only: remove VSAN 10 from the allowed list of the trunk and add it again ([zone troubleshooting](https://www.cisco.com/en/US/docs/storage/san_switches/mds9000/sw/rel_3_x/troubleshooting/guide/ts_zones.html)). A `shutdown` of the port would also cut VSAN 20.
 
 For a **member** conflict, choose the side that is right:
 
@@ -77,7 +77,7 @@ For a **member** conflict, choose the side that is right:
 
 After a successful merge, the zones learned from the neighbor are active, but absent from the local configuration. The next activation of the old full zone set would remove them. Run `zone copy active-zoneset full-zoneset vsan 10` first; this copy deletes all fcalias configuration ([MDS zoning guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/configuring_and_managing_zones.html)).
 
-> **Exam trap.** `distribute: active only` is the default. So MDS-2 can enforce a zone that is not in its configuration. `zoneset distribute full vsan 10` also sends the full zone set, from the next activation.
+> **Exam trap.** `distribute: active only` is the default. `zoneset distribute full vsan 10` also sends the full zone set, from the next activation.
 
 <!-- section: enhanced-zoning-session | objectives: 3.2.2 -->
 ## Enhanced zoning: changes that wait, sessions that block
@@ -88,7 +88,7 @@ After a successful merge, the zones learned from the neighbor are active, but ab
 | --- | --- | --- | --- |
 | Activation accepted, nothing changes | `show zone pending-diff vsan 10` lists the change | No commit | `zone commit vsan 10` |
 | Zoning commands are refused for one administrator | `session:` names another user or a remote domain | Lock held elsewhere | Let the owner commit or discard |
-| The lock stays after a lost login or a supervisor switchover | Same, but the owner has no open session | Orphan session | See below |
+| The lock stays after a lost login | Same, but the owner has no open session | Orphan session | See below |
 | In basic mode, zones of a colleague disappear at activation | `mode: basic` | No lock: the last activation wins | Move to enhanced mode |
 
 To release an orphan session, keep this order:
@@ -106,6 +106,8 @@ To release an orphan session, keep this order:
 | --- | --- | --- | --- |
 | The alias is unknown on MDS-2 | `show device-alias database pending-diff` on MDS-1 shows a `+` line | Not committed | `device-alias commit` |
 | The commit fails | Status: "Operation is not permitted as the fabric distribution is currently disabled" | Distribution disabled on this switch | `device-alias distribute` |
+| The commit is refused by another application, such as IVR | `show device-alias internal validation-info` | The change contradicts its configuration | Correct that application |
+| A rename is rejected | `show device-alias session rejected` | A name or pWWN reused within one session | Commit between the two changes |
 | Others cannot edit aliases | `Locked By:-` in the status | Session of another user | Owner commits or aborts; otherwise `clear device-alias session`, from any switch |
 | After an HBA replacement, the alias is right and the host has no access | The zone shows the **old pWWN** | Basic mode: the zone stored the pWWN, not the name | Replace the member, activate; use enhanced mode in future |
 
@@ -117,9 +119,9 @@ Locked By:-User "admin" SWWN 20:00:00:0c:cf:f4:02:83
 Pending Database:- Device Aliases 26  Mode: Enhanced
 ```
 
-The pending database of the user admin holds two aliases more than the effective one. They are in no running configuration yet.
+The pending database holds two aliases more than the effective one.
 
-**Merge conflicts.** Fabrics that join also merge their aliases. `show cfs merge status name device-alias` gives the result: one **Merge Master** when the databases are merged, two when they are not. `show device-alias merge status` prints the reason:
+**Merge conflicts.** `show cfs merge status name device-alias` gives the result: one **Merge Master** when the databases are merged, two when they are not. `show device-alias merge status` prints the reason:
 
 | Reason | Fix |
 | --- | --- |
@@ -127,14 +129,14 @@ The pending database of the user admin holds two aliases more than the effective
 | Another device-alias already present with the same pwwn | One pWWN, two names: rename one |
 | Databases could not be merged due to mode mismatch. | Choose one mode for both fabrics |
 
-`show device-alias merge conflicts` lists the entries. Procedure: `no device-alias distribute` on the side to correct, make the change, then `device-alias distribute`, which restarts the merge. Then check the merge status again ([device alias guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/distributing_device_alias_services.html)).
+`show device-alias merge conflicts` lists the entries. Procedure: `no device-alias distribute` on the side to correct, make the change, then `device-alias distribute`, which restarts the merge ([device alias guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/fabric/cisco-mds-9000-nx-os-fabric-configuration-guide-9x/distributing_device_alias_services.html)).
 
-> **Exam trap.** Do not "repair" a failed merge with an empty commit. A commit sends the database of the local switch: from a switch without aliases, it wipes those of the fabric. The switch warns you first.
+> **Exam trap.** Do not "repair" a failed merge with an empty commit. A commit sends the database of the local switch: from a switch without aliases, it wipes those of the fabric.
 
 <!-- section: cfs | objectives: 3.2.4 -->
 ## CFS: who distributes, who holds the lock
 
-**Normal state.** CFS distribution is enabled on the switch, and each application that must be the same everywhere is enabled too. Defaults differ by application. A change locks the application, `commit` distributes it, and the lock goes away.
+**Normal state.** CFS distribution is enabled on the switch, and each application that must be the same everywhere is enabled too. A change locks the application, `commit` distributes it, and the lock goes away.
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
@@ -142,7 +144,8 @@ The pending database of the user admin holds two aliases more than the effective
 | One application is not distributed | `No` in the Enabled column of `show cfs application` | Distribution of this application disabled: it neither sends nor accepts | Enable it, for example `ntp distribute` |
 | Some switches never receive the change | `show cfs region` differs | An application exchanges data only inside its **region** | Same region on all switches concerned |
 | An NPV switch receives nothing | `Distribution over IP : Disabled` | It has no ISL and can use IP only | CFS over IP, with static peers |
-| Commit fails and the lock remains | No other switch answered with success | Nothing was applied anywhere | Repair the connectivity, then commit again or abort |
+| Commit fails and the lock remains | **No** other switch answered with success (one is enough to apply the change and release the lock) | Nothing was applied anywhere | Repair the connectivity, then commit again or abort |
+| CFS over IP: a switch is missing from `show cfs peers` | Another multicast address (default 239.255.70.83) | Only switches with the same address, or static peers, see each other | Same address everywhere |
 
 ```text
 MDS-3# show cfs lock name ntp
@@ -154,7 +157,7 @@ Scope      : Physical
  Total number of entries = 1
 ```
 
-Worked case. An operator on MDS-3 cannot change NTP. The lock belongs to `admin`, on the switch whose WWN is shown, so the NTP configuration of MDS-3 is not the cause. Ask the owner first: `commit` keeps the work, `abort` discards it, and **both work only on the switch that holds the lock**. If the owner is gone, an administrator clears the session of the application (for device aliases, `clear device-alias session`), and the pending changes are lost.
+Worked case. An operator on MDS-3 cannot change NTP. The lock belongs to `admin`, on the switch whose WWN is shown. Ask the owner first: `commit` keeps the work, `abort` discards it, and **both work only on the switch that holds the lock**. If the owner is gone, `clear ntp session`, from any switch, releases the lock, and the pending changes are lost. For NTP, CFS distributes only the servers and peers, not the keys.
 
 `Scope: Physical` means one lock for the fabric. A `Logical` application, such as port security, is locked per VSAN and cannot use IP.
 
@@ -166,6 +169,6 @@ Worked case. An operator on MDS-3 cannot change NTP. The lock belongs to `admin`
 - Login first, then zoning: both pWWNs in the name server, both in one zone of the **active** zone set.
 - Full zone set = configuration, active = enforced. Enhanced mode also needs a commit.
 - A merge fails on the same zone name with different members, on different default zone policies, or on any difference with `restrict`. Only the VSAN in conflict is isolated.
-- Release a zoning lock with `no zone commit` on its owner first, `clear zone lock` on the others last; read the pending changes before.
-- Basic device alias mode stores the pWWN in the zone, enhanced mode stores the name. The alias merge fails on duplicates or on a mode mismatch.
+- Release a zoning lock with `no zone commit` on its owner first, `clear zone lock` on the others last.
+- In a zone, basic device alias mode stores the pWWN, enhanced mode the name. The alias merge fails on duplicates or on a mode mismatch.
 - CFS: check the switch, the application, the region, the transport, then the lock. Commit and abort work on the lock owner only.

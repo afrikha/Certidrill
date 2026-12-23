@@ -1,4 +1,4 @@
-Topic 3.1 asks why devices behind an NPV switch do not log in, and topic 3.2 why an FCID is missing, unexpected or different from yesterday. Both are the same event seen twice: one login, one address. An edge switch in NPV mode (which includes a UCS fabric interconnect in Fibre Channel end-host mode) has no domain ID, so its core gives every FCID. The two switches show different halves of the evidence, and a correct diagnosis reads both. Domain IDs and VSANs are in chapter 31, zoning in chapter 34, the UCS side of the login in chapter 24.
+Topic 3.1 asks why devices behind an NPV switch do not log in, and topic 3.2 why an FCID is missing, unexpected or different from yesterday. An edge switch in NPV mode (which includes a UCS fabric interconnect in Fibre Channel end-host mode) has no domain ID, so its core gives every FCID. Read both switches. Domain IDs and VSANs are in chapter 31, zoning in chapter 34, the UCS side of the login in chapter 24.
 
 <!-- section: normal-login-path | objectives: 3.1.3, 3.2.1 -->
 ## The login path through an NPV switch
@@ -27,14 +27,12 @@ fc1/7     10   0x210101  21:00:00:e0:8b:05:76:28 20:00:00:e0:8b:05:76:28 fc1/1
 | Did the core give the address? | Core: `show flogi database`, with **several** entries on the F port to the edge |
 | Is the device known in the whole VSAN? | Core: `show fcns database vsan 10`; the NPV switch appears with the type **npv** |
 
-On a UCS domain, the edge is the fabric interconnect: the same `show npv` commands run in its NX-OS shell.
-
 > **Exam trap.** The first line of `show npv status`, `npiv is enabled`, speaks about the **edge**: it lets one server port log in several times. It proves nothing about the core.
 
 <!-- section: np-uplink-failures | objectives: 3.1.3 -->
 ## The NP uplink does not come up
 
-**Normal state.** Every external interface is **Up** with an FCID. When it is not, `show npv status` usually prints the reason ([MDS troubleshooting guide](https://www.cisco.com/en/US/docs/storage/san_switches/mds9000/sw/rel_3_x/troubleshooting/guide/ts_npv.html), written for an older release, so the exact wording may vary):
+**Normal state.** Every external interface is **Up** with an FCID. When it is not, `show npv status` can print the reason. The state strings of this chapter come only from an old guide ([SAN-OS 3.x](https://www.cisco.com/en/US/docs/storage/san_switches/mds9000/sw/rel_3_x/troubleshooting/guide/ts_npv.html)), and the 9.x guide lists none: learn the **cause**, not the wording.
 
 | State of the external interface | Cause | Fix |
 | --- | --- | --- |
@@ -57,9 +55,7 @@ fport-channel-trunk   1          enabled
 | Members to a UCS fabric interconnect become error-disabled as soon as they join the port channel | One of the two features is not enabled on the core, or `channel mode active` is missing from the port channel | F port channels need both features and the active mode |
 | Single links work, but port channel and trunking do not | `show wwn oui` on the core does not list the vendor ID (OUI) of the neighbor | The switch does not recognize its neighbor as a Cisco device: add it with `wwn oui`, or upgrade |
 
-Is NPIV enabled by default? The 9.x [NPV guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html) says yes from NX-OS 8.4(2). An upgraded switch can still have it disabled. In a diagnosis, never assume it: read `show feature`.
-
-> **Exam trap.** Enabling NPIV on the *edge* does not repair the uplink. NPV is a mode of the edge, NPIV a feature that the core needs.
+Is NPIV enabled by default? The 9.x [NPV guide](https://www.cisco.com/c/en/us/td/docs/dcn/mds9000/sw/9x/configuration/interfaces/cisco-mds-9000-nx-os-interfaces-configuration-guide-9x/configuring_npv.html) says yes from NX-OS 8.4(2). An upgrade keeps the previous state, so read `show feature`.
 
 <!-- section: server-side-failures | objectives: 3.1.3 -->
 ## The uplink is up, but servers do not log in
@@ -68,29 +64,32 @@ Is NPIV enabled by default? The 9.x [NPV guide](https://www.cisco.com/c/en/us/td
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
-| One server is absent | State **Waiting for FLOGI** | The server sent no login | Check the HBA, the cable, `switchport mode F` and `no shutdown` |
-| All servers of one VSAN are absent | State **Waiting for External Interface**; the uplinks that are up belong to another VSAN | No uplink in the VSAN of the server | Put an NP uplink in this VSAN, or trunk it |
+| One server is absent | Its interface waits for a login (old wording: **Waiting for FLOGI**) | The server sent no login | Check the HBA, the cable, `switchport mode F` and `no shutdown` |
+| All servers of one VSAN are absent | Their interfaces wait for an uplink (**Waiting for External Interface**); the uplinks that are up belong to another VSAN | No uplink in the VSAN of the server | Put an NP uplink in this VSAN, or trunk it |
 | A server is blocked although other uplinks are up | `show npv traffic-map` ties its interface to an uplink that is down | A **traffic map** is a constraint: the server cannot use any other uplink | Correct the map |
 | Servers lose their paths for a moment when an uplink fails | Their external interface changed in `show npv flogi-table` | Normal: the devices of the failed uplink are logged out and log in again on another one | F port channel between edge and core |
-| Servers log out when a *new* uplink is added | Disruptive load balancing is configured | `npv auto-load-balance disruptive` reinitializes server interfaces | Remove it, or keep it for a maintenance window |
+| Servers log out when a *new* uplink is added | Disruptive load balancing is configured | `npv auto-load-balance disruptive` reinitializes server interfaces | Enable it once, in a maintenance window, then disable it |
 | The new uplink stays almost empty | Existing logins still use the old uplinks | A logged-in server does not move by itself | Shut and re-enable its interface, in a maintenance window |
+| All servers of the edge are cut together, and the core shut its port | A **port monitor** portguard action on the core | A non-trunking F port to an NPV switch counts as an *edge* port | `switchport logical-type core` on that port |
+| Logins are refused by port security on the core | The bindings of the F port | They must contain the NP uplink **and** each server | Add the missing pWWNs |
 
-A server that is in the edge table and also in the FLOGI database of the core has finished its login. If it sees no storage, NPV is no longer the subject: go to the VSAN and to the zoning **on the core**. The edge has no zoning, no name server and no local switching.
+A server that is in the edge table and also in the FLOGI database of the core has finished its login. If it sees no storage, go to the VSAN and to the zoning **on the core**. The edge has no zoning, no name server and no local switching. Zone by pWWN: all these servers share the fWWN of the core port.
 
-The change to NPV mode itself is a classic incident: `feature npv` **erases the configuration and reboots** the switch.
+`feature npv` **erases the configuration and reboots** the switch. NPV doesn't support loop devices.
 
 <!-- section: npiv-logins | objectives: 3.1.3, 3.2.1 -->
 ## Several logins on one port, and refused logins
 
-**Normal state.** With NPIV, one F port shows several lines in `show flogi database`: same interface, different pWWNs, different FCIDs. This is not a loop and not an attack. One line per virtual HBA or per server behind an NPV switch is expected.
+**Normal state.** With NPIV, one F port shows several lines in `show flogi database`: same interface, different pWWNs, different FCIDs. One line per virtual HBA, or per server behind an NPV switch, is expected.
 
 | Symptom | Evidence | Cause | Fix |
 | --- | --- | --- | --- |
 | The hypervisor logs in, its virtual HBAs do not | One entry only on the port | NPIV disabled on the switch that receives the logins | `feature npiv` on that switch |
 | A login is refused after a server was cloned | The same pWWN is already logged in on **another switch** of the VSAN | Duplicate pWWN: by default the new login is **rejected** and the first one is kept | Give each vHBA a unique pWWN (UCS: a WWPN pool without overlap) |
-| The server that used to work disappears, the clone works | `no fcns reject-duplicate-pwwn vsan 10` is configured | The new login succeeds and the older name server entry is deleted | Same, and restore the default |
+| The server that used to work disappears, the clone works | `no fcns reject-duplicate-pwwn vsan 10` is configured | The new login succeeds and the older name server entry is deleted, although the first switch still shows the login in its FLOGI database | Same, and restore the default |
+| Two devices with one pWWN log in on the **same** switch | `show flogi database` | The rejection concerns another switch: here the login is accepted | Unique pWWNs; port security prevents it |
 
-> **Exam tip.** Count the lines per interface. One line on an F port that leads to an NPV switch means that only the uplink itself logged in: the servers are blocked behind it.
+> **Exam tip.** One line only on an F port that leads to an NPV switch: only the uplink logged in, and the servers are blocked behind it.
 
 <!-- section: fcid-problems | objectives: 3.2.1 -->
 ## FCIDs that are unexpected or that change
@@ -111,9 +110,9 @@ MDS-1(config)# fcdomain fcid database
 MDS-1(config-fcid-db)# vsan 10 wwn 50:05:08:b2:00:71:c8:c2 fcid 0x21ee00 area
 ```
 
-**Cleaning up.** `purge fcdomain fcid vsan 10` deletes only the **dynamic** entries that are **not in use**. Static entries and FCIDs in use stay. If a purge "does nothing", read the *Used* and *Assignment* columns of `show fcdomain fcid persistent vsan 10`.
+**Cleaning up.** `purge fcdomain fcid vsan 10` deletes only the **dynamic** entries that are **not in use**. Static entries and FCIDs in use stay. Read the *Used* and *Assignment* columns of `show fcdomain fcid persistent vsan 10`.
 
-Zoning by FCID turns any of these changes into an outage. Zoning by pWWN or device alias does not depend on them.
+Zoning by FCID turns any of these changes into an outage; zoning by pWWN or device alias does not.
 
 > **Exam trap.** An FCID that starts with the core's domain for a server cabled to the edge is **correct**. An NPV switch has no domain of its own.
 
@@ -135,19 +134,19 @@ MDS-1# show feature | include npiv
 npiv                  1          disabled
 ```
 
-1. The servers are only waiting: their state depends on the uplink. Their HBAs are not the problem, or the state would be *Waiting for FLOGI*.
+1. The servers only wait for the uplink: their HBAs are not the problem.
 2. The VSANs match: a mismatch has its own reason, and both sides use VSAN 10.
 3. `npiv is enabled` on MDS-2 concerns the edge only.
-4. The core says it itself: NPIV is disabled.
+4. The core confirms it: NPIV is disabled.
 
-The fix is `feature npiv` on MDS-1. The uplink comes up without any action on the edge, then the servers log in. The proof is `show flogi database` on MDS-1: the F port to MDS-2 now has one line for MDS-2 and one for each server, all with FCIDs that start with 0x21.
+The fix is `feature npiv` on MDS-1. The uplink comes up, then the servers log in. The proof is `show flogi database` on MDS-1: the F port to MDS-2 now has one line for MDS-2 and one for each server, all with FCIDs that start with 0x21.
 
 <!-- section: key-points -->
 ## Key points
 
 - NPV is the mode of the edge; NPIV is the feature that the core must have. The FCID always comes from the core's domain.
-- `show npv status` gives the reason for a failed uplink: NPIV, VSAN mismatch, not a fabric switch, or a core port that is not F.
-- Waiting for FLOGI: look at the server. Waiting for External Interface: look at the uplinks of that VSAN and at the traffic map.
+- A failed uplink: NPIV, VSAN mismatch, not a fabric switch, or a core port that is not F.
+- An interface that waits for a login: look at the server. One that waits for an uplink: look at the uplinks of that VSAN and at the traffic map.
 - F port channels and trunks to an NPV edge need `feature npiv`, `feature fport-channel-trunk` and active mode.
-- A duplicate pWWN on another switch is rejected by default.
+- A duplicate pWWN on another switch is rejected by default; on the same switch, it is accepted.
 - New first byte: the domain ID changed. Persistent FCIDs survive a reboot, not a change of domain, switch or VSAN.
