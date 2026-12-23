@@ -8,7 +8,7 @@ An engine that uses **RSSI** estimates distances from signal strength. Walls, ra
 | Method | What is measured | What Cisco documents |
 | --- | --- | --- |
 | **RSSI** | Signal strength, mostly of probe requests | A good test result is about 10 meters |
-| **FastLocate** | RSSI of **data** packets too | More frequent updates for connected clients; it doesn't improve the 10-meter test result itself |
+| **FastLocate** | RSSI of **data** packets too | More frequent updates for connected clients. It doesn't improve the 10-meter result as such, but the frequent samples of an active device can bring it below 10 meters |
 | **Hyperlocation** | Also the angle of arrival, with a special antenna array | An average error of about one meter |
 
 So "the dot is eight meters off" isn't a fault on an RSSI network. "We must know which shelf the tool is on" isn't a troubleshooting ticket either: it is a requirement that RSSI can't meet.
@@ -50,7 +50,7 @@ A network designed for coverage often has its access points in a line along the 
 
 | Rule | Reason |
 | --- | --- |
-| Put access points along the **perimeter** and in the **corners**, not only in the center | The device must be *between* access points |
+| Put access points along the **perimeter** and in the **corners**, not only in the center | The device must be *between* access points. Those in the center still help: they separate places at the same distance from the others |
 | **Stagger** them in long, narrow areas; avoid a straight line | In a line, the two sides look the same |
 | At least **three** access points on the **same floor** hear the device; four or more is better | Fewer distances leave several possible places |
 | Higher density helps | Shorter distances, stronger signals |
@@ -79,11 +79,11 @@ The engine knows the access points only from the map (chapter 41). If the map is
 
 1. **Right access point, right place.** Two access points exchanged during installation are easy to miss: coverage is normal, and positions near both are wrong. Compare the name or MAC address on the ceiling with the map.
 2. **Scale.** The width and length of the floor must be the real ones. For a PDF plan, they are entered by hand.
-3. **Height and antenna.** Enter the height, the antenna type, and the **azimuth** and **elevation** of a directional antenna. An omnidirectional antenna with an elevation of 0 doesn't need an azimuth.
+3. **Height and antenna.** Enter the height, the antenna type, and the **azimuth** and **elevation** of a directional antenna. Catalyst Center measures the azimuth clockwise from the X axis: 0 degrees points to the right, 90 degrees down. An omnidirectional antenna with an elevation of 0 doesn't need an azimuth.
 4. **Unplaced access points.** The engine doesn't know where a connected but unplaced access point is. Devices heard mostly by such access points can be lost.
 5. **Regions.** An inclusion region drawn too small keeps devices out of real rooms. An exclusion region keeps them out of voids (chapter 51).
 
-Corrections are made in the **source** of the maps, for example Catalyst Center, then sent again to CMX or Cisco Spaces. In CMX, the regions are read-only.
+Corrections are made in the **source** of the maps, for example Catalyst Center, then sent again to CMX or Cisco Spaces. This includes the regions, which the Activity Map of CMX only displays.
 
 Catalyst Center can also propose positions with **AP Auto Locate**, which uses distances measured between access points. An access point that isn't heard by at least three others gives no ranging data, and Cisco recommends a manual check after the automatic placement.
 
@@ -98,16 +98,18 @@ What you can do:
 
 - Check that each access point is placed on the map of the **floor where it really is**.
 - Make sure that at least three access points of the **right** floor hear the device near the opening.
-- In Cisco Spaces: Detect and Locate, use the **location cutoff**: measurements weaker than the threshold are discarded.
+- In Cisco Spaces: Detect and Locate, use the **RSSI Cutoff** of the **Location Setup** page: measurements weaker than the threshold are discarded.
 
-Two cutoffs have similar names:
+Two settings have the same name, on two pages:
 
 | Setting | What it discards |
 | --- | --- |
-| **Location cutoff** (location setup) | Weak **measurements** of an access point, for the calculation |
-| **RSSI cutoff** (filtering) | Weak **probing clients**, as a whole; connected clients aren't affected |
+| **RSSI Cutoff** in *Location Setup* | Weak **measurements** of an access point, for the calculation |
+| **RSSI Cutoff** in *Filtering* | Weak **probing clients**, as a whole; connected clients aren't affected |
 
-> **Exam trap.** Raising the RSSI cutoff for probing clients doesn't correct the position of a *connected* laptop. That filter acts on probing clients only.
+*Location Setup* also discards **old** measurements. The *relative discard RSSI time* compares the age of a sample with the most recent sample. The *absolute discard RSSI time* is a fixed age, whatever arrives later.
+
+> **Exam trap.** Raising the RSSI Cutoff of the *Filtering* page doesn't correct the position of a *connected* laptop. That filter acts on probing clients only.
 
 <!-- section: controller | objectives: 5.3.1 -->
 ## Fourth cause: what the controller sends
@@ -150,13 +152,13 @@ Then **Fast Locate** is enabled in Cisco Spaces: Detect and Locate, or **Enable 
 | Check | What it tells you |
 | --- | --- |
 | `show ap hyperlocation summary` | State of each profile, with the reason when it is down. An access point whose site tag uses another join profile isn't covered |
-| `show ap ntp status` | `Synced`, or a problem such as `AuthFail` (wrong NTP key). Without NTP, Hyperlocation is disabled |
+| `show ap ntp status` | `Synced`, or a problem such as `AuthFail` (authentication with the NTP server). Without NTP, Hyperlocation is disabled |
 | `show ap hyperlocation cmx summary` | The location servers that joined correctly |
 | Details of a client in Cisco Spaces | **Compute_Type** `Fastlocate_RSSI`: it works. `RSSI`: this client still uses the standard method |
 
 One client that stays on `RSSI` isn't proof of a fault: it may be inactive, and some phones and tablets behave this way. Test with a client that transmits data.
 
-Two conflicts are documented. If CMX and Cisco Spaces share a controller, disable Hyperlocation on CMX so that Cisco Spaces receives the FastLocate stream. And the detection thresholds can't be modified while Hyperlocation is enabled.
+Two conflicts are documented. If CMX and Cisco Spaces share a controller, disable Hyperlocation on CMX so that Cisco Spaces receives the FastLocate stream. And the detection, trigger and reset thresholds can't be modified while Hyperlocation is enabled. The reset threshold must also stay lower than the current trigger threshold.
 
 <!-- section: method | objectives: 5.3.1 -->
 ## From symptom to cause

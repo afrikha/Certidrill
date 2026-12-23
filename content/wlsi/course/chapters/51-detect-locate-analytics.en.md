@@ -21,7 +21,7 @@ Analytics comes **after** location. A device that the location service filters o
 
 | Requirement | On CMX | In Cisco Spaces |
 | --- | --- | --- |
-| Find a device from its MAC address | Search on the **Activity Map**: whole hierarchy for a MAC address | **Global search**: MAC, IP address, user name, SSID, manufacturer, label |
+| Find a device from its MAC address | Search on the **Activity Map**: whole hierarchy for a MAC address, but only the **current floor** for a user name, SSID, IP address or manufacturer | **Global search**: MAC, IP address, user name, SSID, manufacturer, label |
 | See where it was | **Client Playback**, one client at a time | **Client History**: timeline of 24 hours, calendar of 30 days |
 | See where people gather now | **Heatmap** on the floor | Heatmap, and clusters that open when you zoom in |
 | Know which access points serve or hear a client | Click on the client: blue and red lines | Details of the client |
@@ -34,8 +34,9 @@ Details that decide:
 - A search by MAC address can go on in the **location history** when the device has left.
 - On the CMX map, an access point is a circle with the number of its connected clients. A **red circle with a hyphen** is an inactive access point: often no device has been heard there, for example at night, or the controller connection is down.
 - The refresh rate of the CMX map (5 seconds by default, 1 to 30) changes only the screen. It doesn't make devices transmit more often, and it is lost when you leave the page.
+- **Northbound notifications** have four types: *Association*, *Absence* (a client or an RFID tag undetected for more than 15 minutes), *Location Update* and *In/Out*. The receiver must use HTTP or HTTPS.
 
-With **CMX tethering**, positions are calculated by CMX, and Cisco Spaces displays clients and tags. If a position is wrong, look for the cause **on CMX**. Cisco also advises against comparing device counts between the two.
+With **CMX tethering**, positions are calculated by CMX, and Cisco Spaces displays clients and tags. If a position is wrong, look for the cause **on CMX**. Cisco also says not to compare the device counts of the two products.
 
 <!-- section: floor-elements | objectives: 5.1.1 -->
 ## Zones and regions: two different tools
@@ -46,10 +47,12 @@ These drawings look alike on a floor plan. Their effects don't.
 | --- | --- | --- | --- |
 | Purpose | Name a part of the floor: *Cash desks*, *Emergency* | The area where devices can be | An area where tracking isn't needed: a void, a closed room |
 | Changes the calculated position? | **No** | Yes | Yes |
-| Used by analytics | **Yes**: counts per zone, paths | No | The area isn't analyzed |
-| Number per floor | Several | **One** in Cisco Spaces | Several |
+| Used by analytics | **Yes**: counts per zone, paths | No | No: devices there are ignored |
+| Number per floor | Several; they can't overlap in the CMX editor | **One**. Without one, CMX uses the size of the floor | Several, inside the inclusion region |
 | Color on CMX | Chosen in the map editor | Green | Gray |
-| Where it is drawn for CMX | In CMX only | In the source of the maps; read-only in CMX | Same |
+| Where it is drawn for CMX | In the zone editor of CMX | In the source of the maps | Same |
+
+The Activity Map of CMX only displays the regions. The 11.1.1 guide contradicts itself on the rest: one page says that CMX can't modify them, another describes how to draw them under **Manage > Locations**. Drawing them in the source of the maps fits both.
 
 A case: a shopping center has an open atrium three floors high. Clients are drawn in the middle of the void on level 2. A zone called *Atrium* would only count them. An **exclusion region** tells the engine that nobody can stand there.
 
@@ -100,7 +103,7 @@ On CMX, the widget **Dwell Time Breakdown** isn't affected by the dwell filter. 
 
 > **Exam trap.** Two widgets of one CMX report with different totals aren't a bug. The dwell threshold applies to *Visitors* and *Average Dwell Time*, not to *Dwell Time Breakdown*.
 
-To remove employees properly, don't play with durations. Exclude the **SSID** of the staff in the analytics settings.
+To remove employees properly, don't play with durations. Exclude the **SSID** of the staff in the analytics settings. An SSID excluded in the *location* service leaves the reports too, but its clients also leave the map.
 
 <!-- section: cmx-analytics | objectives: 5.1.2 -->
 ## Building a report on CMX
@@ -114,7 +117,7 @@ A customized report needs three choices: a **focus area** (campus, building, flo
 | **Dwell Time Breakdown** | How many stay 5, 20 or 60 minutes? |
 | **Wi-Fi Adoption** | How many **connect**, and how many only probe? |
 
-Each widget can also be limited to associated devices, to probing devices, or to neither. The **Realtime** report is separate: its focus area is one floor, with up to three widgets. The analytics **Heatmap** shows a chosen date, and can replay it: red is a high concentration, blue a low one.
+A device is *associated* when it connected at least once during the period of the report, even for a short part of its stay. Each widget can also be limited to associated or to probing devices. The **Realtime** report is separate: its focus area is one floor, with up to three widgets. The analytics **Heatmap** shows a chosen date, and can replay it: red is a high concentration, blue a low one.
 
 If one report covers several zones, a visitor who crosses two of them can be counted **twice**. Cisco's solution: give these zones the same **tag** and report on the tag.
 
@@ -144,7 +147,7 @@ Choose the app from the question:
 
 > **Exam trap.** Detect and Locate can count the devices on a floor, so it looks like an occupancy tool. A requirement with a *threshold and a notification about density* is Live Occupancy.
 
-Don't compare a report of Cisco Spaces with the client count of the controller. The controller counts associated clients. Location Analytics removes the shortest and the longest stays. Cisco itself advises against this comparison.
+Don't compare a report of Cisco Spaces with the client count of the controller. The controller counts associated clients. Location Analytics removes the shortest and the longest stays. The guide of Detect and Locate gives the same warning for its own counts: Cisco Spaces needs a probe at least every five minutes, the controller doesn't.
 
 <!-- section: key-points -->
 ## Key points

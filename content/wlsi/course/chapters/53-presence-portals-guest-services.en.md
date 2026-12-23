@@ -16,11 +16,13 @@ A kiosk with one access point can therefore have presence services, never a posi
 
 In Cisco Spaces, presence appears in several apps:
 
-- **Live Occupancy** counts the visitors who are present now. A visitor is *active* when the device was present during the **last 10 minutes**. A device with a dwell time below **one minute** isn't counted: it was passing by. **Density rules** send a notification when the number of devices, or the percentage of an occupancy limit, reaches a value.
+- **Live Occupancy** counts the visitors who are present now. A visitor is *active* when the device was present during the **last 10 minutes** and is **connected** to the network. A device with a dwell time below **one minute** isn't counted: it was passing by. **Density rules** send a notification when the number of devices, or the percentage of an occupancy limit, reaches a value. The limit is a property of the location in the hierarchy.
 - **Engagements** reacts to the presence of one connected visitor (see below).
 - **Captive Portals** uses the place of the visitor to choose a page.
 
 All of them depend on the **location hierarchy**: the tree of sites, buildings, floors and zones built in chapter 41. Presence is attributed to a node of this tree. An access point imported under the wrong site makes its visitors appear in the wrong museum, although no signal is bad.
+
+Two changes have side effects on Live Occupancy. Excluding an **SSID** removes its clients from the counts, from other apps **and from the density rules**, so a safety rule can stay silent. A change of the **hierarchy** resets the presence chart of the current day.
 
 > **Exam trap.** "We have one access point per shop and want to know how many visitors are present" is a presence requirement. Adding access points for triangulation, or drawing a floor map, answers a question that nobody asked.
 
@@ -49,7 +51,12 @@ The **sign-in method** belongs to the portal:
 | Only people who received a code at the desk | **Access Code**, shared or single use |
 | Sign in with an existing social account | **Social Sign In** |
 
-**Data Capture** adds a form (name, email, postal code and others). It is available with every method **except Social Sign In**. The opt-in message has the same limit.
+**Data Capture** adds a form (name, email, postal code and others). It is available with every method **except Social Sign In**. The opt-in message has the same limit. The variables `firstName` and `lastName` of the welcome message exist only if the form has these fields.
+
+A known visitor normally doesn't fill in the page again. There are two exceptions:
+
+- with **link verification**, the phone number is asked for at each visit until the visitor completes the verification;
+- the **form** returns when a mandatory field is added, when a field that the visitor skipped becomes mandatory, or when a choice of a field is removed or replaced.
 
 > **Exam trap.** "Visitors sign in with a social account *and* fill in our form" can't be done on one portal: Social Sign In has no Data Capture. Choose the method from the data that you really need.
 
@@ -83,7 +90,7 @@ The three `redirect append` lines are what makes the service **location-aware**.
 
 `redirect portal ipv4` opens one address only, and the Cisco Spaces portal has more than one. The **URL filter** opens the name, whatever the address. The regional name matters: Europe uses `splash.dnaspaces.eu`.
 
-A portal without RADIUS can show a page and open access. Session duration, bandwidth limits, denial, and access without a page (**Seamlessly Provision Internet**) need the **RADIUS servers of Cisco Spaces**, with MAC filtering on the WLAN and AAA override in the policy profile. These servers accept only **PAP** for web authentication. Cisco recommends RADIUS for captive portals.
+A portal without RADIUS can show a page and open access. Session duration, bandwidth limits, denial, and access without a page (**Seamlessly Provision Internet**) need the **RADIUS servers of Cisco Spaces**, with MAC filtering on the WLAN and AAA override in the policy profile. The parameter map then uses `type webauth` instead of `type consent`. These servers accept only **PAP** for web authentication. Cisco recommends RADIUS for captive portals.
 
 <!-- section: flexconnect | objectives: 5.1.4 -->
 ## The same portal in FlexConnect local switching
@@ -92,8 +99,8 @@ The three museums use FlexConnect access points with **local switching**. The co
 
 ```text
 WLC-1(config)# urlfilter enhanced-list SPACES-FLEX
-WLC-1(config-urlfilter-enhanced-params)# url splash.dnaspaces.io preference 1 action permit
-WLC-1(config-urlfilter-enhanced-params)# exit
+WLC-1(config-urlfilter-params)# url splash.dnaspaces.io preference 1 action permit
+WLC-1(config-urlfilter-params)# exit
 WLC-1(config)# wireless profile flex MUSEUM-FLEX
 WLC-1(config-wireless-flex-profile)# acl-policy SPACES-ACL
 WLC-1(config-wireless-flex-profile-acl)# urlfilter list SPACES-FLEX
@@ -104,9 +111,11 @@ WLC-1(config-wireless-flex-profile-acl)# urlfilter list SPACES-FLEX
 | Command | `urlfilter list` | `urlfilter enhanced-list` |
 | Attached to | Policy profile | Flex profile |
 | Filter before login | Yes | Yes |
-| Filter after login | Yes | No |
+| Filter after login | Yes | Documented for local mode only |
 
 Don't use an enhanced list for local mode or for FlexConnect central switching: Cisco warns of client connection problems.
+
+To check that the list reached an access point, use `show flexconnect url-acl` on that access point. A known bug, CSCwi16553, can keep an enhanced list from being applied until you edit it.
 
 > **Exam trap.** The portal works at headquarters (local mode) and stays blank in the branches (local switching), with the same WLAN and the same policy profile. For local switching, what matters is the filter of the flex profile. Check it first.
 
@@ -166,7 +175,9 @@ For messages after the connection, use an **engagement rule**. It has three trig
 | **Present at Location** | Has been there for a given time, or is there at a given time |
 | **Away from the Location** | Has been away for a given number of minutes |
 
-"Send a café voucher after 40 minutes" is **Present at Location**. Customers are reached by SMS or email, so the portal must first have **collected** the number or the address. If it collects neither, the rule only knows a MAC address.
+Its frequency is **Only Once**, or **Once In** a chosen interval. An engagement rule applies to **all the SSIDs** of its locations.
+
+"Send a café voucher after 40 minutes" is **Present at Location**. Customers are reached by SMS or email (employees also by Webex), so the portal must first have **collected** the number or the address. If it collects neither, the rule only knows a MAC address.
 
 > **Exam trap.** For an engagement rule, presence means *connected to the Wi-Fi*. A visitor who is still in the café but whose phone has left the SSID for the configured time is **away** for the rule. A "come back soon" message sent to someone still on site is the expected behavior, not a fault.
 
@@ -185,13 +196,13 @@ For messages after the connection, use an **engagement rule**. It has three trig
 
 On the controller, `show wireless client mac-address <mac> detail` shows the policy state and the applied URL filter, and `show wireless urlfilter details <name>` shows the list. A client that stays in the web authentication state hasn't finished signing in.
 
-Leave **HTTPS interception** off unless there is a real need. The phone's own detection opens the portal over HTTP, and intercepting HTTPS causes certificate warnings.
+Leave **HTTPS interception** off unless there is a real need. The phone's own detection opens the portal over HTTP, and intercepting HTTPS loads the CPU and causes certificate warnings. The Cisco Spaces guide enables it in its procedure, but Cisco's configuration note for the Catalyst 9800 advises against it.
 
 <!-- section: key-points -->
 ## Key points
 
 - Presence says at which site, even with one access point. X and Y need a map and at least three.
-- Live Occupancy: last 10 minutes, dwell of at least one minute.
+- Live Occupancy: connected, last 10 minutes, dwell of at least one minute.
 - A portal needs an imported SSID, a published rule and a redirect with the access point's address.
 - Local mode: `urlfilter list` in the policy profile. FlexConnect local switching: `enhanced-list` in the flex profile.
 - Social sign-in: application, app ID and secret, open domains. No Data Capture.
