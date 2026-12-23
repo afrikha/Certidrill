@@ -1,0 +1,376 @@
+chapter: 44-intersight-automation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcit-qz-44-01
+    objective: "4.2.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A script reads one rack server through the Cisco Intersight API. The exhibit shows the request and the answer. The server SRV-DB-04 exists in this account.
+
+        What should the engineer correct?
+    exhibits:
+      - id: err
+        title: { en: "Request and answer (extract)" }
+        body:
+          en: |
+            ```text
+            GET /api/v1/compute/RackUnits/SRV-DB-04
+
+            {
+              "code": "NotFound",
+              "message": "Object 'SRV-DB-04' does not exist"
+            }
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "The private key, which does not belong to this account" } }
+        - { id: b, text: { en: "The role of the API key, which allows no read of servers" } }
+        - { id: c, text: { en: "The end of the URL, which must be the `Moid` of the server" } }
+        - { id: d, text: { en: "The method, which must be POST to select one server only" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "The URL of one object ends with its `Moid`, the identifier that Intersight gives to it. The script sends a name instead, so no object matches. It can search for the server with `$filter` on the name, read the `Moid` in the answer, and then use it in the URL."
+      options:
+        a: { en: "Intersight has processed the request and looked for the object. A problem of the key would be reported before that." }
+        b: { en: "The message says that the object does not exist, not that the action is refused." }
+        d: { en: "A read uses GET. POST is used to create an object or to modify it." }
+    references:
+      - title: "Cisco Intersight API Docs"
+        url: https://intersight.com/apidocs/introduction/error/
+  # ------------------------------------------------------------------ 2
+  - id: dcit-qz-44-02
+    objective: "4.2.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The server that runs the Intersight scripts of a company has failed, and it had the only copy of the private key. The API key is still listed in Cisco Intersight with its key ID, and it is active.
+
+        How can the team make the scripts work again?
+    body:
+      options:
+        - { id: a, text: { en: "Generate a new API key and install its key ID and private key" } }
+        - { id: b, text: { en: "Download the private key again from the details of the API key" } }
+        - { id: c, text: { en: "Use the old key ID with the private key of another API key" } }
+        - { id: d, text: { en: "Disable the old API key and enable it to renew its private key" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: "Intersight shows the private key once, when the key is generated. It does not store it, so nobody can recover it. The only way is a new API key, whose two parts are saved at once. The old key is of no use and should be deleted."
+      options:
+        b: { en: "The details show the key ID, but not the private key: Intersight does not have it." }
+        c: { en: "Intersight checks the signature with the public key of this key ID. A signature made with another private key does not match." }
+        d: { en: "These actions change the state of the key. They create no new private key." }
+    references:
+      - title: "Cisco Intersight API Docs"
+        url: https://intersight.com/apidocs/introduction/security/
+  # ------------------------------------------------------------------ 3
+  - id: dcit-qz-44-03
+    objective: "4.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A task of the module `cisco.intersight.intersight_server_profile` deploys a server profile with `action: Deploy`. After 20 minutes, the task stops with an error. In Cisco Intersight, the deployment continues, and the profile has the status `OK` after 28 minutes. The next task needs a deployed profile, so the playbook must wait.
+
+        What should the engineer add to the task?
+    body:
+      options:
+        - { id: a, text: { en: "`target_platform: FIAttached`" } }
+        - { id: b, text: { en: "`action_poll_interval: 10`" } }
+        - { id: c, text: { en: "`wait_for_action: false`" } }
+        - { id: d, text: { en: "`action_timeout: 2700`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "The module waits for the end of the deployment, but for 1200 seconds at most by default: this is the 20 minutes of the task. The deployment itself is not interrupted. A limit of 2700 seconds, or 45 minutes, covers the 28 minutes that are necessary."
+      options:
+        a: { en: "This parameter says for which type of server the profile is made. The deployment succeeds, so the type is right." }
+        b: { en: "This is the time between two checks of the status. More frequent checks do not make the module wait longer." }
+        c: { en: "The task would end at once, and the next task would find a profile that is not deployed yet." }
+    references:
+      - title: "cisco.intersight.intersight_server_profile module – Server Profile configuration for Cisco Intersight — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/intersight/intersight_server_profile_module.html
+  # ------------------------------------------------------------------ 4
+  - id: dcit-qz-44-04
+    objective: "4.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In Intersight Managed Mode, a script attaches a second Ethernet network group policy to the vNIC eth0 of a server profile. The API accepts the change, but the update of the server fails. The exhibit shows the two policies. Each uplink carries all the VLANs, and QinQ is not used.
+
+        What should the engineer change?
+    exhibits:
+      - id: pol
+        title: { en: "Policies attached to eth0" }
+        body:
+          en: |
+            ```text
+            Policy     Allowed VLANs   Native VLAN
+            ---------  --------------  -----------
+            ENG-PROD   110,120         110
+            ENG-MGMT   130             130
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Enable QinQ in the two policies of the vNIC" } }
+        - { id: b, text: { en: "Set a native VLAN in only one of the policies" } }
+        - { id: c, text: { en: "Pin the vNIC to one uplink for each policy" } }
+        - { id: d, text: { en: "Generate an API key with an administrator role" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "A vNIC can have several Ethernet network group policies, but their native VLANs must not differ. Two corrections are possible: the same native VLAN in all the policies, or a native VLAN in one policy only."
+      options:
+        a: { en: "With QinQ, only one Ethernet network group policy can be attached to the vNIC. This would add a second reason for a failure." }
+        c: { en: "The two uplinks carry all the VLANs, so the uplinks are not the cause. A vNIC uses one uplink at a time." }
+        d: { en: "The API has accepted the change, so the key has the necessary rights. The failure comes later, during the update of the server." }
+    references:
+      - title: "Troubleshooting — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/troubleshooting
+  # ------------------------------------------------------------------ 5
+  - id: dcit-qz-44-05
+    objective: "4.2.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Cisco Intersight account has 40 rack servers. The task in the exhibit must read all of them, but its result contains only one server. A script that sends the same GET request receives the 40 servers.
+
+        What should the engineer add to the task?
+    exhibits:
+      - id: task
+        title: { en: "Task" }
+        body:
+          en: |
+            ```yaml
+            - name: Read the rack servers
+              cisco.intersight.intersight_rest_api:
+                api_private_key: "{{ api_private_key }}"
+                api_key_id: "{{ api_key_id }}"
+                resource_path: /compute/RackUnits
+              register: servers
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "`update_method: post`" } }
+        - { id: b, text: { en: "`state: present`" } }
+        - { id: c, text: { en: "`return_list: true`" } }
+        - { id: d, text: { en: "`validate_certs: false`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: "By default, `intersight_rest_api` returns only the first element of the list of results. With `return_list: true`, it returns the complete list. The script shows that the API and the account are not the cause."
+      options:
+        a: { en: "This parameter chooses the method of an update. The task only reads." }
+        b: { en: "This is the default value of `state`, so the result would be the same." }
+        d: { en: "This stops the check of the certificate. The connection already works, since one server is returned." }
+    references:
+      - title: "cisco.intersight.intersight_rest_api module – REST API configuration for Cisco Intersight — Ansible Community Documentation"
+        url: https://docs.ansible.com/projects/ansible/latest/collections/cisco/intersight/intersight_rest_api_module.html
+  # ------------------------------------------------------------------ 6
+  - id: dcit-qz-44-06
+    objective: "4.2.7"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        A team uses workflows in Cisco Intersight for its servers, its storage and its virtual machines, and notes four findings.
+
+        Drag each cause on the left to the finding on the right that it explains. Each cause can be used once or not at all.
+    body:
+      reuse: false
+      items:
+        - { id: retry, text: { en: "`Enable Retry` is not selected in the workflow" } }
+        - { id: approval, text: { en: "Somebody must still approve a step of the workflow" } }
+        - { id: auto, text: { en: "`Enable Auto Rollback` is not selected in the workflow" } }
+        - { id: priv, text: { en: "The user has no privilege for the storage tasks" } }
+        - { id: nosup, text: { en: "The task that created the object has no rollback" } }
+        - { id: file, text: { en: "The file server of the workflow can't be reached" } }
+      targets:
+        - { id: t1, text: { en: "A user can open the workflow, but the `Execute` button is not displayed" } }
+        - { id: t2, text: { en: "A request has had the status `Blocked` since yesterday, without an error" } }
+        - { id: t3, text: { en: "A request failed, and no rollback has started for any of its tasks" } }
+        - { id: t4, text: { en: "The rollback of a request is finished, and one object is still there" } }
+    answer:
+      mapping: { t1: priv, t2: approval, t3: auto, t4: nosup }
+    explanation:
+      correct:
+        en: "Intersight displays `Execute` only if the user has the privileges of all the domains that the tasks use. `Blocked` means that the request waits, for example for an approval. After a failure, the rollback starts alone only if the workflow has this option; otherwise a user must start it. The rollback works task by task, and a task without rollback support leaves its object, which must be deleted by hand."
+      options:
+        retry: { en: "This option decides whether a failed workflow can be retried. None of the findings concerns a retry." }
+        file: { en: "This gives a failed task with an error message. The request would be `Failed`, not `Blocked`, and the other findings do not mention a file." }
+    references:
+      - title: "Workflow Designer — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/orchestration/workflow_designer
+      - title: "Rollback Workflow Executions — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/orchestration/run_automation_workflows/workflow_rollbacK
+  # ------------------------------------------------------------------ 7
+  - id: dcit-qz-44-07
+    objective: "4.2.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A server profile in Cisco Intersight has the status `Inconsistent`. Two playbooks and several administrators work on the server, and nobody admits a change. The exhibit shows the result of `View Changes`.
+
+        Which two conclusions are correct? (Choose two.)
+    exhibits:
+      - id: view
+        title: { en: "View Changes (extract)" }
+        body:
+          en: |
+            ```text
+            Setting                 Saved      Last deployed   Endpoint
+            ----------------------  ---------  --------------  --------
+            Serial over LAN, baud   115200     9600            9600
+            SNMP, system location   DC1-R12    DC1-R12         LAB
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The baud rate was changed directly on the server" } }
+        - { id: b, text: { en: "The baud rate was changed in Intersight and not deployed" } }
+        - { id: c, text: { en: "The profile has never been deployed to this server" } }
+        - { id: d, text: { en: "The system location was changed outside Intersight" } }
+        - { id: e, text: { en: "A new deployment would keep the system location `LAB`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: "For the baud rate, the endpoint is equal to the last deployment, and only the saved value is different: the policy was changed in Intersight and waits for a deployment. For the system location, the saved and the deployed values are equal, and the endpoint is different: somebody changed it outside Intersight. This is drift."
+      options:
+        a: { en: "The server still has the value of the last deployment, 9600. The new value exists only in Intersight." }
+        c: { en: "The column of the last deployment contains values, and the server has one of them." }
+        e: { en: "A new deployment is a way to bring the endpoint back to the policy, so the location becomes `DC1-R12` again." }
+    references:
+      - title: "Servers — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/configure/servers
+  # ------------------------------------------------------------------ 8
+  - id: dcit-qz-44-08
+    objective: "4.2.7"
+    difficulty: 3
+    status: draft
+    type: ordering
+    stem:
+      en: |
+        A script reads Cisco Intersight with an active API key of the user svc-auto, whose role is Read-Only. The script must now modify server policies, so svc-auto must receive another role. The team follows the procedure of Cisco for a user who already has an API key. Intersight does not delete an active API key.
+
+        Which five actions should the team perform, and in which order?
+    body:
+      count: 5
+      actions:
+        - { id: role, text: { en: "Assign the new role to svc-auto" } }
+        - { id: edit, text: { en: "Edit the old API key and select the new role" } }
+        - { id: delete, text: { en: "Delete the old API key" } }
+        - { id: install, text: { en: "Save the new key ID and secret key where the script reads them" } }
+        - { id: disable, text: { en: "Disable the old API key" } }
+        - { id: claim, text: { en: "Claim the servers again with the new role" } }
+        - { id: generate, text: { en: "Generate a new API key as svc-auto" } }
+    answer:
+      sequence: [disable, delete, role, generate, install]
+    explanation:
+      correct:
+        en: "A key has the access rights of the user who creates it. Cisco asks for the deletion of the existing key before the change of the role, so that no key keeps the old rights. An active key must first be disabled. The new key, generated after the change, has the new role, and its secret key must be saved at once because it is displayed only once."
+      options:
+        edit: { en: "The rights of a key come from its creator. They are not a setting of the key that somebody can select." }
+        claim: { en: "The claim links a device to the account. It does not depend on the role of the API key." }
+    references:
+      - title: "Settings — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/settings
+      - title: "Cisco Intersight API Docs"
+        url: https://intersight.com/apidocs/introduction/security/
+  # ------------------------------------------------------------------ 9
+  - id: dcit-qz-44-09
+    objective: "4.2.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Cisco Intersight account of a company is in the EU region. The security team moves the automation server behind a new firewall, and all the scripts now end with a timeout. The same scripts, with the same API key, work on a laptop outside this firewall. The exhibit shows the facts.
+
+        What should the engineer request?
+    exhibits:
+      - id: fw
+        title: { en: "Automation server and firewall" }
+        body:
+          en: |
+            ```text
+            Host in the scripts : eu-central-1.intersight.com
+
+            Outbound rules for the automation server
+              permit tcp 443 to intersight.com
+              permit udp 53  to the DNS servers (the names are resolved)
+              deny   all other traffic, for example to the servers and the
+                     fabric interconnects
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Keep the rules, and use the host intersight.com in the scripts" } }
+        - { id: b, text: { en: "Permit TCP 443 from Intersight to the automation server" } }
+        - { id: c, text: { en: "Permit TCP 443 to the servers and the fabric interconnects" } }
+        - { id: d, text: { en: "Permit TCP 443 to the host eu-central-1.intersight.com" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: "An API client needs an outbound HTTPS connection, on TCP port 443, to the endpoint of the region of its account. For the EU region, it is eu-central-1.intersight.com, which the scripts use and which the firewall does not permit. The laptop proves that the scripts and the key are right."
+      options:
+        a: { en: "This host is the endpoint of the US region. The account of the company is in the EU region and needs its own endpoint." }
+        b: { en: "The client opens the connection. Intersight sends its answers in this connection and opens none to the client." }
+        c: { en: "The client speaks to Intersight only. It needs no connection to the managed systems for these scripts, as the laptop shows." }
+    references:
+      - title: "Cisco Intersight API Docs"
+        url: https://intersight.com/apidocs/introduction/faq/
+  # ------------------------------------------------------------------ 10
+  - id: dcit-qz-44-10
+    objective: "4.2.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A server in Intersight Managed Mode starts from the network and not from its local disk. Three hours ago, somebody changed its boot order outside Cisco Intersight. A playbook that checks the server profiles reports no problem. The exhibit shows the facts.
+
+        What restores the boot order of the policy on the server?
+    exhibits:
+      - id: facts
+        title: { en: "Server profile SP-ESX-07" }
+        body:
+          en: |
+            ```text
+            Status of the profile       OK
+            View Changes                no difference
+            Boot order policy           local disk, then network
+                                        not modified for six months
+            Check for drift             every 30 minutes
+            Deploy, default options     sends the modified policies and
+                                        the policies that depend on them
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Wait for the next check for drift, then deploy the profile and reboot" } }
+        - { id: b, text: { en: "Deploy all the policies, whether modified or not, then reboot the server" } }
+        - { id: c, text: { en: "Deploy the profile with the default options, then reboot the server" } }
+        - { id: d, text: { en: "Reboot the server, since the status `OK` proves that the policy is active" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: "For servers in Intersight Managed Mode, Intersight does not detect drift for the boot order policy: `OK` and an empty `View Changes` say nothing about a manual change of the boot order. The policy has not been modified in Intersight, so a default deployment would not send it. The option that deploys all the associated policies sends it again, and the reboot activates it."
+      options:
+        a: { en: "Six checks have already taken place in three hours. The next one will not detect this change either." }
+        c: { en: "The boot order policy is not modified in Intersight, so this deployment does not contain it." }
+        d: { en: "The status does not cover a manual change of the boot order in this mode. The server would start from the network again." }
+    references:
+      - title: "Servers — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/configure/servers
