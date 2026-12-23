@@ -22,3 +22,6 @@ Set up on 2026-12-23, during the correction passes of wave 12, on the owner's in
 ## Review / FIX notes
 - DCID, points not settled, so no question may depend on them until a page settles them: Ethernet mode needed by an FCoE storage port; default resolution (global or local) of a UCS Central policy; a port channel in place of iSCSI multipathing; split brain and distance of synchronous replication (chapter 112 must cite a source); SCSI and NVMe sharing one Fibre Channel fabric.
 - DCIT, chapter 16 holds the whole of VXLAN EVPN and chapter 51 all the upgrades: recall in a line, spend the words on symptoms. If 2,200 words are not enough, say so in the report instead of dropping a symptom.
+- DCID chapter 25: the VIC 15230 speed per IFM rests on a spec sheet that contradicts itself (throughput table followed). A question gives the bandwidth of the card in its exhibit. The correction pass looks for a second page. Same rule for the number of X580p per chassis.
+- Reported, not modified: DCCOR chapter 26 states an old limit of UCS X-Series Direct in Intersight (second chassis and rack servers are accepted from infrastructure firmware 6.0(1.250198)). To list in SPECS-CISCO-13, section 4.
+- DCID 1.1.5: no Cisco definition of operational sustainability; no question on the definition. SmartNIC against DPU: no question on the difference between the two words.
