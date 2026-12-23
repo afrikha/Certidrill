@@ -15,7 +15,7 @@ RRM works with what the access points measure: other access points, noise, inter
 | Channel of each radio | RRM: dynamic channel assignment (DCA) | Corrected at a later run |
 | Power of each radio | RRM: transmit power control (TPC) | Corrected at a later run |
 
-TPC uses the signal that access points receive **from each other**, not the signal at the height of the users. Cisco's RRM white paper describes the result: access points may hear each other fine, while clients on the floor have problems. The same paper says that TPC can't correct a badly placed access point.
+TPC uses the signal that access points receive **from each other**, not the signal at the height of the users. Cisco's RRM white paper describes the result: access points may hear each other fine, while clients on the floor have problems. For access points in a corridor, the same paper prefers moving them into the rooms to raising the TPC minimum.
 
 RRM doesn't control the power of the phones either.
 
@@ -135,7 +135,7 @@ Standard RRM looks at the last minutes. AI-Enhanced RRM uses the history of each
 Conditions to check in the design:
 
 - **Versions.** At least Catalyst Center 2.3.3.7 and IOS XE 17.7.1. Recent controllers and access points need later releases: read the table of the deployment guide.
-- **One method per controller.** All the buildings of a controller must be selected together. A building left out doesn't return to standard RRM: its access points keep default values and take no part in any calculation.
+- **One method per controller.** All the buildings of a controller must be selected together. A building left out doesn't return to standard RRM: its access points receive no RRM service and keep default values.
 - **Automatic mode.** Channel and power must be in global mode, not fixed by hand.
 - **Time zone of each site.** The default is UTC. A busy hour in the wrong time zone protects the night.
 - **Maintenance window.** Applying or changing the profile makes the access points reconnect.

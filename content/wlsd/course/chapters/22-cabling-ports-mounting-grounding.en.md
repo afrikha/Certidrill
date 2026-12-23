@@ -128,7 +128,7 @@ Outdoors, every element is chosen for the weather, not only the access point:
 | Ethernet cable | Shielded, rated for outdoor use |
 | Connectors | **Drip loop**: the cable goes down before it comes up to the connector, so water falls off |
 | Metal parts | Stainless steel when possible |
-| Support | Pole or wall able to hold the unit in the wind |
+| Support | Pole or wall able to hold the unit in the wind. To serve clients on the ground, one Cisco outdoor model must hang no higher than 12 m |
 | Injector | Indoors, unless the model is made for outdoors |
 | Orientation | As the guide says: on a vertical support, one Cisco outdoor model must have its LED pointing down |
 

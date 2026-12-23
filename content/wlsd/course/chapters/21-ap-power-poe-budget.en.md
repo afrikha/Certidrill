@@ -29,9 +29,9 @@ The information to collect: the model and its maximum consumption, the model of 
 
 The difference between the two columns is the worst-case loss in the cable. A very long or poor cable makes the switch supply more for the same access point.
 
-**60 W isn't always 802.3bt.** Cisco states that its Wi-Fi 7 access points support the standards only, 802.3bt included, and not the proprietary UPOE. Some switches offer both, others only one. On a 60 W switch with UPOE alone, such an access point may not start, or may run on reduced power. In a design, write "802.3bt", never "60 W port".
+**60 W isn't always 802.3bt.** Cisco states that its Wi-Fi 7 access points support the standards only, 802.3bt included, and not the proprietary UPOE. Some switches offer both. Several UPOE models of the Catalyst 9300 run in 802.3at mode by default: the command `hw-module switch 1 upoe-plus` turns on 802.3bt type 3, and power cycles the switch. On a 60 W switch with UPOE alone, such an access point may not start, or may run on reduced power. In a design, write "802.3bt", never "60 W port".
 
-> **Exam trap.** The inventory says "UPOE, 60 W per port", and the new access points draw 39 W. The number is sufficient, the standard isn't proved. The missing information is whether this exact switch model supports 802.3bt.
+> **Exam trap.** The inventory says "UPOE, 60 W per port", and the new access points draw 39 W. The number is sufficient, the standard isn't proved. The missing information is whether this exact switch model supports 802.3bt, and whether this mode is on.
 
 <!-- section: reduced | objectives: 2.1.1 -->
 ## With less power, what does the site lose?
@@ -139,7 +139,7 @@ For the last line to help the users, connect **neighboring** access points to di
 | --- | --- | --- |
 | StackPower, **power-sharing** mode (default) | All the supplies of the power stack form one budget | Nothing is reserved: a failure can switch devices off |
 | StackPower, **redundant** mode | The largest supply is subtracted from the budget | Less power on paper, but a failure is covered |
-| Port priority in StackPower | Low-priority ports are switched off first | Give access points the high priority |
+| Port priority in StackPower | Low-priority ports are switched off first, and all ports are low priority by default | Give access points the high priority |
 
 The **UPS** must follow. One hour for the first design needs 1,126 Wh for the powered devices alone, before the switch itself and the losses.
 

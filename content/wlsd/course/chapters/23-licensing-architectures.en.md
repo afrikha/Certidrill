@@ -33,9 +33,9 @@ Consequences for the count:
 
 Three points deserve attention.
 
-**The dashboard isn't a free console.** With a 9800, the management interface is in the controller. In the cloud, the licence also gives access to the management. If a subscription ends, the documentation describes a grace period, then the loss of configuration and monitoring in the dashboard, while the access points continue to carry traffic. The older co-termination model is harder: the devices stop serving clients after the grace period. For a design, the conclusion is the same: the end date belongs to the operating plan.
+**The dashboard isn't a free console.** With a 9800, the management interface is in the controller. In the cloud, the licence also gives access to the management. If a subscription ends, the documentation describes a grace period, then the loss of configuration and monitoring in the dashboard, while the access points continue to carry traffic. On site, the end also stops access to software releases and updates. The older co-termination model is harder: the devices stop serving clients after the grace period. In every case, the end date belongs to the operating plan.
 
-**Where the subscription is managed matters.** The current subscription can cover on-site and cloud management. According to Cisco's data sheet, a subscription managed in the dashboard allows cloud management, or licences and inventory in the dashboard with devices run on site. A subscription managed in Cisco Smart Software Manager (CSSM) covers on-site deployments, without the functions of the dashboard. A customer who wants to move to the cloud in two years should say it now.
+**Where the subscription is managed matters.** The current subscription can cover on-site and cloud management. According to Cisco's data sheet, a subscription managed in the dashboard allows cloud management, or licences and inventory in the dashboard with devices run on site. A subscription managed in Cisco Smart Software Manager (CSSM) covers on-site deployments, without the functions of the dashboard. Co-termination licences for Wi-Fi 7 allow cloud management only. If the dashboard holds the licences of access points that a 9800 runs, set the network to on-premises management **before** you add them: otherwise they restart.
 
 **Other products have their own licences.** ISE isn't included in the licence of an access point. Cisco Spaces exists in Essentials and Advantage versions, attached to the same two levels.
 
@@ -48,7 +48,7 @@ Two families of licences exist at the same time:
 
 | Family | For which access points | Notes |
 | --- | --- | --- |
-| **Cisco Networking Subscription**: Cisco Wireless Essentials or Advantage, called unified licences | **Required** for Wi-Fi 7. Also accepted for Wi-Fi 6 and 6E | On site, IOS XE 17.15.2 or later. The same licence covers on-site and cloud management |
+| **Cisco Networking Subscription**: Cisco Wireless Essentials or Advantage, called unified licences | **Required** for Wi-Fi 7. Also accepted for Wi-Fi 6 and 6E | On site, IOS XE 17.15.2 or later. The same licence covers on-site and cloud management. It can cover an older Meraki access point, but doesn't let a 9800 manage it |
 | **DNA licences**: Essentials or Advantage | Wi-Fi 6E and older | Two parts for each access point, a network licence and a DNA licence |
 
 A project that adds Wi-Fi 7 access points to an old network therefore has three dependencies, in this order:
@@ -64,7 +64,7 @@ The first one is a design problem more than a purchase. If an old access point m
 <!-- section: levels | objectives: 2.2.1 -->
 ## Essentials or Advantage: start from the functions
 
-Never choose the level by the size of the company. Take the list of requirements and look for the first one that needs Advantage. According to Cisco's feature matrix for on-site management:
+Never choose the level by the size of the company. Take the list of requirements and look for the first one that needs Advantage. According to Cisco's feature matrix for on-site management (December 2026):
 
 | Requirement | Level |
 | --- | --- |
@@ -72,17 +72,17 @@ Never choose the level by the size of the company. Take the list of requirements
 | CleanAir, RRM | Essentials |
 | Basic detection of rogue access points | Essentials |
 | Health dashboards in Catalyst Center | Essentials |
-| Corrections of the controller software without a restart (hot patching) | **Advantage** |
+| Advanced resiliency: in-service software upgrade (ISSU), rolling access point upgrades, hot patching, software maintenance upgrades (SMU) | **Advantage** |
 | AI-Enhanced RRM | **Advantage** |
 | SD-Access, segmentation of the campus | **Advantage** |
 | Wireless intrusion prevention (aWIPS) | **Advantage** |
 | Issues with guided remediation, Cisco AI Network Analytics | **Advantage** |
 
-In cloud management, the matrix places mesh, Air Marshal and automatic radio management in both levels, and AI-Enhanced RRM, adaptive policy and automatic location of access points in Advantage.
+In cloud management, the matrix places mesh, Air Marshal and AutoRF in both levels, and AI-Enhanced RRM, adaptive policy and automatic location of access points in Advantage. In the dashboard, the level is a setting of each network, usually Essentials after the subscription is claimed: raise it where Advantage is needed.
 
-You don't have to know the whole matrix. Remember its logic: **the network works, stays available and is monitored** with Essentials. **Automation by policy, analysis by AI, segmentation and advanced security** ask for Advantage.
+Remember the logic of the matrix: **the network works, stays available and is monitored** with Essentials. **Updates without interruption, automation by policy, analysis by AI, segmentation and advanced security** ask for Advantage.
 
-**One controller, one level.** Cisco's licensing FAQ for the 9800, written for the DNA licences, says that all the access points connected to a controller must have the same level, and that a change of level needs a restart. A single requirement in one building can then decide for the whole campus:
+**One controller, one level.** Cisco's licensing FAQ for the 9800 says that all the access points connected to a controller must have the same level, and that a change of level needs a restart. It covers the releases before 17.3.2: for a current project, have the rule confirmed. A single requirement in one building can then decide for the whole campus:
 
 ```text
 Controller A   430 access points, no Advantage function required
@@ -97,7 +97,7 @@ Option 3   Remove the requirement       430 Essentials
 
 The stem decides. If users walk between this building and the others with a phone, option 2 creates a mobility problem to save on licences. If the building is an isolated laboratory, it is reasonable. "Forty Advantage licences on the same controller" isn't in the list: it breaks the rule.
 
-> **Exam trap.** Don't sell Advantage for high availability alone. Stateful switchover and N+1 are in Essentials. What is in Advantage is the patching of the software without interruption.
+> **Exam trap.** Don't sell Advantage for high availability alone. Stateful switchover and N+1 are in Essentials. ISSU, rolling upgrades and hot patching are the availability functions that need Advantage.
 
 <!-- section: reporting | objectives: 2.2.1 -->
 ## Reporting the use: a design choice too
@@ -154,7 +154,7 @@ What information would change the result? Growth during the term, access points 
 - A stateful switchover pair doesn't double the count.
 - The performance licence of the 9800-L raises a capacity. It is another subject.
 - Wi-Fi 7: unified licences, IOS XE 17.15.2 or later. DNA licences: Wi-Fi 6E and older.
-- The level follows the functions. High availability is in Essentials; AI-Enhanced RRM, SD-Access and hot patching need Advantage.
+- The level follows the functions. High availability is in Essentials; AI-Enhanced RRM, SD-Access, ISSU and hot patching need Advantage.
 - One controller, one level: one requirement can raise all its access points.
 - Campus Gateway: licences for the access points only. Cloud management needs an active subscription.
 - No authorization before use, but reports: directly, through CSLU, Catalyst Center or SSM On-Prem, or by file.

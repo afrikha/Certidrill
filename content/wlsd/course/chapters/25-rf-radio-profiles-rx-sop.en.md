@@ -1,4 +1,4 @@
-A company has offices, an atrium and a warehouse in one building. The clients, the heights and the walls differ, so one set of radio values can't suit all three. On a Catalyst 9800, the answer is one RF profile for each kind of place, given to its access points by an RF tag. This chapter shows how to divide a building, then how to choose the data rates, the power range and the RX-SOP threshold. RX-SOP is the setting that does the most harm when it is wrong. What RRM does inside these limits is in chapter 24, and the complete design of a very dense place is in chapter 28.
+A company has offices, an atrium and a warehouse in one building. The clients, the heights and the walls differ, so one set of radio values can't suit all three. On a Catalyst 9800, the answer is one RF profile for each kind of place, given to its access points by an RF tag. This chapter shows how to divide a building, then how to choose the data rates, the power range and the RX-SOP threshold. What RRM does inside these limits is in chapter 24, and the complete design of a very dense place is in chapter 28.
 
 <!-- section: which-object | objectives: 2.3.2 -->
 ## Which object holds which decision
@@ -68,7 +68,7 @@ Middle, best access point  -62 dBm        joins         joins
 Far end, best access point -79 dBm        joins         some scanners don't join
 ```
 
-Here, 24 Mbps isn't a tuning. It is a decision to add an access point at the far end.
+Here, 24 Mbps means one more access point at the far end.
 
 > **Exam trap.** Raising the minimum rate reduces the area where clients can **join**. It doesn't reduce the area where the radio **interferes**: the power is the same. Only less power, another antenna or another channel does that.
 
@@ -88,15 +88,16 @@ Minimum power to set   5 + 6              =  11 dBm
 
 The neighbors are close by radio, and the users aren't. A **minimum** of 11 dBm meets the requirement on the floor. The price is more co-channel interference between these access points, so check the channels.
 
-**Case 2, the phones.** The maximum of the profile is 20 dBm, and the phones transmit at 14 dBm. Near the edge, a phone receives −67 dBm from an access point at 20 dBm. On the same path, with the same antennas, the access point hears the phone 6 dB weaker, at −73 dBm. The user hears and isn't heard. Lower the **maximum** to a value that the phones can answer, and place the access points closer.
+**Case 2, the phones.** The maximum of the profile is 20 dBm, and the phones transmit at 14 dBm. Near the edge, a phone receives −67 dBm from an access point at 20 dBm. On the same path, with the same antennas, the access point hears the phone 6 dB weaker, at −73 dBm. Lower the **maximum** to a value that the phones can answer, and place the access points closer.
 
 | Need | Setting | Side effect to check |
 | --- | --- | --- |
 | Users far below, or rooms along a corridor | Higher minimum | More interference |
+| Lecture hall that fills quickly: people absorb the signal | Minimum that the **full** room needs | More interference while it is empty |
 | Weak clients, equal links | Lower maximum | Coverage hole detection can't go above it |
 | Directional antennas, planned cells | Minimum and maximum equal or close | RRM can't absorb a failed neighbor |
 
-> **Exam trap.** The TPC threshold and the power range aren't the same tool. The threshold changes the target for all the radios of the profile. The range only stops the result at a limit.
+> **Exam trap.** The TPC threshold and the power range aren't the same tool. The threshold changes the target for all the radios of the profile. The range only stops the result at a limit. These powers don't include the antenna gain.
 
 <!-- section: rx-sop | objectives: 2.3.3 -->
 ## RX-SOP: how weak a frame the radio still listens to
@@ -109,7 +110,7 @@ RX-SOP (receive start of packet) is a level in dBm. The radio doesn't decode a f
 | Medium | −82 dBm | −78 dBm | Smaller |
 | Low | −85 dBm | −80 dBm | A little smaller |
 
-`auto` and a custom value also exist. The threshold is set for a band, or in an RF profile, so for one kind of place. It works in local, FlexConnect, bridge and Flex+Bridge modes.
+`auto` turns the function off in practice: the radio tries to decode every frame. A custom value also exists, and Cisco's guide for large venues advises it even when it equals a preset. A new threshold needs no radio reset. The threshold is set for a band, or in an RF profile, so for one kind of place. It works in local, FlexConnect, bridge and Flex+Bridge modes.
 
 What it is for: in a stadium or an auditorium, an access point hears distant cells on its channel. It ignores them, and its channel is free more often. Cisco also names clients with a weak link that stay too long on a distant access point.
 
@@ -177,4 +178,4 @@ RX-SOP comes last because it adapts to the cell that the other four have made.
 - Lowest mandatory rate: 6 Mbps for range, 12 to start, 24 in high density. Admission control needs 12.
 - A higher rate shrinks the area where clients join, not the interference.
 - Minimum power for users far below; maximum power for weak clients.
-- Higher RX-SOP threshold: smaller receive cell. Measure at the access point, keep a margin, apply it last.
+- Higher RX-SOP threshold: smaller receive cell; `auto`: no threshold in practice. Measure at the access point, keep a margin, apply it last.
