@@ -77,6 +77,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | Q-spcor-4d | 52 questions (IGMP, MLD, QoS) ; aucun écart ; une option clarifiée à la relecture |
 | Q-spcor-5c | 57 questions (NetFlow, NETCONF, RESTCONF, SNMP) ; domaine 5 complet ; deux lectures www.cisco.com avec une commande |
 | Q-spcor-4c | 58 questions (L3VPN, services partagés, PIM) ; banque SPCOR complète ; aucun écart |
+| Contrôle banque SPCOR | 1 103 questions, content:validate 0 problème, 0 avertissement ; un identifiant lu comme booléen (`off`) renommé |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
