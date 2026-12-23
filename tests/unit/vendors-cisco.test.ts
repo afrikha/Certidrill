@@ -67,6 +67,7 @@ describe("the Cisco vendor", () => {
       "https://www.law.cornell.edu/cfr/text/47/15.407",
       "https://www.etsi.org/technologies/wireless-mobile-technologies/",
       "https://spaces.cisco.com/setupguide/app-captive-portals/",
+      "https://roomos.cisco.com/xapi", "https://roomos.cisco.com/doc/TechDocs/MacroTutorial",
       "https://networkmanager.dev/docs/api/latest/nmcli.html",
       "https://ebpf.io/what-is-ebpf/",
       "https://kubernetes.io/docs/concepts/security/",
@@ -101,7 +102,7 @@ describe("the Cisco vendor", () => {
       "https://fibrechannel.org/roadmap/",
     ])
       expect(isDocsUrl(url, cisco), url).toBe(true);
-    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls", "https://opentelemetry.io/blog/", "https://developer.chrome.com/blog/", "https://slsa.dev/blog", "https://www.isa.org/membership", "https://www.law.cornell.edu/wex/", "https://spaces.cisco.com/pricing/"])
+    for (const url of ["http://www.cisco.com/x", "https://example.com/", "https://learn.microsoft.com/en-us/azure/", "https://support.apple.com/kb/index", "https://man7.org/tlpi/", "https://docs.aws.amazon.com/ec2/", "https://www.hhs.gov/about/", "https://github.com/someone/repo", "https://duo.com/pricing", "https://kubernetes.io/blog/", "https://oasis-open.github.io/other/", "https://www.cisecurity.org/controls", "https://opentelemetry.io/blog/", "https://developer.chrome.com/blog/", "https://slsa.dev/blog", "https://www.isa.org/membership", "https://www.law.cornell.edu/wex/", "https://spaces.cisco.com/pricing/", "https://roomos.cisco.com/print"])
       expect(isDocsUrl(url, cisco), url).toBe(false);
     expect(vendorOfUrl("https://www.cisco.com/c/en/us/support/index.html")?.key).toBe("cisco");
     // Learn stays Microsoft's documentation.
@@ -140,7 +141,7 @@ describe("the Cisco vendor", () => {
   });
 
   it("lists its certifications CCST, then CCNA, then CCNP", () => {
-    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi"];
+    const order = ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "clcor", "clhct"];
     const groups = groupByVendor(order.toReversed().map((code) => ({ vendor: "Cisco", code })));
     expect(groups[0]!.certifications.map((c) => c.code)).toEqual(order);
     expect(VENDORS.cisco.catalogOrder).toEqual(order);

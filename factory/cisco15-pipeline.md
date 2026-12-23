@@ -13,5 +13,6 @@ Set up on 2026-12-23, during the correction passes of wave 14, on the owner's in
 | Run | Result |
 |---|---|
 | Orchestrator | wave 15 set up |
+| R-cisco-30 (CLCOR) | v2.0 seule version, 120 min, anglais seulement ; SRST, H.323, Skinny et Jabber exclus par Cisco ; trois lectures de www.cisco.com avec un autre appel |
 
 ## Review / FIX notes
