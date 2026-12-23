@@ -25,7 +25,7 @@ IS-IS is a **link-state** protocol, like OSPF. Every router describes its links,
 
 > **Exam trap.** LSP has two meanings in this exam: link-state PDU in IS-IS, label switched path in MPLS. The context decides.
 
-IS-IS travels directly in the link-layer frame, not in IP. An adjacency can therefore form before the IP addresses are right, and a distant host can't send an IS-IS packet through routers. One instance carries IPv4 and IPv6.
+IS-IS travels directly in the link-layer frame, not in IP. A distant host therefore can't send an IS-IS packet through routers. The hellos still list the IPv4 address of the sender, and IOS XE checks by default that it is in the same subnet. One instance carries IPv4 and IPv6.
 
 <!-- section: net-address | objectives: 2.1.2 -->
 ## The NET: area and identity in one address
@@ -44,7 +44,7 @@ A common habit builds the system ID from the loopback. Take 10.0.0.21, write eac
 
 | Error | Effect |
 | --- | --- |
-| Two routers with the same system ID | They don't become neighbors; elsewhere in the area, their LSPs overwrite each other |
+| Two routers with the same system ID | Both write their LSPs under the same identity, so the others can't tell them apart |
 | Another area address on an L1 router | No L1 adjacency |
 | No NET | IS-IS doesn't start |
 
@@ -182,7 +182,7 @@ With the default route, A1 chooses B1 (10 is less than 30), and its packets for 
 
 ```text
 route-policy LEAK
-  if destination in (10.0.0.0/24 eq 32) then
+  if destination in (10.0.0.0/24 ge 25) then
     pass
   endif
 end-policy
@@ -192,13 +192,13 @@ router isis CORE
   propagate level 2 into level 1 route-policy LEAK
 ```
 
-On IOS XE, the equivalent is `redistribute isis ip level-2 into level-1`, with a route map or a distribute list, and it needs `metric-style wide`. A1 now has 10.0.0.1/32 through B2, at 50.
+On IOS XE, the equivalent is `redistribute isis ip level-2 into level-1`, with a route map or a distribute list, and it needs `metric-style wide`. The policy passes the lengths 25 to 32, which include the loopbacks. A1 now has 10.0.0.1/32 through B2, at 50.
 
 Leaking has another use. An MPLS router needs a route to the exact /32 of a distant PE for its label path. A default route isn't enough.
 
 Could B2 learn the leaked prefix in L1 and send it back into L2? The **up/down bit** prevents this loop. The router that leaks sets the bit, and a prefix that carries it never goes up again.
 
-If the same prefix arrives by several ways, its type decides before its metric: L1, then L2, then a prefix leaked from L2 into L1.
+If the same prefix arrives by several ways, its type decides before its metric (RFC 5302, section 3.2): L1, then L2, then a prefix leaked from L2 into L1.
 
 > **Exam trap.** L1 routers without a default route: look for the attached bit of the L1/L2 routers. L1 routers with a default route but a bad exit: this isn't a fault. It is the normal choice of the closest router.
 
@@ -213,7 +213,7 @@ router isis CORE
   summary-prefix 10.10.32.0/21 level 2
 ```
 
-On IOS XE, the command is `summary-address 10.10.32.0 255.255.248.0 level-2`. The backbone receives one prefix, with the **smallest** metric of the networks inside. If only B1 has the command, B2 continues to send the eight networks, and the longest match attracts their traffic to B2. Leave the /32 loopbacks out of summaries, because of the label paths.
+On IOS XE, the command is `summary-address 10.10.32.0 255.255.248.0 level-2`. The backbone receives one prefix, with the **smallest** metric of the networks inside. If only B1 has the command, B2 continues to send the eight networks, and the longest match attracts their traffic to B2. Leave the /32 loopbacks out of summaries: LDP uses a label only if the routing table contains exactly the same prefix.
 
 The **overload bit** is a message from a router: "don't use me for transit". The others calculate their paths around it, but still reach its own prefixes. Operators set it before maintenance, or after a restart until BGP has converged:
 

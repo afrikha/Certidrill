@@ -19,12 +19,13 @@ IS-IS gives each active interface a metric of **10**, whatever its speed. OSPF d
 
 By default, all the traffic uses the 1 Gbps link. With a metric plan, that link becomes a backup.
 
-Four rules complete the calculation:
+Five rules complete the calculation:
 
 - The cost of a path is the sum of the metrics of the **outgoing** interfaces, from the source to the destination.
 - Each router advertises the metric of its own side. If the two ends differ, the two directions can take different paths.
 - Two paths with the same total are used together (equal-cost multipath).
 - An interface has a metric for each level and for each address family. The same link can cost 10 in level 1 and 100 in level 2.
+- On IOS XE, a **passive** interface has a metric of 0: its prefix adds nothing to the path.
 
 > **Exam trap.** "The path has more bandwidth, so IS-IS prefers it" is an OSPF reflex. If the exhibit shows no `metric` line, count the links.
 
@@ -136,6 +137,8 @@ The adjacency and the database are healthy; the calculation isn't. The repair is
 
 The largest value of the field, 16777215, has a special meaning in RFC 5305: the link must be **left out** of the normal shortest path calculation. It can still be advertised for traffic engineering. Before work on a link, a high metric on **both** ends moves the traffic away in the two directions, without breaking the adjacency.
 
+With one topology per family (next section), the overload bit belongs to one topology: a router can refuse the IPv4 transit traffic and still carry the IPv6 one.
+
 > **Exam trap.** The overload bit acts on a router, a metric acts on a link. To empty one of the four links of a core router, don't use the overload bit.
 
 <!-- section: two-modes | objectives: 2.1.3 -->
@@ -166,7 +169,7 @@ An example shows the difference. All the metrics are 10, and the link between R1
 | Multitopology | Direct, 10 | Through R2, 10 + 10 = 20 |
 | One map for both | Direct, 10 | Direct too: there is no IPv6 on this link, so IPv6 is **lost** |
 
-The second line is the reason for the rule "same families on every interface". IOS XE enforces it: with a single topology, it checks the hellos and refuses a neighbor whose families differ. Then the adjacency fails, and IPv4 with it.
+The second line is the reason for the rule "same families on every interface". IOS XE enforces it: with a single topology, it checks the hellos and refuses a neighbor whose families differ. Then the adjacency fails, and IPv4 with it. While you add IPv6 router by router, `no adjacency-check`, in the IPv6 address family, stops this check. Remove it when all the routers have IPv6.
 
 <!-- section: topology-configuration | objectives: 2.1.3 -->
 ## Configuring the topology mode

@@ -15,6 +15,8 @@ The case: R1 (IOS XR) joins area 0 to area 10, an aggregation area with the netw
 
 An area number has 32 bits. You can write it as a number or like an address: area 10 and area 0.0.0.10 are the same area for the neighbors. On IOS XR, keep the same form in the whole configuration.
 
+One exception to "one area": on IOS XR, `multi-area-interface` adds an existing point-to-point link between two ABRs to a second area. Without it, traffic inside area 10 never uses a faster link of area 0, because an intra-area path always wins.
+
 **Addressing.** Give each area a block of consecutive networks. Area 10 has sixteen /24 networks that begin at a multiple of 16, so one prefix covers them: 10.10.32.0/20. In IPv6, 2001:db8:a:20::/64 to 2001:db8:a:2f::/64 make 2001:db8:a:20::/60.
 
 An ABR has two areas in one process. On R1:
@@ -87,7 +89,7 @@ An area with one way out doesn't need every external route.
 - Area 0 can't be a stub area or an NSSA.
 - The default route has a cost of 1. `default-cost` on the ABR changes it: with two ABRs, the lower cost becomes the main exit.
 
-In an NSSA, an ASBR writes type 7 LSAs, which other areas don't understand. An ABR **translates** them to type 5 for the backbone. If there are several ABRs, one is elected: the one with the highest router ID.
+In an NSSA, an ASBR writes type 7 LSAs, which other areas don't understand. An ABR **translates** them to type 5 for the backbone. If there are several ABRs, one is elected: the one with the highest router ID. If the ABR also redistributes routes itself, `nssa no-redistribution` keeps them out of the NSSA, and the other areas still receive them.
 
 | Requirement | Area type |
 | --- | --- |

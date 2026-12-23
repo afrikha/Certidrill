@@ -107,7 +107,7 @@ An Ethernet interface is of type **broadcast** by default. The routers of the se
 | Full adjacencies | With the DR and the BDR | With the only neighbor |
 | Type 2 LSA (network) | Created by the DR | None |
 
-The election looks at the priority first: 1 by default, and 0 for a router that must never be elected. The highest router ID breaks a tie. A better router that arrives later waits for the next election.
+The election looks at the priority first: 1 by default, and 0 for a router that must never be elected. The highest router ID breaks a tie. A better router that arrives later doesn't take the role. When the DR disappears, the BDR takes its place, and only the role of BDR is elected again.
 
 A core link has two ends, so an election is useless. Set `network point-to-point` on **both** sides.
 

@@ -24,7 +24,7 @@ A BGP session is a TCP connection to port 179. The AS number in `remote-as` deci
 
 **Why loopbacks for iBGP?** A loopback stays up while one path to it exists, so the session survives a link failure. Then two conditions appear: the IGP must carry both loopbacks, and each router must send its packets from its own loopback, with `update-source`. Otherwise the TCP connection comes from the address of the outgoing interface, which the peer doesn't know as a neighbor.
 
-**eBGP between addresses that aren't directly connected** needs `ebgp-multihop`, with a maximum number of hops, on both routers. An example is a session between the loopbacks of two border routers joined by two links.
+**eBGP between addresses that aren't directly connected** needs `ebgp-multihop`, with a maximum number of hops, on both routers. With two routers between the peers, the value is at least 3. If the peers are adjacent and only use their loopbacks, for example over two parallel links, IOS XR also has `ignore-connected-check`: it removes the check of the connected address, and a TTL of 1 is enough.
 
 | State | Meaning |
 | --- | --- |
@@ -33,7 +33,7 @@ A BGP session is a TCP connection to port 179. The AS number in `remote-as` deci
 | OpenSent, OpenConfirm | TCP is up; the routers exchange and check their OPEN messages |
 | Established | The session is up; routes can flow |
 
-The OPEN message contains the AS number, the router ID, the hold time and the **capabilities**, among them the address families. If the hold times differ, the lower one is used. The defaults are 60 seconds for the keepalive and 180 for the hold time.
+The OPEN message contains the AS number, the router ID, the hold time and the **capabilities**, among them the address families. If the hold times differ, the lower one is used. The defaults are 60 seconds for the keepalive and 180 for the hold time. On IOS XR, `timers bgp` changes them for all the neighbors, and `timers` under a neighbor wins for that session.
 
 > **Exam trap.** "Active" sounds good and isn't. It means that the TCP connection doesn't succeed. Only Established, or a number of prefixes in the summary, is a working session.
 
@@ -167,6 +167,8 @@ router bgp 64496
 
 The next hops then belong to the same protocol as the prefixes. If one session carries both, look at the next hop: on IOS XE, IPv4 prefixes over an IPv6 session need a route map with `set ip next-hop`, to give an IPv4 address that the receiver can reach.
 
+Two more rules for IOS XE. A route map entered directly under `router bgp` acts on IPv4 unicast only, so write it in the IPv6 family. And a session between link-local addresses needs the interface, with `update-source`, and a route map that sets a global IPv6 next hop.
+
 > **Exam trap.** The policy of `ipv4 unicast` does nothing for `ipv6 unicast`. "IPv4 routes arrive, IPv6 routes don't, both sessions are established" on IOS XR: look for the missing policy in the IPv6 family.
 
 <!-- section: reflector | objectives: 2.4.1 -->
@@ -203,7 +205,7 @@ router bgp 64496
 !
 ```
 
-On IOS XE, the line is `neighbor 10.0.0.1 route-reflector-client`. The reflector adds an originator ID and a cluster list, which stop loops. It normally leaves the next hop unchanged: `next-hop-self` stays on the PE.
+On IOS XE, the line is `neighbor 10.0.0.1 route-reflector-client`. The reflector adds an originator ID and a cluster list, which stop loops: a reflector ignores a route whose list already contains its own cluster ID. By default, this ID is its router ID. Two reflectors with the same cluster ID therefore refuse each other's reflected routes. A reflector normally leaves the next hop unchanged: `next-hop-self` stays on the PE.
 
 <!-- section: groups | objectives: 2.4.1 -->
 ## Groups on IOS XR
@@ -242,7 +244,7 @@ Neighbor        Spk    AS MsgRcvd MsgSent   TblVer  InQ OutQ  Up/Down  St/PfxRcd
 
 In the last column, a number means Established, with this number of prefixes received. A word is the state of a session that isn't up. The `!` marks an eBGP neighbor without an inbound or outbound policy.
 
-The summary shows one family. For IPv6, use `show bgp ipv6 unicast summary`; on IOS XE, `show bgp ipv4 unicast summary` and `show bgp ipv6 unicast summary`. A neighbor that is absent from the summary of a family isn't configured, or activated, in this family.
+The summary shows one family. On IOS XR, `show bgp summary` means IPv4 unicast, unless this default was changed. For IPv6, use `show bgp ipv6 unicast summary`; on IOS XE, `show bgp ipv4 unicast summary` and `show bgp ipv6 unicast summary`. A neighbor that is absent from the summary of a family isn't configured, or activated, in this family.
 
 <!-- section: key-points -->
 ## Key points

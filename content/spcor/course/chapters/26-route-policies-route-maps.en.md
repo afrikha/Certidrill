@@ -52,7 +52,7 @@ A **set** is a list of values with a name. It contains no `permit` and no `deny`
 
 In a prefix set, an entry without an option matches one length only. `le 26` accepts the lengths 24 to 26; `ge 28` would accept 28 to 32; `eq 28` accepts 28 only.
 
-The word `additive` keeps the communities that the customer sent. Without it, the new community replaces them.
+The word `additive` keeps the communities that the customer sent. Without it, the new community replaces them. IOS XR then keeps only the well-known ones, such as `no-export`.
 
 <!-- section: rpl-rules | objectives: 2.5.1 -->
 ## The rules that decide the result
@@ -72,7 +72,21 @@ Two more rules:
 - **Conditions read the original values.** The policy above adds 64496:500, but a later `if community matches-any (64496:500)` would test the communities as they arrived.
 - **`not` comes before `and`, and `and` before `or`.** Parentheses change the order.
 
-Follow five routes through the policy:
+The policy above tests a prefix and a community. Other conditions exist for BGP routes:
+
+| Condition | True if |
+| --- | --- |
+| `community matches-every (…)` | The route has **all** the communities of the list; `matches-any` needs one |
+| `community is-empty` | The route has no community |
+| `as-path is-local` | The AS path is empty: the route was created in this AS |
+| `as-path neighbor-is '64500'` | 64500 is the AS that sent the route, at the beginning of the path |
+| `as-path passes-through '64500'` | 64500 is anywhere in the path |
+| `as-path originates-from '64500'` | 64500 created the route, at the end of the path |
+| `as-path length ge 5` | The path has five numbers or more; `unique-length` counts a repeated number once |
+
+Two useful actions: `delete community in (64496:*)` removes the communities of the list and keeps the others, and `set med igp-cost`, toward a neighbor, copies the IGP cost of the next hop into the MED.
+
+Follow five routes through the first policy:
 
 | Route from AS 64500 | Community received | Result |
 | --- | --- | --- |
@@ -122,9 +136,10 @@ router isis CORE
 | BGP neighbor, `in` or `out` | Accepts or sends, changes the BGP attributes |
 | BGP `network`, `redistribute` | Chooses the routes that enter BGP |
 | OSPF `redistribute` | `ospf-metric`, `metric-type`, `tag` |
+| OSPF `default-information originate` | Announces the default route only if a test such as `rib-has-route in (198.51.100.0/24)` passes |
 | OSPF area, `in` or `out` | Filters type 3 LSAs, on prefixes only |
-| IS-IS `redistribute` | `level`, `isis-metric` |
-| IS-IS, between levels | Chooses the prefixes that are leaked |
+| IS-IS `redistribute` | `level`, `isis-metric`, `metric-type` (internal or external, not type 1 or 2) |
+| IS-IS `propagate`, between levels | Chooses the prefixes that are leaked: a test on the destination, no `set` |
 
 IOS XR checks the policy when it is attached. A test or a change that has no meaning at this place is refused: an OSPF metric can't be set on a BGP neighbor. So is a policy or a set that doesn't exist.
 
@@ -226,6 +241,10 @@ router isis CORE
 
 If two routers redistribute in both directions, a route can return to the protocol that it came from. Each router writes a tag when it injects a route, and refuses this tag in the other direction. In a route map, this is a `deny` entry with `match tag`, followed by a `permit` entry. In a route policy, it is an `if tag eq 500 then` with a `drop`, followed by a line that accepts.
 
+**Tags in IS-IS on IOS XE.** The tag needs `metric-style wide`. With `redistribute isis ip level-2 into level-1 route-map NAME`, a `match tag` then chooses the prefixes to leak. A summary loses the tags of its networks, unless `summary-address` has its own `tag`.
+
+**Removing a filter on IOS XE.** `no redistribute connected route-map NAME` removes only the route map in BGP and OSPF, so everything is redistributed. In IS-IS, it removes the whole command.
+
 <!-- section: compared | objectives: 2.5.1, 2.5.2 -->
 ## The two languages compared
 
@@ -240,7 +259,9 @@ If two routers redistribute in both directions, a route can return to the protoc
 | Change one rule | Write the policy again or use `edit route-policy`; applied at the commit | Add or change one entry; applied as you type |
 | Display | `show rpl route-policy NAME` | `show route-map NAME` |
 
-After a change of policy for a BGP neighbor, IOS XR evaluates the routes again by itself. On IOS XE, ask for it without closing the session: `clear ip bgp 192.0.2.6 soft in`.
+With `continue`, the route also goes through a later entry. The `set` lines run at the end: the last value wins, and `additive` communities accumulate.
+
+After a change of policy for a BGP neighbor, IOS XR can evaluate the received routes again by itself, if route refresh was negotiated or soft reconfiguration is configured. On IOS XE, ask for it without closing the session: `clear ip bgp 192.0.2.6 soft in`.
 
 > **Exam trap.** Two separate `if` blocks aren't two entries of a route map. After the first one, the policy goes on, and a `set local-preference 100` further down replaces the 200. Use `else`, `elseif` or `done`.
 
