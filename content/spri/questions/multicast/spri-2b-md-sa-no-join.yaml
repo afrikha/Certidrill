@@ -1,0 +1,45 @@
+id: spri-2b-md-sa-no-join
+objective: "2.4.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    R2 and R3 run IOS XR in AS 64496. R2 is the RP that the design foresees for all ASM groups, and it has the MSDP session with AS 64497. Hosts behind R4 have joined 233.252.0.1 but don't get the stream of the external source 203.0.113.10. R2 has no entry for this group in `show pim topology`.
+
+    Based on the exhibit, what is the cause?
+exhibits:
+  - id: ex1
+    title: { en: "Extracts, IOS XR (R3 has no MSDP configuration)" }
+    body: |
+      ```text
+      RP/0/RP0/CPU0:R2# show msdp sa-cache 203.0.113.10 233.252.0.1
+      (203.0.113.10, 233.252.0.1), RP 203.0.113.1, AS 64497, 02:14:03/00:01:47
+        Learned from peer 192.0.2.2, RPF peer 192.0.2.2
+        SAs recvd 134, Encapsulated data received: 0
+
+      RP/0/RP0/CPU0:R4# show pim group-map
+      Group Range         Proto Client  Groups RP address      Info
+      232.0.0.0/8*        SSM   config  0      0.0.0.0
+      233.252.0.0/24*     SM    static  1      10.0.0.3        RPF: Gi0/0/0/2,10.1.34.3
+      224.0.0.0/4*        SM    static  3      10.0.0.2        RPF: Gi0/0/0/1,10.1.24.2
+      ```
+body:
+  options:
+    - { id: a, text: { en: "R2 refuses the message, because it fails the peer-RPF check" } }
+    - { id: b, text: { en: "The RP of AS 64497 doesn't announce the source any more" } }
+    - { id: c, text: { en: "R4 joins the tree of an RP that doesn't know the source" } }
+    - { id: d, text: { en: "R2 has no route to the source and can't send its (S,G) join" } }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: "R2 knows the source, but a join toward it needs a receiver on R2. R4 maps 233.252.0.0/24 to 10.0.0.3, so its (*,G) join goes to R3. R3 has no MSDP session and never learns the source. R4 must use 10.0.0.2 as RP for this group."
+  options:
+    a: { en: "The entry is in the cache of R2, so the message was accepted." }
+    b: { en: "The cache entry is refreshed: its expiry timer is running and messages are counted." }
+    d: { en: "R2 has no (*,G) entry for the group, so it has no reason to join yet, whatever its route is." }
+references:
+  - title: "Multicast Command Reference for Cisco ASR 9000 Series Routers - Multicast Source Discovery Protocol Commands [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/multicast/command/reference/b-multicast-cr-asr9000/m_mr_msdp.html
+  - title: "RFC 3618: Multicast Source Discovery Protocol (MSDP)"
+    url: https://www.rfc-editor.org/rfc/rfc3618.html
