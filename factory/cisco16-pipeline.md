@@ -175,6 +175,7 @@ Set up on 2026-12-23, during the correction passes of wave 15, on the owner's in
 | FIX-spcor-course-2b (chapitres 27 à 29, 210 à 213) | sept chapitres et deux quiz modifiés, 0 problème ; quatre écarts de lecture www.cisco.com |
 | FIX-spcor-course-3 (chapitres 31 à 37) | sept chapitres et deux quiz modifiés, une panne déplacée au chapitre 32, 0 problème ; aucun écart de lecture www.cisco.com |
 | FIX-spcor-course-4 (chapitres 41 à 49) | neuf chapitres et sept quiz modifiés, réponses inchangées, 0 problème ; aucun écart de lecture www.cisco.com |
+| Clôture de la vague 16 | contrôles complets réussis : 0 problème, 561 tests, double charge en base sans changement ; titres de sources unifiés (127 pages) ; fiche docs/SPECS-CISCO-16.md |
 
 ## Review / FIX notes
 - spri 46 à 49 (rapport C-spri-9, « Doubts ») : aucune question sur le choix entre plusieurs couleurs sur IOS XR seul (RFC 9256 ou IOS XE à nommer), sur le mot `name` d'une affinité, sur la commande de disjonction stricte, sur l'annonce des SRLG par IS-IS pour SR-TE ni sur la limite de saut par défaut de l'en-tête SRv6 ; donner la preuve dans l'énoncé pour Tree SID et pour les pannes SRv6 ; H.Insert.Red est propre à l'implémentation, pas à la RFC 8986.
