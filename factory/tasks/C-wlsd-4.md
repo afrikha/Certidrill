@@ -1,0 +1,21 @@
+# Task C-wlsd-4 — role COURSE, certification WLSD (professional)
+
+Read `factory/BRIEF.md`, then `factory/BRIEF-CISCO.md` and `factory/BRIEF-EN-ONLY.md` (they override the Microsoft-specific rules) (rules + role COURSE), `factory/profiles/wlsd.md`, `content/wlsd/objectives.yaml` and `content/wlsd/course/course.yaml` (chapter titles).
+
+Write these chapters, **in English only** (`content/wlsd/course/chapters/<id>.en.md`, no `.fr.md`):
+
+- `24-rrm-ai-enhanced-rrm` — objectives: 2.3.1
+- `25-rf-radio-profiles-rx-sop` — objectives: 2.3.2, 2.3.3
+- `26-data-voice-video-design` — objectives: 2.4.1, 2.4.2
+- `27-location-design-spaces` — objectives: 2.4.3
+
+Every listed objective must appear in the `objectives:` of at least one section marker of its chapter. Check with:
+`npx tsx factory/check-cert.ts wlsd 24-rrm-ai-enhanced-rrm 25-rf-radio-profiles-rx-sop 26-data-voice-video-design 27-location-design-spaces`
+
+**English only**: localized fields `{ en: … }` only, no `fr` key, no `.fr.md` file (see `factory/BRIEF-EN-ONLY.md`).
+
+Every command, option, API call and default value (IOS XE, Windows, macOS, Linux, Python, Ansible, security tools…) checked on its official documentation.
+
+Read `factory/reports/A-wlsd.md` first (facts checked, doubts; the header of `content/wlsd/course/course.yaml` says which chapter owns a shared subject) and, in `factory/reports/R-cisco-35.md`, the features by topic (§3.2), power (§3.3), licences (§3.4), regulation (§3.5), the values on which pages disagree (§3.6), the embedded controller (§3.7), the tools (§3.8), the coverage (§3.9) and the doubts (quotes marked [WF], [WS], [LM] or [TOC]: check them on the page). WLCOR teaches RF, antennas, the 9800 configuration model, roaming, guest anchor and RRM basics; WLSI teaches location with Cisco Spaces, QoS and FlexConnect (`content/{wlcor,wlsi}/`): start where they stop, and do not copy their text or their questions. This is a design exam: a site with its requirements and constraints, then the choice that meets all of them, the missing information, the flaw of a design or the meaning of a survey result. Each wrong option breaks a requirement or a fact stated in the case, and the explanation says which. A command, an output or a heat map described as a table is evidence, never the subject. Recompute every link budget, attenuation, power budget, cell or client count, cable length and controller capacity. A value that decides is in the stem (consumption of an access point, wall loss, capacity of a model, threshold of a phone) or belongs to a named kind of network and to the current guide; never oppose two values of one row of §3.6. Catalyst 9800 and IOS XE 17.18.x only: no AireOS command, no Prime Infrastructure, no AirMagnet. Survey tools: what they are for and how to read a metric, never a menu, a price or an owner. No price or part number of a licence. Anchor priority by name (primary, secondary, tertiary), no keepalive range, "under a second" for SSO and "about a minute" for N+1. The embedded controller on access points is end of sale and never the answer for a new site. For 6 GHz, the region is in the stem. If a site refuses access, don't work around it: use another accepted source and note it. 
+
+Current names and retired products: last bullet of `factory/profiles/wlsd.md`. Verify facts on the Cisco documentation and the standards named in factory/BRIEF-CISCO.md rule 2 (www.cisco.com, developer.cisco.com, documentation.meraki.com, RFCs, IEEE, docs.ansible.com) and the additional sources of its section "Other Cisco certifications" (hosts accepted by `lib/vendors.ts`, cisco entry) with WebFetch (today is 2026-12-23); before writing questions, grep the stems already in `content/wlsd/questions/` and test different decisions. Report doubts in `factory/reports/<task id>.md`. **Final answer: ONE line** (count or files, check result, main doubt).
