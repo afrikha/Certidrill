@@ -1,0 +1,395 @@
+chapter: 21-ucs-ethernet-connectivity
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: dcid-qz-21-01
+    objective: "2.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An architect wants LACP port channels whose members end on two different devices. The two LAN switches above the UCS domain form a vPC pair.
+
+        Where is such a port channel possible?
+    body:
+      options:
+        - { id: a, text: { en: "From a rack server to both fabric interconnects" } }
+        - { id: b, text: { en: "From an array controller to both fabric interconnects" } }
+        - { id: c, text: { en: "From a fabric module (IFM) to both fabric interconnects" } }
+        - { id: d, text: { en: "From a fabric interconnect to both LAN switches" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The LAN switches are vPC peers, so together they can end one port channel. Each fabric interconnect gets its own port channel with members to both switches. The loss of a switch then removes members without a new pinning.
+      options:
+        a: { en: "Fabric interconnects don't support vPC, so they can't end one LACP port channel together. A server uses failover or teaming instead." }
+        b: { en: "The same limit applies to storage: a port channel from a controller goes to one fabric interconnect." }
+        c: { en: "Each IFM is connected to one fabric interconnect only. Its links form a port channel with this one." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+
+  # ------------------------------------------------------------------ 2
+  - id: dcid-qz-21-02
+    objective: "2.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new UCS domain will be managed by Cisco Intersight. The design document must name the policy of the domain profile that selects Ethernet end-host mode or switch mode.
+
+        Which policy is it?
+    body:
+      options:
+        - { id: a, text: { en: "Port policy" } }
+        - { id: b, text: { en: "Switch control policy" } }
+        - { id: c, text: { en: "Link control policy" } }
+        - { id: d, text: { en: "Ethernet network control policy" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The switch control policy holds the switching modes of the fabric interconnects, with one setting for Ethernet and another for Fibre Channel. End-host mode is the default for both. The choice belongs to the start of a project, because a change of Ethernet mode restarts the fabric interconnects.
+      options:
+        a: { en: "The port policy gives a role to each port and defines the port channels and pin groups. It doesn't select the mode." }
+        c: { en: "The link control policy concerns the detection of one-way links (UDLD) on uplinks." }
+        d: { en: "This policy sets, among others, the action on uplink failure for vNICs and appliance ports." }
+    references:
+      - title: "Configuring UCS Domain Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/domain_policies
+
+  # ------------------------------------------------------------------ 3
+  - id: dcid-qz-21-03
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        Each of the two fabric interconnects of a domain has four uplinks of 100 Gbps to the LAN. Every server must keep 10 Gbps toward the LAN when one fabric interconnect is lost. All the other stages are large enough.
+
+        What is the maximum number of servers in this domain?
+    body:
+      options:
+        - { id: a, text: { en: "10" } }
+        - { id: b, text: { en: "20" } }
+        - { id: c, text: { en: "40" } }
+        - { id: d, text: { en: "80" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          After the loss of a fabric interconnect, one fabric with 4 × 100 = 400 Gbps carries all the servers. With 10 Gbps for each, the maximum is 400 / 10 = 40 servers. The number of servers must be calculated from the state after the failure, not from the normal state.
+      options:
+        a: { en: "This counts a single uplink. The remaining fabric interconnect keeps its four uplinks." }
+        b: { en: "This counts half of the uplinks of the remaining fabric. That would be the case if a LAN switch were lost too, which isn't required." }
+        d: { en: "This counts the 800 Gbps of both fabrics, which exist only in normal operation. After the loss, each server would have 5 Gbps." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+
+  # ------------------------------------------------------------------ 4
+  - id: dcid-qz-21-04
+    objective: "2.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Twelve servers of a test cluster exchange data only with one another, in one VLAN. Each has a single vNIC on fabric A, without fabric failover. The domain runs in end-host mode. The cluster must keep working when fabric interconnect A stays up but loses all its uplinks.
+
+        Which design choice meets the requirement?
+    body:
+      options:
+        - { id: a, text: { en: "*Action on Uplink Fail* set to *Warning* for these vNICs" } }
+        - { id: b, text: { en: "*Action on Uplink Fail* set to *Link Down* for these vNICs" } }
+        - { id: c, text: { en: "A LAN pin group that ties these vNICs to a port channel" } }
+        - { id: d, text: { en: "Dynamic pinning of these vNICs over individual uplinks" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With *Warning*, a vNIC stays up when no uplink is left. The servers are on the same fabric and VLAN, so the fabric interconnect continues to switch their traffic locally. This setting fits here because the cluster doesn't need the LAN and doesn't rely on failover.
+      options:
+        b: { en: "*Link Down*, the default, brings the vNICs down with the last uplink. This is right when another path must take over, but here it stops the cluster." }
+        c: { en: "A pinned vNIC goes down with its target. When all the uplinks are lost, the port channel is lost too." }
+        d: { en: "Dynamic pinning finds another uplink when one fails. It has no uplink to choose when all have failed." }
+    references:
+      - title: "Configuring UCS Server Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/server_policies
+
+  # ------------------------------------------------------------------ 5
+  - id: dcid-qz-21-05
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a domain in end-host mode with dynamic pinning, each server has one vNIC per fabric. The vNICs carry VLAN 100 (production) and VLAN 900 (backup). The backup network moves to its own switches, with new uplinks. VLAN 100 is then assigned to the old uplinks only, and VLAN 900 to the new uplinks only. All the vNICs go down.
+
+        What explains the failure?
+    body:
+      options:
+        - { id: a, text: { en: "Spanning tree blocks the new uplinks to avoid a loop" } }
+        - { id: b, text: { en: "The two networks no longer have a VLAN in common" } }
+        - { id: c, text: { en: "No uplink carries all the VLANs of these vNICs" } }
+        - { id: d, text: { en: "The new uplinks aren't in the old port channel" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A vNIC is pinned to one uplink, and with dynamic pinning this uplink must carry all its VLANs. No uplink has both 100 and 900 any more, so the vNICs can't be pinned and go down. The design needs separate vNICs for production and for backup on each fabric.
+      options:
+        a: { en: "The fabric interconnects don't run spanning tree in end-host mode, and all the uplinks forward." }
+        b: { en: "This is what disjoint Layer 2 networks require: a VLAN belongs to only one of the networks." }
+        d: { en: "They must not be: a port channel can't join two networks that have to stay separate." }
+    references:
+      - title: "Cisco UCS Manager Network Management Guide Using the CLI, Release 6.0 - Upstream Disjoint Layer-2 Networks [Cisco UCS Manager] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/CLI-User-Guides/Network-Mgmt/6-0/b_cli_ucsm_network_management_guide_6_0/m_cli_upstream_disjoint_l2_networks_6-0.html
+
+  # ------------------------------------------------------------------ 6
+  - id: dcid-qz-21-06
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: single
+    stem:
+      en: |
+        A design must carry the full load of a UCS domain on one fabric when the other is lost. The exhibit gives the load and the links.
+
+        What is the minimum number of 100 Gbps LAN uplinks for each fabric interconnect?
+    exhibits:
+      - id: ex1
+        title: { en: "Load and links" }
+        body:
+          en: |
+            ```text
+            Chassis in the domain            5, with 8 compute nodes each
+            LAN traffic of a node            14 Gbps
+            Fibre Channel traffic of a node   8 Gbps
+            IFM to fabric interconnect       8 x 25 Gbps for each chassis and fabric,
+                                             shared by LAN and Fibre Channel
+            Fabric interconnect to SAN       Separate Fibre Channel uplinks
+            Fabric interconnect to LAN       Ethernet uplinks of 100 Gbps
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "3" } }
+        - { id: b, text: { en: "6" } }
+        - { id: c, text: { en: "9" } }
+        - { id: d, text: { en: "12" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The domain has 5 × 8 = 40 nodes, and one fabric must carry their LAN traffic: 40 × 14 = 560 Gbps, so six uplinks of 100 Gbps. Fibre Channel leaves through its own uplinks and doesn't count here. It counts on the chassis links: 8 × (14 + 8) = 176 Gbps, which fits in 200 Gbps.
+      options:
+        a: { en: "Three uplinks are enough only while both fabrics share the load: 560 / 2 = 280 Gbps. One fabric alone would have 300 Gbps for 560." }
+        c: { en: "This adds Fibre Channel: 40 × 22 = 880 Gbps. Both kinds of traffic share the chassis links, not the LAN uplinks." }
+        d: { en: "Twelve is the total for the two fabric interconnects. The question asks for the number on each one." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+
+  # ------------------------------------------------------------------ 7
+  - id: dcid-qz-21-07
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An architect reviews the connectivity plan of a UCS domain in Ethernet end-host mode. The LAN switches SW1 and SW2 form a vPC pair. Every line must follow what Cisco supports and recommends.
+
+        Which two lines of the exhibit must be changed? (Choose two.)
+    exhibits:
+      - id: ex1
+        title: { en: "Connectivity plan" }
+        body:
+          en: |
+            ```text
+            Line  Element           Plan
+            1     X-Series chassis  IFM 1 to fabric interconnect A, IFM 2 to B
+            2     LAN uplinks       One port channel per fabric interconnect,
+                                    with members to SW1 and SW2
+            3     Linux hosts       One vNIC on fabric A, failover enabled,
+                                    no bonding
+            4     ESXi hosts        One vNIC per fabric, failover enabled,
+                                    both active in the virtual switch
+            5     Rack servers      802.3ad bond, one vNIC on each fabric
+            ```
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Line 1" } }
+        - { id: b, text: { en: "Line 2" } }
+        - { id: c, text: { en: "Line 3" } }
+        - { id: d, text: { en: "Line 4" } }
+        - { id: e, text: { en: "Line 5" } }
+    answer: { optionIds: [d, e] }
+    explanation:
+      correct:
+        en: |
+          Fabric failover and teaming in the host are two protections for the same failure, and Cisco says not to use both together: the ESXi vNICs need failover off (line 4). An 802.3ad bond needs one LACP partner, and two fabric interconnects can't be one (line 5). The rack servers can use active-backup bonding or a single vNIC with failover.
+      options:
+        a: { en: "This is the required cabling: each IFM goes to its own fabric interconnect." }
+        b: { en: "The vPC pair can end a port channel from each fabric interconnect. The loss of a switch doesn't move any vNIC." }
+        c: { en: "One vNIC with failover and no bonding is a supported protection for a system with one interface." }
+    references:
+      - title: "Configure UCS B/C/X/S/HyperFlex-Series Team and Bond Options with the VIC Card Connected to Fabric Interconnects - Cisco"
+        url: https://www.cisco.com/c/en/us/support/docs/servers-unified-computing/ucs-b-series-blade-servers/200519-UCS-B-series-Teaming-Bonding-Options-wi.html
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+
+  # ------------------------------------------------------------------ 8
+  - id: dcid-qz-21-08
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: dragdrop
+    stem:
+      en: |
+        Four UCS domains have different requirements toward their LAN. End-host mode is preferred whenever it meets the requirements.
+
+        Match each domain of the exhibit with the design that Cisco's documentation supports for it. Each design can be used once or not at all.
+    exhibits:
+      - id: ex1
+        title: { en: "Requirements of the domains" }
+        body:
+          en: |
+            ```text
+            1  Two LAN switches. The vNICs of one application must always use
+               the uplinks reserved for it.
+            2  Two LAN switches. No path is imposed, and a vNIC must find
+               another uplink by itself when its uplink fails.
+            3  Direct links to an HSRP router pair. No other device can be
+               added, and no vNIC may be tied to an uplink.
+            4  Two customers with their own LAN switches and VLANs. The two
+               networks must never be connected.
+            ```
+    body:
+      reuse: false
+      items:
+        - { id: switch, text: { en: "Switch mode" } }
+        - { id: swpin, text: { en: "Switch mode with LAN pin groups" } }
+        - { id: ehpin, text: { en: "End-host mode with LAN pin groups" } }
+        - { id: ehdyn, text: { en: "End-host mode with dynamic pinning, all VLANs on all uplinks" } }
+        - { id: ehdis, text: { en: "End-host mode with dynamic pinning, VLANs assigned to uplinks" } }
+      targets:
+        - { id: t1, text: { en: "Domain 1" } }
+        - { id: t2, text: { en: "Domain 2" } }
+        - { id: t3, text: { en: "Domain 3" } }
+        - { id: t4, text: { en: "Domain 4" } }
+    answer:
+      mapping: { t1: ehpin, t2: ehdyn, t3: switch, t4: ehdis }
+    explanation:
+      correct:
+        en: |
+          A pin group gives the fixed path of domain 1, and dynamic pinning gives the automatic change of uplink of domain 2. For fabric interconnects cabled directly to an HSRP pair, Cisco recommends switch mode when static pinning isn't used. Domain 4 has disjoint Layer 2 networks: they exist only in end-host mode, with each VLAN assigned to the uplinks of its own network.
+      options:
+        swpin: { en: "This combination doesn't exist: static pinning isn't supported when the fabric interconnects run in switch mode." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
+      - title: "Configuring UCS Domain Policies — Intersight SaaS Help Center"
+        url: https://intersight.com/help/saas/resources/domain_policies
+
+  # ------------------------------------------------------------------ 9
+  - id: dcid-qz-21-09
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A UCS X-Series Direct domain runs in Ethernet end-host mode. A new application depends on the flooding of unknown unicast frames, and the team plans to move the whole domain to switch mode. The exhibit lists what the domain contains today.
+
+        Which three elements must be redesigned before the change? (Choose three.)
+    exhibits:
+      - id: ex1
+        title: { en: "Elements of the domain" }
+        body:
+          en: |
+            ```text
+            1  ESXi hosts with one vNIC per fabric, teamed by originating port ID
+            2  Bare-metal hosts with one vNIC and fabric failover
+            3  Backup vNICs, whose VLANs exist only on the uplinks to a separate
+               backup network
+            4  Windows hosts with one vNIC per fabric, switch-independent teaming
+            5  NFS array connected to appliance ports
+            6  One LACP uplink port channel per fabric interconnect to a vPC pair
+            ```
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Element 1" } }
+        - { id: b, text: { en: "Element 2" } }
+        - { id: c, text: { en: "Element 3" } }
+        - { id: d, text: { en: "Element 4" } }
+        - { id: e, text: { en: "Element 5" } }
+        - { id: f, text: { en: "Element 6" } }
+    answer: { optionIds: [b, c, e] }
+    explanation:
+      correct:
+        en: |
+          Three functions exist only in end-host mode here. Fabric failover (element 2) stops protecting the bare-metal hosts, which need teaming. Disjoint Layer 2 networks (element 3) aren't supported in switch mode. The X-Series Direct guide requires end-host mode for appliance ports (element 5), so the array needs another connection.
+      options:
+        a: { en: "Teaming works in the hypervisor, with one path on each fabric. It doesn't depend on a function of end-host mode." }
+        d: { en: "This teaming also works in the operating system and needs nothing from the fabric interconnects." }
+        f: { en: "Uplink port channels exist in both modes. In switch mode, spanning tree sees each port channel as one link." }
+    references:
+      - title: "Cisco UCS X-Series Direct Fabric Interconnect 9108 100G Installation and Service Guide - Connecting the Fabric Interconnect"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/x-series-direct/hw/s9108/install/ucs-x-series-direct-9108-100g/m-connecting.html
+      - title: "Cisco UCS Manager Network Management Guide Using the CLI, Release 6.0 - Upstream Disjoint Layer-2 Networks [Cisco UCS Manager] - Cisco"
+        url: https://www.cisco.com/c/en/us/td/docs/unified_computing/ucs/ucs-manager/CLI-User-Guides/Network-Mgmt/6-0/b_cli_ucsm_network_management_guide_6_0/m_cli_upstream_disjoint_l2_networks_6-0.html
+
+  # ------------------------------------------------------------------ 10
+  - id: dcid-qz-21-10
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A domain in end-host mode has 40 servers. The LAN switches SW1 and SW2 form a vPC pair. The stages below the fabric interconnects carry 100 Gbps in a single flow and aren't a limit. The requirements are:
+
+        - Each server keeps 10 Gbps toward the LAN after the loss of one fabric interconnect, or of one LAN switch.
+        - The loss of a LAN switch must not move a vNIC to another uplink or to the other fabric.
+        - One backup flow of 30 Gbps must be able to reach the LAN.
+
+        Based on the exhibit, which uplink design meets all the requirements?
+    exhibits:
+      - id: ex1
+        title: { en: "Uplinks of each fabric interconnect (FI)" }
+        body:
+          en: |
+            ```text
+            Design  Links          Form
+            1       16 x 25 Gbps   One port channel, 8 links to each switch
+            2       4 x 100 Gbps   One port channel: FI-A to SW1, FI-B to SW2
+            3       4 x 100 Gbps   One port channel, 2 links to each switch
+            4       4 x 100 Gbps   Individual links, 2 to each switch
+            ```
+    body:
+      options:
+        - { id: a, text: { en: "Design 1" } }
+        - { id: b, text: { en: "Design 2" } }
+        - { id: c, text: { en: "Design 3" } }
+        - { id: d, text: { en: "Design 4" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The need is 40 × 10 = 400 Gbps. With design 3, the loss of a fabric interconnect leaves 4 × 100 Gbps. The loss of a switch leaves 2 × 100 Gbps on each of the two fabrics, also 400 Gbps, and each vNIC stays on the same port channel. A flow uses one member of 100 Gbps, enough for 30 Gbps.
+      options:
+        a: { en: "The total is the same, and no vNIC moves. But one flow uses one member link, and a member has only 25 Gbps." }
+        b: { en: "The loss of SW1 removes all the uplinks of fabric interconnect A. Its vNICs go down, and the servers must use fabric B." }
+        d: { en: "The bandwidth is right, but each vNIC is pinned to one link. The loss of a switch forces the vNICs of its links to another uplink." }
+    references:
+      - title: "Cisco Unified Computing System Ethernet Switching Modes White Paper - Cisco"
+        url: https://www.cisco.com/c/en/us/solutions/collateral/data-center-virtualization/unified-computing/whitepaper_c11-701962.html
