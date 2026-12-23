@@ -125,6 +125,7 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 | QZ-sdsi-26 | 10 (dragdrop 1, multi 2, ordering 1, single 6), 0 problème |
 | QZ-sdsi-27 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 | FIX-sdsi-course (11-16) | 6 chapitres et 1 énoncé de quiz corrigés, 0 problème |
+| QZ-sdsi-28 | 10 (dragdrop 1, multi 3, ordering 1, single 5), 0 problème |
 
 ## Review / FIX notes
 - A-sdsi, for the writers: no question on the difference between incident handling and incident response tools, on whether FedRAMP or CMMC is a regulatory or an industry document, or on signatures that could wait (NIST IR 8547 calls their migration urgent too: the stem gives the deciding fact). HIPAA, CMMC, ISO/IEC 27001 and the GDPR text have no page that can be read from here: scope only, given in the stem, or a distractor. A stem on Duo Push says which push (standard, or with proximity verification).
@@ -192,3 +193,4 @@ Set up on 2026-12-22, during the correction passes of wave 11, on the owner's in
 - FIX-sdsi-bank-automation: human review first for sdsi-4a-ai-verdicts-for-training, sdsi-4a-api-which-control-can-act, sdsi-4b-base-image-corrected (rewritten), sdsi-4b-rule-that-never-fires (design judgment), sdsi-4b-flapping-interface (right for RFC 8641; IOS XE 17.18 accepts only a dampening period of 0). Course: 42 (only a blocking enforcement level stops the run; a new build when the base image changes), 43 (dampening period, with the limit of IOS XE 17.18).
 - FIX-sdsi-bank-risk 2: human review first for sdsi-3c-acquired-company-trust, -sensor-without-traffic, -deployment-needs-two, -metadata-credentials-stolen, -from-facts-to-tested-change, sdsi-3e-data-set-for-analysts, -company-in-eu-foreign-patients, -mailing-service-own-ads, and the PCI DSS scope questions (guidance of May 2017, version 3.2). The Commission proposed amendments to NIS2 on 2026-01-20: no question depends on them. Course: 33 (a sensor can run without traffic), 36 (recordings of calls with card data).
 - FIX-enna-course 3 (34 to 47): human review: chapter 38 (default behavior for Invalid routes on IOS XE: two Cisco pages contradict each other), chapter 43 (`logging history` and `logging snmp-trap`), enna-qz-42-09 (new prefixes).
+- FIX-sdsi-course 1 (11 to 16): human review: chapter 12 (Duo and NIST classify the push with proximity verification differently), 13 (cases where `reject` suits), 14 (five SaaS needs, order of the migration), 15 (IPS in line for a device that can't be patched). Chapters 11 and 14 are about 2,350 words.
