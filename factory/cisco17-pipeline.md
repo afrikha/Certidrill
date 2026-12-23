@@ -36,6 +36,7 @@ Set up on 2026-12-23, during the correction passes of wave 16, on the owner's in
 | Q-aitech-1a | 57 questions, 0 problème ; relues en entier |
 | C-wlsd-5 | 4 chapitres (28, 29, 210, 31), 0 problème ; calculs refaits |
 | C-wlsd-7 | 4 chapitres (36, 37, 41, 42), 0 problème ; calculs refaits ; une lecture www.cisco.com non isolée |
+| Cours WLSD | 31 chapitres, contrôle d'ensemble à 0 problème, durées de lecture calculées |
 
 ## Review / FIX notes
 - R-cisco-34 (AITECH) : aucun nom de modèle ou d'assistant du commerce ; MCP : outils, ressources et prompts seulement (roots, sampling, logging et sessions retirés ou obsolètes depuis la révision 2026-07-28) ; OWASP édition 2026, jamais de numéro ; aucune date de l'AI Act ; AI RMF 1.0 ; à revoir juste avant publication (aucun cycle de révision publié).
