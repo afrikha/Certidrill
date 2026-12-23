@@ -14,7 +14,7 @@ The same access point can serve clients, listen to the air, record frames for a 
 
 Local and FlexConnect come from the **site tag**: you design them for a whole site. The others are changes on **one** access point. Not every model supports every mode, bridge mode in particular: check Cisco's feature matrix.
 
-**Site survey** is a separate state. The access point leaves the controller, works alone and broadcasts its own survey SSID, so that an engineer can measure coverage before an installation.
+**Site survey** is a separate state. The access point leaves the controller, works alone and broadcasts its own survey SSID, so that an engineer can measure coverage before an installation. `ap-type capwap`, on the access point, ends this state.
 
 <!-- section: local-flexconnect | objectives: 4.3.1 -->
 ## Local or FlexConnect: the site tag decides
@@ -72,12 +72,12 @@ A FlexConnect access point that reaches its controller is in **connected** mode;
 | Local switching, open or WPA2-PSK | Existing **and** new clients work |
 | Local authentication, local switching | Existing and new clients work: the access point authenticates them |
 
-**Concrete case.** A branch has three WLANs: `STAFF` (802.1X, authenticated centrally, switched locally), `SCANNERS` (WPA2-PSK, switched locally) and `GUEST` (switched centrally). The WAN link goes down at 10:00. Guests are disconnected at once. Scanners work, even after a restart. A laptop connected to `STAFF` since 9:00 keeps working; a laptop switched on at 10:30 can't connect. This is the design, not a fault. To accept new 802.1X clients during a failure, the access point needs a RADIUS server that it can reach itself, or local authentication in the flex profile.
+**Concrete case.** A branch has three WLANs: `STAFF` (802.1X, authenticated centrally, switched locally), `SCANNERS` (WPA2-PSK, switched locally) and `GUEST` (switched centrally). The WAN link goes down at 10:00. Guests are disconnected at once. Scanners work, even after a restart. A laptop connected to `STAFF` since 9:00 keeps working; a laptop switched on at 10:30 can't connect. This is the design, not a fault. To accept new 802.1X clients during a failure, the access point needs a RADIUS server that it can reach itself, or local authentication. In the flex profile, `local-auth radius-server-group` names the servers of the site, and `local-auth ap username` creates local accounts.
 
 <!-- section: monitor-sniffer | objectives: 4.3.1 -->
 ## Monitor and sniffer: listening instead of serving
 
-Both modes give up client service: coverage disappears where the access point is installed.
+Both modes give up client service: coverage disappears where the access point is installed. The controller can limit the automatic containment of rogues to monitor mode access points. On the dashboard, *Air Marshal scanning* turns a dual-radio access point into the same kind of sensor.
 
 | | Monitor | Sniffer |
 | --- | --- | --- |
@@ -103,13 +103,9 @@ Points that decide a diagnosis:
 - Sniffer mode doesn't work if that interface is a Layer 3 port.
 - The 9800-CL in a public cloud doesn't support it.
 - Put the sniffer close to the client, and use a model that supports the client's modulation.
-- To see the 4-way handshake, start the capture **before** the client connects.
+- To see the 4-way handshake, start the capture **before** the client connects, or make the client connect again during the capture.
 
-Afterward, return the access point to service:
-
-```text
-WLC-1# ap name AP1 mode clear
-```
+Afterward, return the access point to service: in its settings in the web interface, choose the AP mode **Clear**. Its site tag then decides between local mode and FlexConnect.
 
 **One radio instead of the whole access point.** On models with a flexible radio, you can give the monitor or sniffer role to this radio only, with the *manual radio role*. The other radios continue to serve clients.
 
@@ -122,7 +118,7 @@ In bridge mode, access points form a mesh (chapter 31). The **root access point*
 
 Conversion adds steps:
 
-1. **Authorize the address.** MAC filtering for bridge mode access points is enabled by default. Enter the Ethernet MAC address on the controller, 12 characters **without separators**. Without this entry, the access point can't join in bridge mode.
+1. **Authorize the address.** MAC filtering for bridge mode access points is enabled by default. Enter the Ethernet MAC address on the controller, 12 characters **without separators** (the safe format: other ones may be refused). Without this entry, the access point can't join in bridge mode.
 2. **Prepare the profiles.** The authentication and authorization methods are in a **mesh profile**. The mesh profile belongs to the AP join profile, which belongs to the site tag.
 3. **Change the mode.** The access point reboots and joins again in bridge mode.
 4. **Set the role.** By default, an access point joins as a **mesh** access point. Give the root role to the one that has the cable. It reboots again.
@@ -141,7 +137,9 @@ WLC-1# ap name YARD-AP1 role root-ap
 
 By default, clients can't associate on the **backhaul** radio, and the Ethernet ports of a mesh access point are disabled.
 
-> **Exam trap.** An access point worked in local mode. After the change to bridge mode, it never comes back. Check first that its MAC address is in the controller's list, without colons or dots.
+In **Flex+Bridge** mode, the clients of a locally switched WLAN reach the wired network at the switch port of the **root** access point: this trunk must allow their VLAN.
+
+> **Exam trap.** An access point worked in local mode. After the change to bridge mode, it never comes back. Check first that its Ethernet MAC address is in the controller's list.
 
 <!-- section: management-mode | objectives: 4.3.1 -->
 ## AP mode is not management mode
@@ -160,7 +158,7 @@ WLC-1# ap name AP5 management-mode meraki
 
 Before you use this command on a CW916x, set the country in the AP join profile: a wrong country or regulatory domain blocks the change, unless you add the `force` keyword. Then claim the access point on the dashboard with its Meraki serial number and add it to a network (chapter 42). Until you do, it broadcasts none of your SSIDs.
 
-**The return isn't a controller command.** For a CW917x, an administrator uses the *migrate to WLC* action of the dashboard, and the access point reboots in WLC mode. For a CW916x, open a Meraki support ticket. In both directions, SSIDs and passwords aren't migrated: prepare them on the new platform first.
+**The return isn't a controller command.** For a CW917x, an administrator uses the *migrate to WLC* action of the dashboard, and the access point reboots in WLC mode. For a CW916x, open a Meraki support ticket. Disable **meshing** in the dashboard network first: while it is enabled, the migration is refused. In both directions, SSIDs and passwords aren't migrated: prepare them on the new platform first.
 
 On the dashboard, you don't choose between local mode and FlexConnect. The path of client traffic is a setting of each SSID (chapter 45).
 

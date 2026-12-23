@@ -37,18 +37,16 @@ WLC-1(config)# wireless country US
 WLC-1(config)# ntp server 10.10.50.5
 ```
 
-VLANs 110 and 120 are client VLANs. They need no address on the controller for centrally switched WLANs: the controller bridges the clients into the VLAN, and the network's own gateway routes them.
+VLANs 110 and 120 are client VLANs. With central switching, the controller bridges the clients into the VLAN, and the network's own gateway routes them. These VLANs need no address on the controller, with a few exceptions: the controller relays DHCP, for example to add option 82, or clients with static addresses use a VLAN group.
 
-> **Exam trap.** The web interface shows the Day 0 page again although the management address and the accounts are configured. The country code is missing. Rebooting or creating another user changes nothing.
+> **Exam trap.** The web interface shows the Day 0 page again although the management address and the accounts are configured. The country code is missing.
 
 <!-- section: country-time-certificate | objectives: 4.1.1 -->
 ## Country, time and certificate
 
-These three settings look administrative, but access points depend on them.
+**Country.** The controller holds a list of permitted countries. It must contain every country where access points are installed. With several countries in the list, set the right one for each site in the **AP join profile**. A country in a join profile works only if it is also in the controller's list. Disable the radio networks before you change this list. Controllers of the same RF group must have the same countries, in the same order: the list of the group leader decides which channels are available.
 
-**Country.** The controller holds a list of permitted countries. It must contain every country where access points are installed. With several countries in the list, set the right one for each site in the **AP join profile**. A country in a join profile works only if it is also in the controller's list. The country must match the place where the access point is installed. Disable the radio networks before you change the country list.
-
-**Time.** Cisco's installation guide sets the date and NTP in the wizard "to allow access points to join the controller": certificates have start and end dates, and the logs of several devices can be compared only if the clocks agree. Cisco also requires NTP for SNMPv3, for access point authentication and for protected management frames.
+**Time.** The date and NTP must be set before access points join: certificates have start and end dates. Cisco also requires NTP for SNMPv3, for access point authentication and for protected management frames.
 
 **Certificate.** The controller proves its identity to each access point in the DTLS exchange. The certificate that it uses is the *wireless management trustpoint*.
 
@@ -65,8 +63,6 @@ Certificate Info : Available
 Certificate Type : SSC
 Private key Info : Available
 ```
-
-The first command is typed in privileged EXEC mode, not in configuration mode.
 
 > **Exam trap.** A new 9800-CL answers to ping and its web interface works over HTTPS, but no access point joins. The HTTPS certificate says nothing about CAPWAP. Check `show wireless management trustpoint`: without a trustpoint, access points can't join a 9800-CL.
 
@@ -91,9 +87,10 @@ The profiles divide the work:
 | Flex profile | Settings of a remote site: VLANs and their ACLs, local authentication |
 | RF profile | Data rates, power and channel limits for one band |
 
-Two consequences:
+Three consequences:
 
-- The WLAN profile has **no VLAN**. The VLAN is in the policy profile. The same WLAN can therefore put clients in VLAN 110 in one building and in VLAN 120 in another: two policy profiles, two policy tags, one WLAN.
+- The WLAN profile has **no VLAN**. The VLAN is in the policy profile. The same WLAN can therefore put clients in VLAN 110 in one building and in VLAN 120 in another: two policy profiles, two policy tags, one WLAN. Without a VLAN in the profile, the controller uses VLAN ID 1, which means the **wireless management VLAN** for centrally switched clients. The VLAN *name* `default` means the real VLAN 1.
+- By default, a client that moves between two **different policy profiles** of one SSID has a slow roam, with a full authentication. Where clients roam, use the same policy profile, even in different policy tags.
 - The policy tag broadcasts a WLAN only if **both** the WLAN profile and the policy profile are enabled. Each one has its own `no shutdown`.
 
 The site tag also decides local mode or FlexConnect. With `no local-site`, its access points work in FlexConnect mode, and the tag can then hold a flex profile (chapter 44).
@@ -163,7 +160,7 @@ Why you should create your own site tags:
 
 **Effect of a change.** When you change the tags of an access point, its DTLS session is reset: the access point leaves and joins again, and its clients can lose their connection. The same happens to all access points of a site tag when you replace the join or flex profile named in it. Plan these changes for a maintenance window.
 
-**Moving to another controller.** Static tags are in the configuration of one controller. An access point that fails over to `WLC-2` finds its tags only if `WLC-2` has the same definitions, or if the access point remembers their names. `ap tag persistency enable` makes the controller save the names of the tags on its access points. It is disabled by default. `WLC-2` must still have tags with the same names.
+**Moving to another controller.** Static tags are in the configuration of one controller. An access point that fails over to `WLC-2` finds its tags only if `WLC-2` has the same definitions, or if the access point remembers their names. `ap tag persistency enable` makes the controller save the names of the tags on its access points. It is disabled by default. `WLC-2` must still define tags with the same names, and it applies **its own** content to them: the VLAN can differ. A static entry, a location or a filter on `WLC-2` comes before the saved tags.
 
 > **Exam tip.** After a failover, the access points have joined `WLC-2`, but an SSID is missing or its clients are in the wrong VLAN. Look at the tags first, with `show ap tag summary` on `WLC-2`.
 
@@ -176,6 +173,8 @@ Why you should create your own site tags:
 | `show wireless country configured` | Which countries are permitted? |
 | `show wireless management trustpoint` | Is there a certificate for access points? |
 | `show ap tag summary` | Which tags does each access point have, from which source, and are they misconfigured? |
+| `show ap tag sources` | In which order does the controller look for tags? |
+| `show ap filters active` | Which filters have a priority, and in which order? |
 | `show ap name AP1 tag detail` | Which profiles are behind the tags of AP1? |
 | `show wireless tag policy detailed WH-PTAG` | Which pairs are in this policy tag? |
 | `wireless config validate` | Does the configuration contain inconsistent references? |
@@ -198,7 +197,7 @@ WH-AP2   f866.f267.7e10  default-site-tag  default-policy-tag  default-rf-tag  N
 - Day 0 ends when the wireless management interface **and** the country code are configured.
 - A 9800-CL needs a self-signed or CA certificate for access points; an appliance uses its manufacturer certificate.
 - Policy tag = WLAN + policy profiles (what). Site tag = AP join + flex profiles (where, how). RF tag = RF profiles for 2.4, 5 and 6 GHz.
-- The VLAN is in the policy profile, not in the WLAN. Both profiles must be enabled.
+- The VLAN is in the policy profile, not in the WLAN; without one, clients land in the management VLAN. Both profiles must be enabled.
 - Order of tag sources: static, filter, AP, default. A filter needs a priority to be active.
 - A tag change makes the access point leave and join again. Avoid the default site tag.
-- Tag persistency saves tag names on the access point; the other controller must define the same tags.
+- Tag persistency saves tag names on the access point; the other controller must define the same tags, and its definitions apply.

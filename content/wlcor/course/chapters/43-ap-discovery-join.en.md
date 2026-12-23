@@ -1,4 +1,4 @@
-An access point managed by a controller leaves the box without knowing who its controller is. It must get an address, find candidate controllers, choose one, open a secure tunnel, check its software and receive its configuration. This whole sequence uses CAPWAP (RFC 5415). When an access point "doesn't join", the first question is always the same: at which step did it stop? This chapter covers objective 4.2.1 for the Catalyst 9800 (IOS XE 17.18). Tags and certificates are in chapter 41, switch ports in chapter 32, and access point modes in chapter 44. Examples use `WLC-1`, whose wireless management interface (WMI) is 10.10.20.10.
+An access point managed by a controller leaves the box without knowing who its controller is. It must get an address, find candidate controllers, choose one, open a secure tunnel, check its software and receive its configuration. This sequence uses CAPWAP (RFC 5415). When an access point "doesn't join", first ask at which step it stopped. This chapter covers objective 4.2.1 for the Catalyst 9800 (IOS XE 17.18). Tags and certificates are in chapter 41, switch ports in chapter 32, and access point modes in chapter 44. Examples use `WLC-1`, whose wireless management interface (WMI) is 10.10.20.10.
 
 <!-- section: sequence | objectives: 4.2.1 -->
 ## The sequence, step by step
@@ -53,6 +53,8 @@ SW1(dhcp-config)# domain-name example.com
 SW1(dhcp-config)# option 43 hex f108.0a0a.140a.0a0a.140b
 ```
 
+The internal DHCP server of the 9800 doesn't support option 43. With it, use DNS, a broadcast in the subnet of the WMI, or a static entry.
+
 DHCP **option 60** goes the other way: the access point announces its type with it, so a server can send option 43 only to access points. It is optional.
 
 **DNS** needs three things: a DNS server and a domain name in the DHCP lease, and a record for `cisco-capwap-controller` in this domain. If the lease contains no domain name, the access point can't build the full name.
@@ -82,13 +84,15 @@ WLC-1# ap name AP1 controller primary WLC-1 10.10.20.10
 WLC-1# ap name AP1 controller secondary WLC-2 10.10.20.11
 ```
 
-The name must be the exact name of the controller. *AP priming profiles* apply the same settings to a group of access points selected by a filter.
+The name must be the exact name of the controller. *AP priming profiles* apply the same settings to a group of access points selected by a filter. They work only with `priming-override`, which is disabled by default.
 
 **Backup controllers of the join profile** are a different setting. They come after the three controllers of the access point: primary, secondary, tertiary, primary backup, secondary backup. They serve during a failure and don't replace the values configured on the access point.
 
 **AP fallback**, enabled by default, makes the access point return to its **primary** controller when it is available again. The return can interrupt its clients, so some administrators prefer to disable it and move the access points at night.
 
 > **Exam trap.** After maintenance, all access points of a site are on `WLC-2`, although `WLC-1` works again. Either fallback is disabled, or the access points have no primary controller. In the second case, nothing tells them that `WLC-1` is the right one.
+
+**Failover priority** decides which access points are accepted first when the controller hasn't enough capacity for all. It goes from 1, the default and the lowest, to 4. It doesn't choose the controller.
 
 <!-- section: nat | objectives: 4.2.1 -->
 ## Access points on the other side of NAT
@@ -118,12 +122,12 @@ The country affects access points in three ways, depending on their generation.
 
 For a `-ROW` access point, the country of the join profile must **also** be in the controller's list; otherwise it is ignored.
 
-A **global-use** access point learns its country from satellite positioning (GNSS), from a neighbour that already has one, from the dashboard, or from a *regulatory activation file* loaded on the controller. You can't type it by hand on the controller. In `show ap summary`, an unresolved country appears as `-UN`.
+A **global-use** access point learns its country from satellite positioning (GNSS), from a neighbour that already has one, from the dashboard, or from a *regulatory activation file* loaded on the controller. You can't type it by hand on the controller, but the AP join profile must contain the same country; otherwise, the radios may stay down. In `show ap summary`, an unresolved country appears as `-UN`.
 
 The same access points can work with the cloud or a controller, and this changes the first start:
 
 1. A fast check first: DHCP option 43 with the type **`f3`**, or the DNS name `cisco-automigrate`. With it, the access point goes to the controller without waiting for the cloud.
-2. Then the Meraki cloud, for several minutes. If the access point has been claimed in a network, it stays in Meraki mode.
+2. Then the Meraki cloud, for several minutes. If the access point has been claimed in a network, it stays in Meraki mode, provided that it has internet access and that nothing in its VLAN, DHCP or DNS leads it to a controller (chapter 42).
 3. Then the normal search: option 43 with type `f1`, `cisco-capwap-controller`, broadcast.
 
 By default, the controller doesn't answer the **broadcast** of such an access point for its first migration. `capwap-discovery onboarding all` in the AP join profile permits it.
@@ -133,7 +137,7 @@ By default, the controller doesn't answer the **broadcast** of such an access po
 <!-- section: failures | objectives: 4.2.1 -->
 ## When the access point doesn't join
 
-Start on the controller:
+On the controller:
 
 | Command | Use |
 | --- | --- |
@@ -141,9 +145,12 @@ Start on the controller:
 | `show wireless stats ap discovery` | Has a Discovery Request arrived at all? |
 | `show wireless stats ap join summary` | Status, last failure phase and last disconnect reason for each access point |
 | `show wireless stats ap history` | Joins and disconnections over time |
+| `show ap uptime` | Time since the start, and since the last join. Long and short: CAPWAP was lost, without a restart |
 | `show wireless management trustpoint` | Certificate of the controller |
 
 On the access point: `debug capwap client events` and `debug dtls client error`. In an SSH session, add `terminal monitor`, or no message appears. For a detailed trace, use a radioactive trace with the MAC address of the access point (chapter 63).
+
+If access points on different switches disconnect at the same moment, check whether the same internal process (WNCD) of the controller serves them, with `show wireless loadbalance ap affinity`, then the CPU load of this process.
 
 The last phase leads to the cause:
 
@@ -151,13 +158,15 @@ The last phase leads to the cause:
 | --- | --- |
 | No address on the access point | VLAN of the switch port, native VLAN of a trunk, DHCP scope |
 | An address, but no discovery seen on the controller | Option 43 value, DNS name and domain, route, UDP 5246 |
-| Discovery is answered, DTLS fails | Trustpoint, expired certificate, clock; public or private address in the answer |
+| Discovery is answered, DTLS fails | Trustpoint, expired certificate; public or private address in the answer |
 | Failure in Join, reason *AP Auth Failure* | List of authorized access points |
 | Image download again and again | Interrupted transfer, free space on the access point, expired certificate |
 | Joined, but radios down | Country |
 | Joined, but no SSID | Tags (chapter 41), not the join process |
 
-**Certificates and time.** An access point with an expired certificate is refused, and the controller logs `%PKI-3-CERTIFICATE_INVALID_EXPIRED`. Cisco documents a certificate map with `allow expired-certificate` for this case. Cisco's setup guide configures the date and NTP so that access points can join: check the clock with `show clock` before you replace any equipment.
+**Certificates and time.** An access point with an expired certificate is refused, and the controller logs `%PKI-3-CERTIFICATE_INVALID_EXPIRED`. Cisco documents a trustpool policy for this case: `match certificate`, the name of a certificate map, and `allow expired-certificate`. The controller's date must be right before access points join: check it with `show clock`.
+
+**The controller's certificate has changed.** If the management trustpoint is a certificate of the company's CA (LSC), access points with a manufacturer certificate (MIC) are refused by default; `ap auth-list ap-cert-policy allow-mic-ap` lets them join. On an appliance, `no wireless management trustpoint` returns to the manufacturer certificate.
 
 **Authorization list.** The controller can accept only known access points, by Ethernet MAC address, locally or through RADIUS:
 
@@ -169,9 +178,9 @@ WLC-1(config)# ap auth-list method-list AP-AUTH
 WLC-1(config)# username f866f2677dfb mac
 ```
 
-Write the address without separators. When the list is enabled, access points that have already joined stay connected, and an unknown one is refused the next time that it tries to join.
+On the command line, write the address without separators. Later releases may accept other formats, but this one always works. When the list is enabled, access points that have already joined stay connected, and an unknown one is refused the next time that it tries to join.
 
-**Concrete case.** A branch receives five access points. They have addresses in 10.10.30.0/24, and `show wireless stats ap discovery` on `WLC-1` shows nothing from them. The DHCP scope contains `f104.0a0a.0a14`. Decoded, this is 10.10.10.20, not 10.10.20.10: the last two bytes are reversed. The access points send their requests to a wrong address, so the problem isn't the certificate or the country: those steps haven't been reached yet.
+**Concrete case.** A branch receives five access points. They have addresses in 10.10.30.0/24, and `show wireless stats ap discovery` on `WLC-1` shows nothing from them. The DHCP scope contains `f104.0a0a.0a14`. Decoded, this is 10.10.10.20, not 10.10.20.10: the last two bytes are reversed. The access points send their requests to a wrong address.
 
 > **Exam trap.** Don't fix a later step than the one that fails. A country, a tag or an image can't explain an access point whose Discovery Request never arrived.
 

@@ -10,7 +10,7 @@ With the Meraki dashboard there is no controller to install: the management plan
 | **Network** | Devices, their shared configuration, their clients and statistics | One per site or branch, as a general rule |
 | **Device** | One access point, switch or other appliance, with its own name, tags, notes and address | The network that it belongs to |
 
-**Organizations are independent.** Licences, inventory and configuration stay inside each one. You can't copy a configuration from one organization to another, and you can't drag a device across: remove it from the first, then add it to the second. A company normally has one organization with many networks; a service provider has one per customer.
+**Organizations are independent.** Licences, inventory and configuration stay inside each one. You can't copy a network from one organization to another, and you can't drag a device across: remove it from the first, then add it to the second. A company normally has one organization with many networks; a service provider has one per customer, and can create a new one by **cloning** another: administrators and templates are copied, but no network, device or licence.
 
 **The region is permanent.** When you create an organization, you choose the region where its data is hosted. It can't be changed afterwards, and networks can't move between organizations of different regions.
 
@@ -40,6 +40,8 @@ Three starting points are offered:
 | **Clone** of a network | A copy of its settings, without the local settings of devices, such as static addresses | Independent: a change in the original isn't copied |
 | **Bind to a template** | The network inherits the template | A change in the template reaches all bound networks |
 
+An **existing** network can also be bound to a template: it loses its current configuration. To copy settings between two existing networks, use *Configuration Sync*; neither network can be combined or bound to a template.
+
 **The default SSID.** A new wireless or combined network created with the default configuration already has one active SSID, named after the network. The others are disabled. Since June 2025, the first SSID uses WPA2 with a random 30-character password, and no longer an open SSID. Its clients get their addresses from the access point (NAT mode). Change this SSID or disable it before you install the access points: otherwise it is on the air as soon as they connect.
 
 > **Exam trap.** Clone or template? If headquarters must change a setting once for 200 shops, choose the **template**.
@@ -47,7 +49,7 @@ Three starting points are offered:
 <!-- section: templates-tags | objectives: 4.1.1 -->
 ## Templates and tags
 
-A template fits many sites with nearly the same design. A bound network can still have some **local overrides**. For wireless networks, these are the name and state of SSIDs, SSID availability and the radio settings.
+A template fits many sites with nearly the same design. A bound network can still have some **local overrides**. For wireless networks, these are the name and state of SSIDs, a part of access control (some encryption and splash page options), SSID availability and the radio settings.
 
 An override has priority over the template. If you change the same option in the template later, the network with the override doesn't follow. To clear overrides, unbind the network and bind it again; for a template that contains only wireless, you can also revert them from the templates page.
 
@@ -60,7 +62,7 @@ When you unbind a network, you choose: keep the current configuration, or return
 | Network tag | A network | Give an administrator rights on all networks with this tag; reports |
 | Device tag | An access point or another device | Choose which access points broadcast an SSID (chapter 45); reports |
 
-Device tags contain no space and no comma. They have nothing in common with the policy, site and RF tags of a Catalyst 9800, which carry profiles.
+Device tags contain no space and no comma, and they are case sensitive: `Floor1` isn't `floor1`. They have nothing in common with the policy, site and RF tags of a Catalyst 9800, which carry profiles.
 
 > **Exam trap.** 199 shops follow a change in the template and one doesn't. If its access points are online, look for a local override of the same option.
 
@@ -101,7 +103,7 @@ At the first start, an access point needs three things from the local network.
 | Name resolution | A DNS server that can resolve the names of the Meraki cloud |
 | Outbound connections | The tunnel to the cloud is always opened **by the device**: UDP 7351 for most devices, or TCP 443 depending on the model and firmware; NTP on UDP 123 |
 
-No inbound rule is needed. The exact list of addresses and ports depends on the region and the devices: read it on the dashboard's **Firewall info** page. If UDP 7351 is blocked, devices that use it fall back to HTTP or HTTPS, and the dashboard reports the *backup cloud connection*. The network works, but configuration updates and live tools can be slower.
+No inbound rule is needed. The exact list of addresses and ports depends on the region and the devices: read it on the dashboard's **Firewall info** page. If UDP 7351 is blocked, devices that use it fall back to HTTP or HTTPS, and the dashboard reports the *backup cloud connection*. The network works, but configuration updates can be slower.
 
 **A static address** can be set in two places:
 
