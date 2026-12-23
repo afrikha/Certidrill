@@ -34,6 +34,8 @@ R1 is absent, and R3 is L2 only, although both should share area 49.0001 with R2
 
 IS-IS pads its hellos to the interface MTU, so a mismatch stops the adjacency. Turning the padding off hides the fault: the adjacency comes up, then large LSPs are lost. Correct the MTU instead. On IOS XR, the interface MTU includes the Ethernet header, 14 bytes more than on IOS XE.
 
+One common area address is enough for an L1 adjacency. To change the address of an area without losing the adjacencies, add a NET with the new area on every router, then remove the old NET from one router after the other (RFC 1195).
+
 > **Exam trap.** Different hello timers don't explain a missing IS-IS adjacency. That is an OSPF reflex.
 
 <!-- section: metric-styles | objectives: 1.3.1 -->
@@ -68,7 +70,7 @@ Only R2 offers an exit. If R3 should offer one too, the fault is on R3, not on R
 
 | Symptom | Cause | Repair |
 | --- | --- | --- |
-| No router sets the bit; R1 has no default route | No L2 adjacency toward another area, or the same area address used everywhere | Restore L2, correct the NETs |
+| No router sets the bit; R1 has no default route | R2 and R3 see no other area through L2: adjacency lost, or wrong area address in a NET | Restore L2, correct the NETs |
 | The bit is set, but R1 has no default route | R1 has `attached-bit receive ignore` | Remove it |
 | R1 sends traffic to R2, which drops it | R2 has `attached-bit send always-set` and has lost L2 | Remove `always-set` |
 | R1 uses R2 although R3 is better for R5 | Normal: the closest exit, not the best one | Leak the prefixes |
@@ -91,7 +93,7 @@ Leaking gives R1 the exact prefix. It also helps BGP, which compares the IGP cos
 
 ```text
 prefix-set LOOPBACKS
-  10.0.0.0/24 eq 32
+  10.0.0.0/24 ge 25
 end-set
 !
 route-policy LEAK-LOOPBACKS
@@ -106,6 +108,8 @@ router isis CORE
  !
 !
 ```
+
+In this network, 10.0.0.0/24 contains loopbacks only. `ge 25` accepts the lengths 25 to 32 inside the block, so every /32. Without it, the set would contain a single prefix, 10.0.0.0/24, and no loopback would pass.
 
 On IOS XE, the command is `redistribute isis ip level-2 into level-1`, with a route map or a distribute list. It works only with `metric-style wide`.
 

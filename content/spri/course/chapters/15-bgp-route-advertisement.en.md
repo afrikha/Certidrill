@@ -76,7 +76,7 @@ IOS XE behaves differently: without a filter, it sends and accepts all routes. A
 
 The third line is the usual way for a provider to announce its own block: the static route is always there, and the more specific routes carry the traffic.
 
-The opposite path, from BGP to the IGP, has a trap too. By default, neither IOS XR nor IOS XE redistributes iBGP routes into an IGP. The command `bgp redistribute-internal` permits it, at the risk of a loop. A provider avoids the need: the core reaches the next hops with the IGP and carries the traffic with labels (chapter 42).
+The opposite path, from BGP to the IGP, has a trap too. By default, neither IOS XR nor IOS XE redistributes iBGP routes into an IGP. The command `bgp redistribute-internal` permits it, at the risk of a loop. On IOS XR, it takes effect after `clear route *`, which reinstalls the BGP routes in the routing table. A provider avoids the need: the core reaches the next hops with the IGP and carries the traffic with labels (chapter 42).
 
 <!-- section: not-sent | objectives: 1.5.1 -->
 ## The route is in the table, but not sent
@@ -93,7 +93,7 @@ BGP sends its **best** path only, unless additional paths are configured. Then o
 | The prefix is suppressed by an aggregate | The aggregate has `summary-only` | Remove it, or let this prefix through |
 | No reason in the output | The outbound policy drops the route | Read the policy (chapter 37) |
 
-`Not advertised to any peer` is only the symptom: all these cases can produce it. On IOS XE, `show ip bgp neighbors 10.0.0.12 advertised-routes` is the equivalent of the IOS XR command `show bgp advertised neighbor 10.0.0.12 summary`.
+`Not advertised to any peer` is only a symptom, with several possible causes: look for the evidence of the table. On IOS XE, `show ip bgp neighbors 10.0.0.12 advertised-routes` is the equivalent of the IOS XR command `show bgp advertised neighbor 10.0.0.12 summary`.
 
 <!-- section: not-accepted | objectives: 1.5.1 -->
 ## The route is sent, but not accepted
@@ -160,7 +160,7 @@ BGP doesn't wait for a periodic scan to see a next hop change. The routing table
 
 BGP can have a best path and still lose the last gate. The routing table compares the administrative distance: on both systems, 20 for eBGP and 200 for iBGP by default. OSPF has 110, IS-IS 115 and a static route 1.
 
-Suppose that PE2 learns 203.0.113.0/24 from PE1 by iBGP and that somebody also redistributes it into OSPF. OSPF wins with 110 against 200. The BGP path stays best in the BGP table, and `show route 203.0.113.0/24` shows an OSPF route. On IOS XE, `show ip bgp rib-failure` lists such prefixes. The right fix is to stop the redistribution, not to change the distances.
+Suppose that PE2 learns 203.0.113.0/24 from PE1 by iBGP and that somebody also redistributes it into OSPF. OSPF wins with 110 against 200. The BGP path stays best in the BGP table, and `show route 203.0.113.0/24` shows an OSPF route. On IOS XE, `show ip bgp rib-failure` lists such prefixes. IOS XE still advertises them to its BGP peers. With `bgp suppress-inactive`, it stops for those whose next hop in BGP isn't the one in the routing table. The right fix is to stop the redistribution, not to change the distances.
 
 <!-- section: key-points -->
 ## Key points

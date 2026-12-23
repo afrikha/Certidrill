@@ -28,7 +28,7 @@ The **NET** (network entity title) is the address of the router in IS-IS. Read i
 
 Many operators build the system ID from the loopback. Write 10.0.0.1 with three digits per byte, 010.000.000.001, then cut it in groups of four: 0100.0000.0001. This is a habit, not a rule.
 
-An instance may have several NETs, with the same system ID and different areas: this helps to merge or split areas.
+An instance may have several NETs, with the same system ID and different areas: this helps to merge or split areas, or to change an area address (chapter 13).
 
 > **Exam trap.** The area address isn't always four digits, and it doesn't come from the interface. Count from the right: one byte of selector, six bytes of system ID. What remains is the area.
 
@@ -42,6 +42,8 @@ In OSPF, each **interface** has an area, so the border runs through the ABR. In 
 | L1 | Its own area | L1 or L1/L2 routers with a common area address |
 | L2 only | The backbone | L2 or L1/L2 routers of any area |
 | L1/L2 | Both, kept separate | Both of the above, one adjacency per level |
+
+This is the classic model. Since release 26.4.1, an IOS XR instance can also hold additional L1 areas.
 
 IOS XR and IOS XE both start as L1/L2. Cisco recommends setting the type yourself. A flat core often runs `level-2-only` everywhere: one database, and room to add L1 areas later.
 
@@ -130,6 +132,8 @@ The default of 10 has a consequence: without your own metrics, IS-IS counts hops
 **Narrow** and **wide** are two forms of the same information. Narrow metrics use the first TLVs of RFC 1195. Wide metrics use TLV 22 for neighbors and TLV 135 for IPv4 prefixes. IOS XR generates the old form for IPv4 unless you configure `metric-style wide`. Traffic engineering needs the wide form. `metric-style transition` sends and accepts both, for the time of a migration.
 
 If both protocols give the same prefix to a router, OSPF wins: 110 is lower than 115. This helps a migration: you can check IS-IS in its own database before you change the preference.
+
+To keep transit traffic away from a router, IS-IS sets the **overload bit** (`set-overload-bit` on IOS XR): the others don't cross this router, even without another path. OSPF advertises the maximum metric, 65535 (RFC 6987): with the current SPF rules, the path remains a last resort.
 
 > **Exam trap.** Both protocols look at the **type** of the route before its metric. An L1 path with a metric of 60 beats an L2 path with a metric of 20 toward the same prefix.
 

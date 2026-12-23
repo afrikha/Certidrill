@@ -70,8 +70,11 @@ Some routes are missing because the area was built that way:
 | `stub no-summary` on the ABR | The default only | None | Type 3, from the ABR |
 | `nssa` | Yes | None; its own externals are type 7 | None unless you ask |
 | `nssa default-information-originate` on the ABR | Yes | None; its own externals are type 7 | Type 7 |
+| `nssa no-summary` on the ABR | The default only | None; its own externals are type 7 | Type 3, from the ABR |
 
 All the routers of the area must agree on `stub` or `nssa`; otherwise there is no adjacency. `no-summary` is needed on the ABR only.
+
+Two rules of RFC 3101 look like faults. Unless an ABR is set to translate always, only the reachable ABR with the highest router ID translates type 7 LSAs into type 5. The type 3 default of `nssa no-summary` wins over any type 7 default.
 
 On IOS XR:
 

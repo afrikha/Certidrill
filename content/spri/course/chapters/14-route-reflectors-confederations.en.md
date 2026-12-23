@@ -137,7 +137,7 @@ A confederation splits AS 64496 into **member systems**, for example 64497, 6449
 Three rules matter when paths are compared (RFC 5065):
 
 - the confederation segments **don't count** in the length of the AS path;
-- a path learned from another member is **internal**, so a real eBGP path wins over it;
+- a path learned from another member is **internal**, so a real eBGP path wins over it. Cisco's algorithm makes no difference between `confed-external` and `confed-internal`: the IGP metric is the next step;
 - the neighboring AS, for the MED, is the first AS outside the confederation segments.
 
 On IOS XR, router R4 in member 64498:
