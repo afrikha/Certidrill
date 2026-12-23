@@ -1,0 +1,542 @@
+chapter: 45-ti-lfa-ldp-migration
+questions:
+- id: spri-qz-45-01
+  objective: 4.2.3
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      The repair path that R1 calculates with TI-LFA goes from P4 to P5 over their direct link. For the destination P5, the shortest path of P4 uses other routers, because the metric of the direct link is high.
+
+      Which segment makes P4 use the direct link?
+  body:
+    options:
+    - id: a
+      text:
+        en: The prefix SID of P4
+    - id: b
+      text:
+        en: The prefix SID of P5
+    - id: c
+      text:
+        en: The adjacency SID of P4 for this link
+    - id: d
+      text:
+        en: The adjacency SID of P5 for this link
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        An adjacency SID sends the packet over one link, whatever the metrics say. It has a meaning on the router that allocated it, so P4 must read its own adjacency SID. A prefix SID always follows the shortest path of the router that reads it.
+    options:
+      a:
+        en: This segment brings the packet to P4. It says nothing about the way out of P4.
+      b:
+        en: P4 would send the packet on its shortest path to P5, which avoids the direct link.
+      d:
+        en: This segment belongs to P5 and describes the other direction, from P5 to P4.
+  references:
+  - title: "RFC 9855: Topology Independent Fast Reroute Using Segment Routing"
+    url: https://www.rfc-editor.org/rfc/rfc9855.txt
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Topology-Independent Loop-Free Alternate (TI-LFA)
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-ti-lfa.html
+- id: spri-qz-45-02
+  objective: 4.2.4
+  difficulty: 1
+  status: draft
+  type: single
+  stem:
+    en: |
+      Every router of a core runs LDP and segment routing. P3 has both kinds of label for the loopback of PE7, and nobody has changed the default preference. P3 receives a packet with the segment routing label of PE7. P3 and its next router use the same global block, and neither is connected to PE7.
+
+      What does P3 do with the packet?
+  body:
+    options:
+    - id: a
+      text:
+        en: It replaces the label with the segment routing label for PE7
+    - id: b
+      text:
+        en: It replaces the label with the LDP label of the next router
+    - id: c
+      text:
+        en: It drops the packet, because LDP is the preferred protocol
+    - id: d
+      text:
+        en: It removes the label and makes a new choice for the IP packet
+  answer:
+    optionId: a
+  explanation:
+    correct:
+      en: |
+        The preference between LDP and segment routing exists only where a router adds a label to an IP packet. A labeled packet is switched by its incoming label, and each protocol installs its own incoming labels. Here, the entry of the segment routing label leads to the same label for the next router.
+    options:
+      b:
+        en: |
+          This happens at a border where the next router doesn't know segment routing. Here, the next router runs both.
+      c:
+        en: The two protocols coexist without a conflict, because their incoming labels are different.
+      d:
+        en: |
+          P3 isn't the last router before PE7, so it keeps the packet labeled. The choice was made on the ingress router.
+  references:
+  - title: "RFC 8661: Segment Routing MPLS Interworking with LDP"
+    url: https://www.rfc-editor.org/rfc/rfc8661.txt
+- id: spri-qz-45-03
+  objective: 4.2.3
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR) protects its links with TI-LFA. The exhibit shows the interface toward P1. The risk is now a failure of P1 itself, not only of the link. R1 should use a repair path that avoids P1 when one exists, and keep the present protection in the other cases.
+
+      Which line should be added under the same address family?
+  exhibits:
+  - id: e1
+    title:
+      en: R1 (IOS XR)
+    body:
+      en: |
+        ```text
+        router isis 1
+         interface GigabitEthernet0/0/0/1
+          address-family ipv4 unicast
+           fast-reroute per-prefix
+           fast-reroute per-prefix ti-lfa
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`fast-reroute per-prefix tiebreaker srlg-disjoint index 100`"
+    - id: b
+      text:
+        en: "`fast-reroute per-prefix tiebreaker lowest-backup-metric index 100`"
+    - id: c
+      text:
+        en: "`fast-reroute per-prefix tiebreaker lc-disjoint index 100`"
+    - id: d
+      text:
+        en: "`fast-reroute per-prefix tiebreaker node-protecting index 100`"
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        The two lines of the exhibit give link protection: only the link is left out of the calculation. The node-protecting tiebreaker makes R1 prefer a path calculated without P1. It is a preference, so a prefix without such a path keeps its link protection.
+    options:
+      a:
+        en: |
+          This prefers a path without the links that share a risk with the protected link. Such a path can still cross P1.
+      b:
+        en: This compares the metrics of the candidates. The cheapest repair can go through P1.
+      c:
+        en: |
+          This prefers an outgoing interface on another line card of R1. It protects against a fault in R1, not in P1.
+  references:
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Topology-Independent Loop-Free Alternate (TI-LFA)
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-ti-lfa.html
+- id: spri-qz-45-04
+  objective: 4.2.4
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      P2 is the only mapping server of an IS-IS level, with the entry in the exhibit. The operator adds the mapping server function to P3, so that the network keeps the same labels when either of the two routers fails. Both routers announce their map.
+
+      Which entry should P3 have?
+  exhibits:
+  - id: e1
+    title:
+      en: P2 (IOS XR)
+    body:
+      en: |
+        ```text
+        segment-routing
+         mapping-server
+          prefix-sid-map
+           address-family ipv4
+            10.0.0.5/32 5 range 3
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: "`10.0.0.8/32 8 range 3`"
+    - id: b
+      text:
+        en: "`10.0.0.5/32 5 range 3`"
+    - id: c
+      text:
+        en: "`10.0.0.5/32 105 range 3`"
+    - id: d
+      text:
+        en: "`10.0.0.6/32 5 range 2`"
+  answer:
+    optionId: b
+  explanation:
+    correct:
+      en: |
+        Two mapping servers give redundancy when their maps are identical. Each prefix then keeps its SID, and so its label, whichever server is left. RFC 8661 asks for aligned and consistent mappings between the active servers.
+    options:
+      a:
+        en: |
+          This entry covers other prefixes: 10.0.0.8 to 10.0.0.10. If P2 fails, 10.0.0.5 to 10.0.0.7 lose their SIDs.
+      c:
+        en: |
+          The same prefixes would have the indexes 105 to 107 from P3. The two servers contradict each other, and the labels change.
+      d:
+        en: This gives index 5 to 10.0.0.6, which has index 6 on P2, and leaves out 10.0.0.5.
+  references:
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing Mapping Server
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-sr-mapping-server.html
+  - title: "RFC 8661: Segment Routing MPLS Interworking with LDP"
+    url: https://www.rfc-editor.org/rfc/rfc8661.txt
+- id: spri-qz-45-05
+  objective: 4.2.3
+  difficulty: 2
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 protects a link with TI-LFA. When the link fails, R1 uses its repair path at once and the traffic continues. About a second later, while the routers are converging, there is a second short loss: packets go back and forth between two routers, then everything is stable. All the routers support segment routing.
+
+      What should the operator add for this second loss?
+  body:
+    options:
+    - id: a
+      text:
+        en: The node-protecting tiebreaker for TI-LFA
+    - id: b
+      text:
+        en: A targeted LDP session to the repair node
+    - id: c
+      text:
+        en: Microloop avoidance with segment routing
+    - id: d
+      text:
+        en: BFD with a short interval on the protected link
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        The repair worked. The second loss is a microloop: the routers don't converge at the same moment, and two of them point at each other for a short time. TI-LFA doesn't treat this. Microloop avoidance is a separate function, which sends the traffic on a loop-free list of segments during the convergence.
+    options:
+      a:
+        en: This changes the repair path that R1 prefers. The first repair is already correct.
+      b:
+        en: Remote LFA uses such a session with LDP. The repair of TI-LFA needs no session and already works.
+      d:
+        en: BFD makes the detection of the failure faster. The loss comes after the detection and the repair.
+  references:
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing Microloop Avoidance
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-sr-microloop-avoidance.html
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Topology-Independent Loop-Free Alternate (TI-LFA)
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-ti-lfa.html
+- id: spri-qz-45-06
+  objective: 4.2.3
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      An operator runs OSPF and LDP on an IOS XE core. The VPN services must stay on LDP labels until next year. Before that, every prefix that has another path must get a precalculated repair in case of a link failure. In the present ring topology, many prefixes have no loop-free neighbor. The operator refuses new targeted LDP sessions. All the routers support segment routing.
+
+      Which design meets the requirements?
+  body:
+    options:
+    - id: a
+      text:
+        en: Per-prefix LFA in OSPF, with remote LFA for the prefixes that have no loop-free neighbor
+    - id: b
+      text:
+        en: Segment routing and TI-LFA in OSPF, with `sr-label-preferred` on the PE routers
+    - id: c
+      text:
+        en: Segment routing on the PE routers only, with a mapping server for the P routers
+    - id: d
+      text:
+        en: Segment routing and TI-LFA in OSPF, without a change of the label preference
+  answer:
+    optionId: d
+  explanation:
+    correct:
+      en: |
+        On IOS XE, TI-LFA in OSPF protects the LDP traffic as well as the IP traffic. Segment routing is therefore enabled for the repair paths, while the services keep their LDP labels, which are preferred by default. The repair uses SIDs from the OSPF database, so no targeted session is needed, and it doesn't depend on a loop-free neighbor.
+    options:
+      a:
+        en: |
+          Remote LFA with LDP needs a targeted session with the distant node, which the operator refuses. It also leaves some prefixes without a repair.
+      b:
+        en: |
+          The protection is right, but this command moves the traffic of the PE routers to segment routing labels now.
+      c:
+        en: |
+          A mapping server gives SIDs to routers that run only LDP. This design contains no fast reroute at all.
+  references:
+  - title: Segment Routing Configuration Guide - OSPFv2 Link-protection Topology Independent Loop Free Alternate Fast Reroute
+    url: https://www.cisco.com/c/en/us/td/docs/routers/ios-xe/segment-routing/segment-routing-guide/m_ospfv2-link-protection-ti-lfa-frr.html
+  - title: "RFC 8661: Segment Routing MPLS Interworking with LDP"
+    url: https://www.rfc-editor.org/rfc/rfc8661.txt
+- id: spri-qz-45-07
+  objective: 4.2.3
+  difficulty: 3
+  status: draft
+  type: dragdrop
+  stem:
+    en: |
+      S protects a link with TI-LFA. The exhibit describes four separate cases, each with its own metrics. For the routers on the post-convergence path from S to D, it says which ones are in the extended P-space of S and in the Q-space of D. A is a direct neighbor of S, so S leaves out the node SID of A when it would be the first segment. S uses the shortest possible list.
+
+      Match each case to the repair list that S adds. Each list is used once at most, and one list isn't used.
+  exhibits:
+  - id: e1
+    title:
+      en: "Post-convergence path in the four cases: S - A - B - C - E - D"
+    body:
+      en: |
+        ```text
+        Case   In the P-space   In the Q-space
+        1      A, B             C, E, D
+        2      A                A, B, C, E, D
+        3      A, B, C          C, E, D
+        4      A                B, C, E, D
+        ```
+  body:
+    reuse: false
+    items:
+    - id: none
+      text:
+        en: No segment
+    - id: nodeb
+      text:
+        en: Node SID of B
+    - id: nodec
+      text:
+        en: Node SID of C
+    - id: adjab
+      text:
+        en: Adjacency SID A-B
+    - id: mix
+      text:
+        en: Node SID of B, adjacency SID B-C
+    targets:
+    - id: c1
+      text:
+        en: Case 1
+    - id: c2
+      text:
+        en: Case 2
+    - id: c3
+      text:
+        en: Case 3
+    - id: c4
+      text:
+        en: Case 4
+  answer:
+    mapping:
+      c1: mix
+      c2: none
+      c3: nodec
+      c4: adjab
+  explanation:
+    correct:
+      en: |
+        In case 1, P and Q are different and adjacent: the node SID of B reaches the last P router, and the adjacency SID of B forces the link to C. In case 2, the neighbor A is in both spaces, so S only sends the packet to A, as with an LFA. In case 3, C is in both spaces, and one node SID is enough. In case 4, the last P router is A, which receives the packet directly, so only the adjacency SID from A to B is left.
+    options:
+      nodeb:
+        en: |
+          B alone would be enough if it were in both spaces. In case 1, B isn't in the Q-space: it would send the packet back toward the failed link. In case 4, B isn't in the P-space: the way to it can use the failed link.
+  references:
+  - title: "RFC 9855: Topology Independent Fast Reroute Using Segment Routing"
+    url: https://www.rfc-editor.org/rfc/rfc9855.txt
+- id: spri-qz-45-08
+  objective: 4.2.4
+  difficulty: 3
+  status: draft
+  type: ordering
+  stem:
+    en: |
+      The path from PE6 to PE1 is PE6, P5, P4, P3, P2, PE1. PE6 and P5 run only LDP. P4 runs LDP and segment routing. P3, P2 and PE1 run only segment routing, with the global block 16000 to 23999 everywhere. PE1 announces index 1 for its loopback and accepts the default removal of the label by P2. The network has no mapping server.
+
+      Which five actions happen to the transport label of a packet from PE6 to PE1, in order? To answer, move the appropriate actions from the list to the answer area and arrange them in the correct order.
+  body:
+    count: 5
+    actions:
+    - id: s1
+      text:
+        en: P2 removes label 16001
+    - id: s2
+      text:
+        en: PE6 adds the label 16001
+    - id: s3
+      text:
+        en: P4 replaces its LDP label with 16001
+    - id: s4
+      text:
+        en: P5 replaces its LDP label with 16001
+    - id: s5
+      text:
+        en: PE6 adds the LDP label that P5 gave it
+    - id: s6
+      text:
+        en: P5 replaces its LDP label with the LDP label of P4
+    - id: s7
+      text:
+        en: P3 replaces 16001 with 16001
+    - id: s8
+      text:
+        en: P4 removes its LDP label and sends an IP packet
+  answer:
+    sequence:
+    - s5
+    - s6
+    - s3
+    - s7
+    - s1
+  explanation:
+    correct:
+      en: |
+        PE6 and P5 know only LDP, so they use the labels of their next routers. P4 knows the SID of PE1 from the IGP and gives P5 an LDP label for the same prefix. It joins the two paths: LDP label in, segment routing label out. P3 keeps 16001 because the blocks are equal, and P2, the last router before PE1, removes it. This direction needs no mapping server.
+    options:
+      s2:
+        en: "PE6 doesn't understand the SIDs of the IGP: it runs only LDP."
+      s4:
+        en: P5 runs only LDP. The change of label type happens on the router that knows both, P4.
+      s8:
+        en: |
+          P4 has a label for the next part of the path. The missing mapping server matters only from segment routing to LDP.
+  references:
+  - title: "RFC 8661: Segment Routing MPLS Interworking with LDP"
+    url: https://www.rfc-editor.org/rfc/rfc8661.txt
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing Mapping Server
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-sr-mapping-server.html
+- id: spri-qz-45-09
+  objective: 4.2.4
+  difficulty: 3
+  status: draft
+  type: multi
+  stem:
+    en: |
+      On an IOS XR core, every router runs LDP and has `segment-routing mpls` in IS-IS, in one level. The mapping servers announce the SIDs of all the loopbacks, and no router announces a SID for its own. The IS-IS database of every router contains the mappings. PE1 and PE3 have `sr-prefer`. The operator wants to remove LDP, and first makes the check in the exhibit.
+
+      Which two changes are necessary before LDP is removed? (Choose two.)
+  exhibits:
+  - id: e1
+    title:
+      en: Labels for the traffic to the other PE routers
+    body:
+      en: |
+        ```text
+        Router   Segment routing labels   Labels used now
+        PE1      present for all          segment routing
+        PE2      present for all          LDP
+        PE3      present for none         LDP
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: Add `domain-wide` to the announcement on the mapping servers
+    - id: b
+      text:
+        en: Configure `segment-routing prefix-sid-map receive` on PE3
+    - id: c
+      text:
+        en: Configure `segment-routing mpls sr-prefer` on the P routers
+    - id: d
+      text:
+        en: Configure `segment-routing mpls sr-prefer` on PE2
+    - id: e
+      text:
+        en: Increase the range of the entries on the mapping servers
+    choose: 2
+  answer:
+    optionIds:
+    - b
+    - d
+  explanation:
+    correct:
+      en: |
+        PE3 has the mappings in its database but uses none of them, although segment routing is enabled: its client function, active by default, has been disabled. PE2 has the labels and still chooses LDP, which is the default, so only the preference is missing. PE1 shows that the maps are complete and that the core switches the segment routing labels.
+    options:
+      a:
+        en: |
+          This option is for clients in another IS-IS level. There is one level here, and PE3 already has the mappings in its database.
+      c:
+        en: |
+          The preference counts where a label is added to an IP packet. The P routers receive labeled packets from the PE routers.
+      e:
+        en: PE1 has a label for all the other PE routers, so the entries already cover every loopback.
+  references:
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Segment Routing Mapping Server
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-sr-mapping-server.html
+  - title: "RFC 8661: Segment Routing MPLS Interworking with LDP"
+    url: https://www.rfc-editor.org/rfc/rfc8661.txt
+- id: spri-qz-45-10
+  objective: 4.2.3
+  difficulty: 3
+  status: draft
+  type: single
+  stem:
+    en: |
+      R1 (IOS XR) protects its link to P1. TI-LFA is active on the interface, with the node-protecting tiebreaker, so R1 prefers a repair path that avoids P1. The destination is the loopback of PE6, index 6. All the routers use the global block 16000 to 23999, and each link has the same metric in both directions.
+
+      What does R1 do with a packet for PE6 when the link to P1 fails?
+  exhibits:
+  - id: e1
+    title:
+      en: Links and SIDs
+    body:
+      en: |
+        ```text
+        Link       Metric         Router   Prefix SID index
+        R1 - P1    10             P1       1
+        P1 - P5    10             P2       2
+        P5 - PE6   10             P3       3
+        R1 - P2    10             P4       4
+        P2 - P1    10             P5       5
+        R1 - P3    10             PE6      6
+        P3 - P4    60
+        P4 - P5    10
+
+        Adjacency SID of P3 for the link to P4: 24034
+        ```
+  body:
+    options:
+    - id: a
+      text:
+        en: Sends it to P2 with label 16006
+    - id: b
+      text:
+        en: Sends it to P3 with label 16006
+    - id: c
+      text:
+        en: Sends it to P3 with labels 24034, 16006
+    - id: d
+      text:
+        en: Sends it to P3 with labels 16004, 16006
+  answer:
+    optionId: c
+  explanation:
+    correct:
+      en: |
+        Without P1, the only path is R1, P3, P4, P5, PE6. P3 can't be left to its own shortest path: PE6 costs 40 through R1 and 80 through P4. It reaches P4 through R1 as well, 40 against 60. R1 must therefore use the adjacency SID of P3 for the link to P4. P4 then reaches PE6 through P5, with 16006.
+    options:
+      a:
+        en: |
+          P2 is a loop-free neighbor, and this would be the repair for the link alone. It goes through P1, which the tiebreaker avoids.
+      b:
+        en: "P3 would send the packet back to R1: 40 through R1 is less than 80 through P4."
+      d:
+        en: |
+          The shortest path of P3 to P4 goes through R1, P1 and P5, with a cost of 40. The packet would come back to R1.
+  references:
+  - title: "RFC 9855: Topology Independent Fast Reroute Using Segment Routing"
+    url: https://www.rfc-editor.org/rfc/rfc9855.txt
+  - title: Segment Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Configure Topology-Independent Loop-Free Alternate (TI-LFA)
+    url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/segment-routing/configuration/guide/b-segment-routing-cg-asr9000-26xx/configure-ti-lfa.html
