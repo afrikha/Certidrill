@@ -5,44 +5,44 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    R1 (IOS XR) must accept four prefixes from customer AS 64500: 203.0.113.0/24, its two /25 halves and 198.51.100.0/24. It must refuse everything longer than /25. The exhibit compares the routes before and after the inbound policy, which accepts the prefixes of set CUST-500 and drops the rest.
+    Customer AS 64500 announces its own prefixes to R1 (IOS XR) and those of its customer, AS 64505. R1 must accept the prefixes of set CUST-500, which contains the three /24 of the exhibit, but only if AS 64500 or AS 64505 originates them. The exhibit compares the routes before and after the inbound policy.
 
-    Which entry should replace the first line of the set?
+    Which condition should replace the one in the policy?
 exhibits:
   - id: ex1
-    title: { en: "Prefix set on R1" }
+    title: { en: "Inbound policy on R1" }
     body: |
       ```text
-      prefix-set CUST-500
-        203.0.113.0/24 ge 25,
-        198.51.100.0/24
-      end-set
+      route-policy FROM-500
+        if destination in CUST-500 and as-path originates-from '64500' then
+          pass
+        endif
+      end-policy
       ```
   - id: ex2
     title: { en: "Routes of neighbor 192.0.2.2" }
     body: |
       ```text
-      Prefix              Before the policy   After the policy
-      203.0.113.0/24      yes                 no
-      203.0.113.0/25      yes                 yes
-      203.0.113.128/25    yes                 yes
-      203.0.113.64/28     yes                 yes
-      198.51.100.0/24     yes                 yes
+      Prefix             AS path        Before the policy   After the policy
+      203.0.113.0/24     64500          yes                 yes
+      192.0.2.0/24       64500 64505    yes                 no
+      198.51.100.0/24    64500 64511    yes                 no
+      10.20.0.0/16       64500 64505    yes                 no
       ```
 body:
   options:
-    - { id: a, text: { en: "`203.0.113.0/24 le 25`" } }
-    - { id: b, text: { en: "`203.0.113.0/24 ge 24`" } }
-    - { id: c, text: { en: "`203.0.113.0/24 eq 25`" } }
-    - { id: d, text: { en: "`203.0.113.0/24`" } }
+    - { id: a, text: { en: "`destination in CUST-500 and (as-path originates-from '64500' or as-path originates-from '64505')`" } }
+    - { id: b, text: { en: "`destination in CUST-500 and as-path originates-from '64500' or as-path originates-from '64505'`" } }
+    - { id: c, text: { en: "`destination in CUST-500 and (as-path neighbor-is '64500' or as-path originates-from '64505')`" } }
+    - { id: d, text: { en: "`destination in CUST-500 and as-path originates-from '64500' and as-path passes-through '64505'`" } }
 answer: { optionId: a }
 explanation:
   correct:
-    en: "`ge 25` without `le` accepts the lengths from 25 to 32, which refuses the /24 and lets the /28 through. `le 25` starts at the length of the mask and stops at 25. It accepts the /24 and its two halves, and nothing longer."
+    en: "Only 192.0.2.0/24 is missing: it is in the set, but AS 64505 originates it. The parentheses group the two origins, so the test on the prefix applies to both. 198.51.100.0/24 has another origin and 10.20.0.0/16 isn't in the set, so R1 still refuses them."
   options:
-    b: { en: "The /24 would pass, but the maximum is 32 when only `ge` is present. The /28 would still be accepted." }
-    c: { en: "This entry accepts the two /25 only, so the /24 would still be refused." }
-    d: { en: "Without a range, the entry accepts the /24 only. The two /25 would be lost." }
+    b: { en: "`and` is evaluated before `or`. Every route that AS 64505 originates would be accepted, 10.20.0.0/16 included." }
+    c: { en: "`neighbor-is '64500'` is true for every route of this neighbor, so 198.51.100.0/24 from AS 64511 would be accepted." }
+    d: { en: "A route would need origin AS 64500 and AS 64505 in its path. None of the four routes meets both tests." }
 references:
-  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers] - Cisco"
+  - title: "Routing Configuration Guide for Cisco ASR 9000 Series Routers, IOS XR Release 26.1.x, 26.2.x, 26.3.x, 26.4.x - Implementing Routing Policy [Cisco ASR 9000 Series Aggregation Services Routers]"
     url: https://www.cisco.com/c/en/us/td/docs/routers/asr9000/software/26xx/routing/configuration/guide/b-routing-cg-asr9000-26xx/implementing-routing-policy.html
