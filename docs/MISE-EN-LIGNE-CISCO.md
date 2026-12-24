@@ -71,6 +71,8 @@ Ne pas utiliser `--apply` : cette option change les statuts dans les fichiers. T
 
 `lib/certification-data/` est rempli pour les 28 certifications : fiche de l'examen (`exam-facts.json`), certifications proches (`related.json`) et titres français (`fr-titles.json`).
 
+Le prix de `wlsd` et de `wlsi` reste vide (`null`) : la page de la certification et celle du Learning Network indiquent 300 $, leur page d'examen 400 $. À remplir quand les pages de Cisco concorderont.
+
 ### 4.4 Contrôles
 
 ```bash
