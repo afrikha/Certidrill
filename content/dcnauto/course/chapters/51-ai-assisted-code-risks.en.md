@@ -135,16 +135,16 @@ Exam questions describe a solution and ask what is dangerous. Take this one, at 
 
 | Point | Risk (OWASP Top 10 for LLM Applications, 2025) | Control |
 | --- | --- | --- |
-| Configurations sent to the provider | **Sensitive information disclosure** (LLM02) | Remove secrets, send only the useful extract, contract on retention and training, or a model hosted internally |
-| Syslog, descriptions and tickets read by the model | **Prompt injection** (LLM01), indirect | Treat as data, limit what the model can trigger |
-| Libraries, collections and models that are used | **Supply chain** (LLM03) | Approved sources, pinned versions, scan |
-| Knowledge base of runbooks | **Data and model poisoning** (LLM04) | Control who writes to it, review changes |
-| Commands sent without a check | **Improper output handling** (LLM05) | Validate with code, as input from an unknown user |
-| `network-admin` account, automatic execution | **Excessive agency** (LLM06) | Least privilege, human approval |
-| Passwords or access rules written in the system prompt | **System prompt leakage** (LLM07) | No secret in the prompt; authorization enforced outside the model |
-| Vector database of a RAG that mixes teams or tenants | **Vector and embedding weaknesses** (LLM08) | Access rights in the search, verified and labeled documents |
-| Wrong diagnosis stated with confidence | **Misinformation** (LLM09) | Quote the source data, check on the device |
-| Loop of requests | **Unbounded consumption** (LLM10) | Quotas, rate limit, timeout |
+| Configurations sent to the provider | **Sensitive information disclosure** | Remove secrets, send only the useful extract, contract on retention and training, or a model hosted internally |
+| Syslog, descriptions and tickets read by the model | **Prompt injection**, indirect | Treat as data, limit what the model can trigger |
+| Libraries, collections and models that are used | **Supply chain** | Approved sources, pinned versions, scan |
+| Knowledge base of runbooks | **Data and model poisoning** | Control who writes to it, review changes |
+| Commands sent without a check | **Improper output handling** | Validate with code, as input from an unknown user |
+| `network-admin` account, automatic execution | **Excessive agency** | Least privilege, human approval |
+| Passwords or access rules written in the system prompt | **System prompt leakage** | No secret in the prompt; authorization enforced outside the model |
+| Vector database of a RAG that mixes teams or tenants | **Vector and embedding weaknesses** | Access rights in the search, verified and labeled documents |
+| Wrong diagnosis stated with confidence | **Misinformation** | Quote the source data, check on the device |
+| Loop of requests | **Unbounded consumption** | Quotas, rate limit, timeout |
 
 Two of these deserve details.
 

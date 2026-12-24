@@ -110,7 +110,7 @@ Checks per artifact type:
 
 Checking one answer protects one change; an automation team also needs to know how often the assistant is right.
 
-- **Groundedness.** Every factual statement should be traceable to tool output or a retrieved document. OWASP (LLM01, Prompt Injection) recommends evaluating responses with the **RAG triad**: context relevance, groundedness, and question/answer relevance. An answer that cites no tool result for a claim about device state is unverified by construction.
+- **Groundedness.** Every factual statement should be traceable to tool output or a retrieved document. OWASP, in its page on prompt injection, recommends evaluating responses with the **RAG triad**: context relevance, groundedness, and question/answer relevance. An answer that cites no tool result for a claim about device state is unverified by construction.
 - **Test sets with known answers.** Build questions against a lab topology whose correct answers you know ("Which interfaces on R1 are administratively down?"), score the assistant's answers, and rerun the set whenever the model (`LLM_MODEL`), the system prompt, the tools or the documents change. A regression shows up before production users notice it.
 - **Automatic validation.** Validate structured output with code: the proposed command against an allowlist, the generated payload against the YANG model, the playbook with `--check`.
 - **Human review with training.** OWASP recommends human oversight for critical decisions, with reviewers trained not to overrely on AI output.
