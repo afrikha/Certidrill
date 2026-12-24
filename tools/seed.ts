@@ -9,32 +9,44 @@ import { loadBank } from "../lib/content/bank";
 import { loadCourse } from "../lib/content/course";
 import { loadQuizzes } from "../lib/content/quiz";
 
+/** Reads and validates one certification: its referential, bank, course and quizzes. */
+async function load(dir: string) {
+  const content = await loadCertification(dir);
+  const bank = await loadBank(content);
+  const course = await loadCourse(content);
+  return { content, bank, course, quizzes: await loadQuizzes(content, course, bank) };
+}
+
+/**
+ * Reads and validates every certification, keeping only the ids: one id space
+ * for the whole repository (the question table), where a quiz or bank id used
+ * twice would overwrite the other.
+ */
+async function checkAll(dirs: readonly string[]) {
+  const seen = new Map<string, string>();
+  for (const [i, dir] of dirs.entries()) {
+    const { content, bank, quizzes } = await load(dir); // NOSONAR: one at a time, to bound the memory
+    const code = content.blueprint.certification.code;
+    for (const id of [...bank.questions.map((q) => q.id), ...quizzes.flatMap((q) => q.questions.map((x) => x.id))]) {
+      if (seen.has(id)) throw new Error(`question id ${id} is used by ${seen.get(id)} and ${code}`);
+      seen.set(id, code);
+    }
+    if ((i + 1) % 10 === 0 || i + 1 === dirs.length) console.log(`checked ${i + 1}/${dirs.length} certifications`);
+  }
+}
+
 async function main() {
   const db = new PrismaClient();
   try {
     const dirs = await listCertificationDirs();
     if (dirs.length === 0) throw new Error("No certification found in content/");
-    // Every certification is read and validated first, all at once (the files
-    // are independent): nothing is written unless the whole of content/ is
-    // valid. Then the writes, one certification after the other, in order.
-    const loaded = await Promise.all(
-      dirs.map(async (dir) => {
-        const content = await loadCertification(dir);
-        const bank = await loadBank(content);
-        const course = await loadCourse(content);
-        return { content, bank, course, quizzes: await loadQuizzes(content, course, bank) };
-      }),
-    );
-    // One id space for the whole repository (the question table): a quiz or bank id used twice would overwrite the other.
-    const seen = new Map<string, string>();
-    for (const { content, bank, quizzes } of loaded) {
-      const code = content.blueprint.certification.code;
-      for (const id of [...bank.questions.map((q) => q.id), ...quizzes.flatMap((q) => q.questions.map((x) => x.id))]) {
-        if (seen.has(id)) throw new Error(`question id ${id} is used by ${seen.get(id)} and ${code}`);
-        seen.set(id, code);
-      }
-    }
-    for (const { content, bank, course, quizzes } of loaded) {
+    // Every certification is read and validated first: nothing is written
+    // unless the whole of content/ is valid. Then each is read again and
+    // written, in order. Never all in memory at once: 87 certifications took
+    // more than 4 GB, which the production server does not have.
+    await checkAll(dirs);
+    for (const dir of dirs) {
+      const { content, bank, course, quizzes } = await load(dir); // NOSONAR: one at a time, see above
       const report = await seedReferential(db, content); // NOSONAR: database writes, in order
       console.log(
         `✔ ${report.certification} — blueprint ${report.blueprintVersion}: ${report.domains} domains, ${report.objectives} objectives`,
