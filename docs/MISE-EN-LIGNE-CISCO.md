@@ -103,7 +103,8 @@ cd /opt/certidrill
 df -h /          # le contenu a beaucoup grossi : vérifier la place avant de construire l'image
 docker compose exec backup pg_dump -h db -U certidrill -d certidrill -Fc -f /backups/avant-maj-$(date +%F-%H%M).dump
 git pull --ff-only --tags origin main
-APP_VERSION=$(git describe --tags --always) docker compose build migrate app
+docker compose build migrate        # une image à la fois : le 24/12/2026, le site n'a plus répondu pendant la construction des deux
+APP_VERSION=$(git describe --tags --always) docker compose build app
 docker compose run --rm migrate     # charge le contenu pendant que le site actuel tourne encore
 # seulement si la ligne précédente s'est terminée sans erreur :
 APP_VERSION=$(git describe --tags --always) docker compose up -d --no-deps app
@@ -112,6 +113,8 @@ curl -sI https://certidrill.com | head -3
 ```
 
 Le seed lit maintenant environ 60 000 questions de banque. Durées mesurées le 23/12/2026 pendant la répétition, avec d'autres travaux en cours sur la machine : 12 minutes dans une base vide, 6 min 30 quand rien ne change. Avec le `docker compose up -d --build` habituel, la nouvelle application attend la fin de ce chargement et le site peut rester coupé pendant ce temps. D'où l'ordre ci-dessus : le contenu est chargé d'abord, pendant que le site tourne, puis seule `app` est remplacée (`--no-deps` évite de relancer `migrate`). Cet ordre n'a pas été essayé sur le serveur.
+
+Le chargement affiche `checked 10/87 certifications`, etc. (tout est relu avant la moindre écriture), puis une ligne `✔` par certification. Si la commande s'arrête avant la dernière ligne `✔`, ne pas passer à `up` : garder le message affiché. `Killed` ou `heap out of memory` veut dire que la mémoire a manqué. Les certifications sont lues une à une depuis la correction du 24/12/2026 ; avant, elles étaient toutes gardées en mémoire (plus de 4 Go).
 
 À ce stade, le lot est dans le back-office, toujours invisible des candidats.
 
