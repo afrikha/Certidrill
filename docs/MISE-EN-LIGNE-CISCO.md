@@ -56,7 +56,14 @@ Reste à vérifier sur le site de Cisco, juste avant la mise en ligne, qu'aucune
 
 ### 4.2 Vérification à l'aveugle
 
-Le README la demande avant la publication. **Faite les 24 et 25/12/2026 pour 7 certifications Cisco** : `ccna`, `ccna-auto`, `ccna-cyber`, `encor`, `ccst-it`, `ccst-net` et `ccst-cyber`. Les corrections portent `version: 2` : au prochain déploiement, ces questions repassent en brouillon et sont à relire puis à republier dans le back-office. **Reste à faire pour les autres certifications Cisco** : leurs banques ont eu une passe de correction par des agents, ce qui n'est pas la même chose.
+Le README la demande avant la publication. **Faite les 24 et 25/12/2026 pour les 35 certifications Cisco.** Les questions corrigées portent `version: 2` ou plus : au prochain déploiement, elles repassent en brouillon et sont à relire puis à republier dans le back-office.
+
+Deux questions n'ont pas pu être tranchées, car les pages d'aide d'Intersight ne se lisent que dans un navigateur. Ne pas les publier avant d'avoir vérifié :
+
+| Question | À vérifier | Page |
+| --- | --- | --- |
+| `dcai-3b-pwr-mu-power-group-members` | X-Series Direct et Unified Edge sont-ils exclus des Power Groups ? | <https://intersight.com/help/saas/configure/power_groups> |
+| `dcai-3d-is-policy-on-rack-node` | Le déploiement sur un serveur rack ignore-t-il la PCIe Connectivity Policy (chercher « skip ») ? | <https://intersight.com/help/saas/resources/server_policies> |
 
 ```bash
 mkdir -p <dossier>     # hors du dépôt ; l'export ne crée pas le dossier

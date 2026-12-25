@@ -48,7 +48,7 @@ A 2.5 Gbps site therefore needs three tunnels to the primary hub, and as many to
 | Egress address | Shared with other customers | Use in a SaaS allow list |
 |---|---|---|
 | Shared pool | Yes | Weak: the list must contain all three documented IPv4 ranges, which also carry other organizations' traffic |
-| Reserved IP | No, single tenant | Identifies your organization, for IPv4 web traffic from the secure web gateway |
+| Reserved IP | No, single tenant | Identifies your organization, for web traffic from the secure web gateway (IPv4, or IPv6 on request) |
 
 Read the scope of the second line: non-web traffic, IPv6 traffic, sites loaded over QUIC and Remote Browser Isolation don't use the reserved address. An address list is also only one check; identity and multifactor authentication remain necessary.
 
