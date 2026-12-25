@@ -10,7 +10,7 @@ dab init --database-type mssql \
   --connection-string "@env('DATABASE_CONNECTION_STRING')" \
   --host-mode production \
   --auth.provider EntraID \
-  --auth.audience "api://contoso-orders" \
+  --auth.audience "<api-client-id>" \
   --auth.issuer "https://login.microsoftonline.com/<tenant-id>/v2.0"
 
 dab add Product --source SalesLT.Product --source.type table --permissions "anonymous:read"
@@ -38,7 +38,7 @@ dab start
       "authentication": {
         "provider": "EntraId",
         "jwt": {
-          "audience": "api://contoso-orders",
+          "audience": "<api-client-id>",
           "issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0"
         }
       }

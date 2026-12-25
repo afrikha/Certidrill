@@ -112,7 +112,7 @@ Sauvegardez la région primaire ; un environnement de reprise d'activité n'a en
 | **Instantané** (snapshot) | Instantanés du partage conservés dans le compte de stockage lui-même ; restauration rapide de fichiers ou du partage entier ; aucune copie hors du compte |
 | **Archivée** (vaulted, Vault-Standard) | Après chaque instantané, les données modifiées sont copiées dans le coffre : copie hors site, protection contre les rançongiciels, restauration interrégion |
 
-Limites : jusqu'à **24 instantanés planifiés par jour** et **200 points de récupération** par partage ; les points quotidiens sont conservés jusqu'à 200 jours, une rétention plus longue passe par des points hebdomadaires, mensuels et annuels. Activer la sauvegarde active aussi la **suppression réversible** au niveau du compte de stockage (14 jours) et pose un bail sur les instantanés de sauvegarde pour qu'ils ne puissent pas être supprimés par accident.
+Limites avec le niveau Snapshot : jusqu'à **24 instantanés planifiés par jour** et **200 points de récupération** par partage ; les points quotidiens sont conservés jusqu'à 200 jours, une rétention plus longue passe par des points hebdomadaires, mensuels et annuels. Activer la sauvegarde active aussi la **suppression réversible** au niveau du compte de stockage (14 jours) et pose un bail sur les instantanés de sauvegarde pour qu'ils ne puissent pas être supprimés par accident.
 
 ```bash
 az backup vault create --resource-group rg-avd-bcdr --name rsv-avd-weu --location westeurope
@@ -162,5 +162,5 @@ La **restauration du partage complet** (Full Share Restore, à l'emplacement d'o
 - Personnel : mises à jour sur place ; Intune en multisession utilise le catalogue de paramètres, pas les anneaux de mise à jour.
 - Reprise d'activité : regroupé = pool d'hôtes secondaire + Cloud Cache (actif-actif ou actif-passif) ; personnel = Site Recovery, sans basculement de test.
 - Multirégion : Cloud Cache avec le stockage local en premier, contrôleurs de domaine et serveur Entra Connect en mode intermédiaire dans la région secondaire, une galerie ou des réplicas par région ; les zones ne sont pas une reprise d'activité.
-- Sauvegarde : sauvegarde Azure Files pour les profils (instantané ou archivée, 200 points de récupération), instantanés et sauvegarde ANF, sauvegarde des machines virtuelles pour les bureaux personnels, hôtes regroupés reconstruits à partir de l'image.
+- Sauvegarde : sauvegarde Azure Files pour les profils (instantané ou archivée, 200 points de récupération avec le niveau Snapshot), instantanés et sauvegarde ANF, sauvegarde des machines virtuelles pour les bureaux personnels, hôtes regroupés reconstruits à partir de l'image.
 - Restaurer un profil par restauration au niveau de l'élément, utilisateur déconnecté.

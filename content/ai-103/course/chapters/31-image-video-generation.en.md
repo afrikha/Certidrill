@@ -98,7 +98,7 @@ The edits operation changes an existing image. All the `gpt-image` models suppor
 
 | Requirement | Technique |
 | --- | --- |
-| Replace only the sky, keep every other pixel | **Inpainting**: image + mask + prompt |
+| Replace the sky and direct the edit to that region | **Inpainting**: image + mask + prompt |
 | Change the style or mood of the whole picture | Prompt-driven edit: image + prompt, no mask |
 | Combine several pictures into a new one | Edit with several input images |
 | Keep a person's face recognizable across edits | `input_fidelity` set to high, on a model with face preservation (not `gpt-image-1-mini`) |
@@ -107,7 +107,7 @@ The edits operation changes an existing image. All the `gpt-image` models suppor
 Mask rules:
 
 - The mask is a PNG with the **same dimensions** as the input image.
-- **Fully transparent pixels** (alpha = 0) mark the area to edit; opaque pixels are kept.
+- **Fully transparent pixels** (alpha = 0) mark the area to edit; opaque pixels are outside that area. The model uses the mask as guidance and may not follow its exact shape.
 - The prompt describes the result you want, for example what must replace the masked object.
 
 ```text

@@ -50,7 +50,7 @@ A 2.5 Gbps site therefore needs three tunnels to the primary hub, and as many to
 | Shared pool | Yes | Weak: the list must contain all three documented IPv4 ranges, which also carry other organizations' traffic |
 | Reserved IP | No, single tenant | Identifies your organization, for web traffic from the secure web gateway (IPv4, or IPv6 on request) |
 
-Read the scope of the second line: non-web traffic, IPv6 traffic, sites loaded over QUIC and Remote Browser Isolation don't use the reserved address. An address list is also only one check; identity and multifactor authentication remain necessary.
+Read the scope of the second line: non-web traffic, IPv6 traffic (unless you also requested a reserved IPv6 address), sites loaded over QUIC and Remote Browser Isolation don't use the reserved address. An address list is also only one check; identity and multifactor authentication remain necessary.
 
 **Inspection can harm the application.** Microsoft asks that its Microsoft 365 traffic avoid decryption and inspection, and warns that a third-party security cloud can itself be a hairpin. If you send this traffic through such a cloud anyway, it asks you to evaluate the provider's locations and the quality of its peering with Microsoft and with your internet provider.
 

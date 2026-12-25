@@ -81,12 +81,12 @@ With Microsoft Defender, real-time protection policies cover Copilot Studio agen
 | Sessions | Applies to new sessions only |
 | Entra app for a custom provider | Single-tenant app registration with a federated identity credential (no secret) |
 
-In the Defender portal, **Settings > Security for AI > Policies & rules > Real-time protection** holds the rules: the default rule **audits** all agents; custom rules **block** selected detection types (malicious content, secret exfiltration, evasion techniques, unsafe email domain) for all or specific agents. Outputs: alerts and incidents in **Incidents & alerts**, the `BehaviorInfo`, `CloudAppEvents` and `AIAgentsInfo` tables in advanced hunting, and a **Protection status** column on the Copilot Studio Agents page.
+In the Defender portal, **Settings > Security for AI > Policies & rules > Real-time protection** holds the rules: the default rule **audits** all agents; custom rules **block** selected detection types (malicious content, secret exfiltration, evasion techniques, unsafe email domain) for all or specific agents. Outputs: alerts and incidents in **Incidents & alerts**, the `BehaviorInfo`, `CloudAppEvents` and `AgentsInfo` tables in advanced hunting, and a **Protection status** column on the Copilot Studio Agents page.
 
 ```kusto
-AIAgentsInfo
-| summarize arg_max(Timestamp, *) by AIAgentId
-| project AIAgentName, Platform, CreatorAccountUpn, AgentToolsDetails, IsBlocked
+AgentsInfo
+| summarize arg_max(Timestamp, *) by AgentId
+| project AgentName, Platform, Owners, DeclaredTools, LifecycleStatus
 ```
 
 > **Exam trap.** Blocking settings made through the existing onboarding don't migrate. Before December 23, 2026, disable it under **Settings > Security for AI > Get started > Copilot Studio**, then re-create and enable the blocking rules under **Policies & rules > Real-time protection**. After the retirement, an agent with no enabled blocking rule runs in audit mode: alerts, but nothing is blocked.

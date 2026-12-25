@@ -110,7 +110,7 @@ Les messages de conversation Teams se suppriment avec une procédure distincte, 
 <!-- section: graph-activity-logs | objectives: 2.3.3 -->
 ## Examiner avec les journaux d'activité Microsoft Graph
 
-Les journaux d'activité Microsoft Graph sont une piste d'audit de **chaque requête HTTP** que Microsoft Graph reçoit pour le locataire : applications métier, scripts et SDK, applications Microsoft, et clients d'IA qui appellent le Microsoft MCP Server for Enterprise (leur `RequestUri` contient `/enterprise`). Ils servent à retracer ce qu'un compte ou une application compromis a fait par l'API, à repérer des volumes d'appels inhabituels et à examiner des attributions d'autorisations inattendues.
+Les journaux d'activité Microsoft Graph sont une piste d'audit de **chaque requête HTTP** que Microsoft Graph reçoit pour le locataire : applications métier, scripts et SDK, applications Microsoft, et clients d'IA qui appellent le Microsoft MCP Server for IT Admins (leur `AppId` est `e8c77dc2-69b3-43f4-bc51-3213c9d915b4`). Ils servent à retracer ce qu'un compte ou une application compromis a fait par l'API, à repérer des volumes d'appels inhabituels et à examiner des attributions d'autorisations inattendues.
 
 Prérequis et configuration :
 

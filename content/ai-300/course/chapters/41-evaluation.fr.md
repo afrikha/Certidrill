@@ -227,7 +227,7 @@ def grade(sample: dict, item: dict) -> float:
     return 1.0 if "order number" in response.lower() else 0.0
 ```
 
-Les évaluateurs basés sur du code s'exécutent dans un bac à sable : code de moins de 256 Ko, 2 minutes par appel de notation, **aucun accès réseau**, packages préinstallés uniquement (numpy, pandas, scikit-learn, rapidfuzz, nltk, rouge-score...). Une exception ou un dépassement de délai enregistre 0,0 pour la ligne et la signale comme erreur. Inscrivez-les avec `project_client.beta.evaluators.create_version(...)`.
+Les évaluateurs basés sur du code s'exécutent dans un bac à sable : code de moins de 256 Ko, 2 minutes par appel de notation, **aucun accès réseau**, packages préinstallés uniquement (numpy, pandas, scikit-learn, rapidfuzz, nltk, rouge-score...). Une exception ou un dépassement de délai enregistre 0,0 pour la ligne et la signale comme erreur. Inscrivez-les avec `project_client.evaluators.create_version(...)`.
 
 L'**évaluation locale** avec le SDK Azure AI Evaluation (`pip install azure-ai-evaluation`, documenté pour Foundry classique et en préversion) exécute des classes d'évaluateurs comme `GroundednessEvaluator(model_config)` ou `ContentSafetyEvaluator(credential=..., azure_ai_project=...)` par `evaluate(data="data.jsonl", evaluators={...}, evaluator_config={...}, azure_ai_project=..., output_path=...)` ; passer `azure_ai_project` journalise les résultats dans le projet.
 

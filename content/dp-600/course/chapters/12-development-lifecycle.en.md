@@ -129,7 +129,7 @@ Copy the address from **Workspace settings > Premium > Workspace connection**; s
 
 | Setting | Allows | Where |
 | --- | --- | --- |
-| **Read** (default) | Queries, metadata and traces: DAX Studio, Excel, SQL Server Profiler | Capacity settings, semantic model workload, **XMLA Endpoint** |
+| **Read** | Queries, metadata and traces: DAX Studio, Excel, SQL Server Profiler | Capacity settings, semantic model workload, **XMLA Endpoint** |
 | **Read Write** | Also deploy models, run TMSL scripts, change metadata, refresh individual partitions | Same setting, set by a capacity admin; applies to all workspaces of the capacity |
 
 - The tenant setting **Allow XMLA endpoints and Analyze in Excel with on-premises semantic models** must also be on (it is by default).
@@ -182,5 +182,5 @@ A .pbids file holds **exactly one** data source and **no credentials, tables or 
 - .pbip = text files for Git; .pbit = template without data; .pbids = one connection without credentials.
 - Deployment pipelines: 2 to 10 stages, metadata only, rules in the target stage by the item owner, autobinding within the stage, pipeline Admin plus Contributor on both workspaces to deploy.
 - Impact analysis needs write permission; All downstream items and Notify contacts answer "who breaks and who to warn".
-- XMLA Read is the default; Read Write is a capacity setting; a written Desktop model can't be downloaded as .pbix.
+- XMLA Read or Read Write is a capacity setting: check its value, because Microsoft changed the default from Read to Read Write in 2025; a written Desktop model can't be downloaded as .pbix.
 - Shared semantic models need Build permission and are found through endorsement and discovery.

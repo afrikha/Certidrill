@@ -98,7 +98,7 @@ L'opération edits modifie une image existante. Tous les modèles `gpt-image` la
 
 | Exigence | Technique |
 | --- | --- |
-| Remplacer seulement le ciel, garder tous les autres pixels | **Inpainting** : image + masque + invite |
+| Remplacer le ciel et diriger la modification vers cette zone | **Inpainting** : image + masque + invite |
 | Changer le style ou l'ambiance de toute l'image | Modification guidée par l'invite : image + invite, sans masque |
 | Combiner plusieurs images en une nouvelle | Modification avec plusieurs images d'entrée |
 | Garder le visage d'une personne reconnaissable d'une modification à l'autre | `input_fidelity` réglé sur high, avec un modèle qui préserve les visages (pas `gpt-image-1-mini`) |
@@ -107,7 +107,7 @@ L'opération edits modifie une image existante. Tous les modèles `gpt-image` la
 Règles du masque :
 
 - Le masque est un PNG de **mêmes dimensions** que l'image d'entrée.
-- Les **pixels entièrement transparents** (alpha = 0) délimitent la zone à modifier ; les pixels opaques sont conservés.
+- Les **pixels entièrement transparents** (alpha = 0) délimitent la zone à modifier ; les pixels opaques sont hors de cette zone. Le modèle utilise le masque comme un guide et peut ne pas suivre exactement sa forme.
 - L'invite décrit le résultat voulu, par exemple ce qui doit remplacer l'objet masqué.
 
 ```text

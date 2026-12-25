@@ -71,7 +71,7 @@ Les paramètres de rétention minimale et maximale du verrou font échouer les t
 
 Liste de contrôle d'une restauration :
 
-- Les restaurations RDS utilisent le groupe de paramètres et le groupe d'options par défaut sauf indication contraire, et ont besoin du bon groupe de sécurité de VPC : définissez-les pendant la restauration ou juste après.
+- Les restaurations RDS utilisent le groupe de paramètres par défaut sauf indication contraire, et ont besoin du bon groupe de sécurité de VPC : définissez-les pendant la restauration ou juste après.
 - Une restauration DynamoDB rétablit les données, les index, la capacité provisionnée et les paramètres de chiffrement, mais **pas** les politiques de mise à l'échelle automatique, les politiques IAM, les alarmes CloudWatch, les balises, Streams, le TTL ni les paramètres PITR : réappliquez-les.
 - Les volumes EBS et le stockage RDS restaurés chargent leurs blocs depuis S3 de manière différée, si bien que les premières lectures sont plus lentes ; la **restauration rapide d'instantané EBS** (fast snapshot restore, par instantané et par zone, facturée à l'heure) offre immédiatement toutes les performances.
 - Les tests de restauration prouvent le RTO : les **tests de restauration d'AWS Backup** (restore testing) exécutent des restaurations planifiées (dernier point de récupération ou point aléatoire), conservent le résultat de 1 à 168 heures pour validation puis le suppriment, et Audit Manager peut comparer la durée de restauration à une cible.

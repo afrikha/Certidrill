@@ -112,7 +112,7 @@ Back up the primary region; a disaster recovery environment usually doesn't need
 | **Snapshot** | Share snapshots kept in the storage account itself; fast restore of files or the whole share; no copy outside the account |
 | **Vaulted** (Vault-Standard) | After each snapshot, changed data is copied to the vault: offsite copy, ransomware protection, cross-region restore |
 
-Limits: up to **24 scheduled snapshots per day** and **200 recovery points** per share; daily points kept up to 200 days, longer retention with weekly, monthly and yearly points. Enabling backup also turns on **soft delete** at the storage account level (14 days) and puts a lease on the backup snapshots so they can't be deleted by accident.
+Limits with the Snapshot tier: up to **24 scheduled snapshots per day** and **200 recovery points** per share; daily points kept up to 200 days, longer retention with weekly, monthly and yearly points. Enabling backup also turns on **soft delete** at the storage account level (14 days) and puts a lease on the backup snapshots so they can't be deleted by accident.
 
 ```bash
 az backup vault create --resource-group rg-avd-bcdr --name rsv-avd-weu --location westeurope
@@ -162,5 +162,5 @@ az backup protection enable-for-azurefileshare --vault-name rsv-avd-weu --resour
 - Personal: in-place updates; Intune on multi-session uses the settings catalog, not update rings.
 - DR: pooled = secondary host pool + Cloud Cache (active-active or active-passive); personal = Site Recovery, no test failover.
 - Multi-region: Cloud Cache with local storage first, domain controllers and Entra Connect staging server in the secondary region, a gallery or replicas per region; zones aren't DR.
-- Backup: Azure Files backup for profiles (snapshot or vaulted, 200 recovery points), ANF snapshots and backup, VM backup for personal desktops, pooled hosts rebuilt from image.
+- Backup: Azure Files backup for profiles (snapshot or vaulted, 200 recovery points with the Snapshot tier), ANF snapshots and backup, VM backup for personal desktops, pooled hosts rebuilt from image.
 - Restore a profile with item-level restore while the user is signed out.
