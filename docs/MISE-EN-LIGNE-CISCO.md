@@ -13,7 +13,7 @@ Document à donner à une session Claude Code ouverte sur ce dépôt. Écrit le 
 
 L'état réel de la production se lit dans *Administration → Certifications*, car le back-office peut différer des fichiers (seule `az-104` y a `active: true`).
 
-**Production relevée le 23/12/2026 (plan du site et pages publiques) :** 59 certifications sur 87 sont en ligne, avec leurs questions et leurs chapitres publiés par le propriétaire dans le back-office. Il manque 28 certifications Cisco : les 18 de la PR #63 et 10 plus anciennes. Aucune des 59 pages n'a de questions d'exemple : `samples:select` (section 7) reste à lancer.
+**Production relevée le 24/12/2026 (plan du site et pages publiques) :** les 87 certifications sont en ligne, avec leurs questions, leurs chapitres et 5 questions d'exemple par page.
 
 ### Certifications concernées
 
@@ -56,7 +56,7 @@ Reste à vérifier sur le site de Cisco, juste avant la mise en ligne, qu'aucune
 
 ### 4.2 Vérification à l'aveugle
 
-Le README la demande avant la publication. Le dépôt n'en garde **aucune trace pour les certifications Cisco** : les banques ont eu une passe de correction par des agents, ce qui n'est pas la même chose.
+Le README la demande avant la publication. **Faite les 24 et 25/12/2026 pour 7 certifications Cisco** : `ccna`, `ccna-auto`, `ccna-cyber`, `encor`, `ccst-it`, `ccst-net` et `ccst-cyber`. Les corrections portent `version: 2` : au prochain déploiement, ces questions repassent en brouillon et sont à relire puis à republier dans le back-office. **Reste à faire pour les autres certifications Cisco** : leurs banques ont eu une passe de correction par des agents, ce qui n'est pas la même chose.
 
 ```bash
 mkdir -p <dossier>     # hors du dépôt ; l'export ne crée pas le dossier
@@ -112,11 +112,11 @@ docker compose ps -a                # app (certidrill-app-1), db, backup : Up
 curl -sI https://certidrill.com | head -3
 ```
 
-Le seed lit maintenant environ 60 000 questions de banque. Durées mesurées le 23/12/2026 pendant la répétition, avec d'autres travaux en cours sur la machine : 12 minutes dans une base vide, 6 min 30 quand rien ne change. Avec le `docker compose up -d --build` habituel, la nouvelle application attend la fin de ce chargement et le site peut rester coupé pendant ce temps. D'où l'ordre ci-dessus : le contenu est chargé d'abord, pendant que le site tourne, puis seule `app` est remplacée (`--no-deps` évite de relancer `migrate`). Cet ordre n'a pas été essayé sur le serveur.
+Le seed lit maintenant environ 60 000 questions de banque. Durée mesurée le 24/12/2026 avec la lecture certification par certification : 11 min 15 dans une base vide. Avant cette correction, la répétition du 23/12/2026 avait donné 12 minutes dans une base vide et 6 min 30 quand rien ne change ; ce second cas n'a pas été mesuré de nouveau. Avec le `docker compose up -d --build` habituel, la nouvelle application attend la fin de ce chargement et le site peut rester coupé pendant ce temps. D'où l'ordre ci-dessus : le contenu est chargé d'abord, pendant que le site tourne, puis seule `app` est remplacée (`--no-deps` évite de relancer `migrate`). Cet ordre n'a pas été essayé sur le serveur.
 
 Le chargement affiche `checked 10/87 certifications`, etc. (tout est relu avant la moindre écriture), puis une ligne `✔` par certification. Si la commande s'arrête avant la dernière ligne `✔`, ne pas passer à `up` : garder le message affiché. `Killed` ou `heap out of memory` veut dire que la mémoire a manqué. Les certifications sont lues une à une depuis la correction du 24/12/2026 ; avant, elles étaient toutes gardées en mémoire (plus de 4 Go).
 
-À ce stade, le lot est dans le back-office, toujours invisible des candidats.
+À ce stade, un lot jamais publié est dans le back-office, toujours invisible des candidats.
 
 ## 6. Relire, publier, activer
 
