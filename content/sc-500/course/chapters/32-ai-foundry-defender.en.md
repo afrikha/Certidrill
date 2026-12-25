@@ -111,8 +111,8 @@ Actions: **Annotate** (models only) or **Annotate and block** (models and agents
 Assignment and inheritance:
 
 - Models use the default guardrail `Microsoft.DefaultV2` unless you assign another. Default guardrails can't be edited: create a custom one.
-- An agent without its own guardrail **inherits** the guardrail of its model deployment.
-- An agent's guardrail **fully overrides** the model's guardrail. If the model has Violence at High and the agent's guardrail sets Violence at Low on input and output only, the agent is checked at Low and its tool calls aren't checked for Violence.
+- A prompt agent (one that doesn't use the Microsoft Copilot harness) without its own guardrail **inherits** the guardrail of its model deployment.
+- A prompt agent's guardrail **fully overrides** the model's guardrail. If the model has Violence at High and the agent's guardrail sets Violence at Low on input and output only, the agent is checked at Low and its tool calls aren't checked for Violence.
 - A request can name another guardrail in the `x-policy-id` header; in the REST API a guardrail is an RAI policy assigned to a deployment through `raiPolicyName`.
 
 Create one in the Foundry portal: **Build** > **Guardrails** > **Create Guardrail**; step 1 add controls (risk, intervention points, action, **Add control**), step 2 **Add agents** and/or **Add models**, step 3 review, name and **Create**. Assigning takes effect immediately. The role required is **Foundry Account Owner** or higher on the resource.
@@ -150,5 +150,5 @@ From the dashboard, **Manage Sensitivity Settings** opens the tenant-level data 
 - API Management is configured in Azure, then consumed in Foundry through a Gateway connection (resource or project scope); new API Management links can't be created from Foundry, and traffic that skips the gateway endpoint isn't controlled.
 - Defender for AI services detects (jailbreak, data leakage) and alerts; prompt evidence only adds prompt text to alerts; Purview integration needs a Purview licence.
 - AI posture (AI BOM, attack paths) comes from Defender CSPM, not from the AI services plan.
-- Guardrail = controls (risk + intervention point + action); agent guardrail overrides the model's; tool call and tool response points are agent-only.
+- Guardrail = controls (risk + intervention point + action); a prompt agent's guardrail overrides the model's; tool call and tool response points are agent-only.
 - The Data and AI security dashboard is fed by Defender CSPM, Defender for Storage, Defender for Databases and the AI services plan.

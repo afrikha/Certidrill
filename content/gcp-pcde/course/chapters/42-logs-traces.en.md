@@ -142,7 +142,7 @@ gcloud logging buckets update app-logs --location=europe-west1 \
   --restricted-fields=jsonPayload.patient.ssn,jsonPayload.patient.email
 ```
 
-Field-level access control facts: up to **20 restricted fields** per bucket; `gcloud logging buckets update` **replaces** the whole list; readers need **Log Field Accessor** (`roles/logging.fieldAccessor`), optionally with an IAM condition naming one field or one bucket; users without it get the entries without those fields, and a query on a restricted field is denied. Caveats: Observability Analytics can't query such buckets, a **linked BigQuery dataset doesn't honor** the restrictions, and live tailing isn't available.
+Field-level access control facts: up to **20 restricted fields** per bucket; `gcloud logging buckets update` **replaces** the whole list; readers need **Log Field Accessor** (`roles/logging.fieldAccessor`), optionally with an IAM condition naming one field or one bucket; users without it get the entries without those fields, and a query on a restricted field is denied. Caveats: Observability Analytics queries on such buckets fail for users without access to all the restricted fields, a **linked BigQuery dataset doesn't honor** the restrictions, and live tailing isn't available.
 
 Data Access audit logs and HTTP request logs can carry user identifiers too: read access to them needs **Private Logs Viewer** (`roles/logging.privateLogViewer`), not just Logs Viewer.
 

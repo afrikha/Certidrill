@@ -277,7 +277,7 @@ Le générateur d'API de données (Data API builder, DAB) publie les mêmes enti
       "authentication": {
         "provider": "EntraId",
         "jwt": {
-          "audience": "api://orders-api",
+          "audience": "00001111-aaaa-2222-bbbb-3333cccc4444",
           "issuer": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/v2.0"
         }
       }

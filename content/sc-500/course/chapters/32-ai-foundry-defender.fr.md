@@ -111,8 +111,8 @@ Actions : **Annotate** (modèles uniquement) ou **Annotate and block** (modèles
 Attribution et héritage :
 
 - Les modèles utilisent le garde-fou par défaut `Microsoft.DefaultV2`, sauf si vous en attribuez un autre. Les garde-fous par défaut ne sont pas modifiables : créez-en un personnalisé.
-- Un agent sans garde-fou propre **hérite** du garde-fou de son déploiement de modèle.
-- Le garde-fou d'un agent **remplace entièrement** celui du modèle. Si le modèle a Violence au niveau High et que le garde-fou de l'agent fixe Violence à Low sur l'entrée et la sortie seulement, l'agent est contrôlé au niveau Low et ses appels d'outils ne sont pas contrôlés pour Violence.
+- Un agent de prompt (prompt agent, sans le harnais Microsoft Copilot) sans garde-fou propre **hérite** du garde-fou de son déploiement de modèle.
+- Le garde-fou d'un agent de prompt **remplace entièrement** celui du modèle. Si le modèle a Violence au niveau High et que le garde-fou de l'agent fixe Violence à Low sur l'entrée et la sortie seulement, l'agent est contrôlé au niveau Low et ses appels d'outils ne sont pas contrôlés pour Violence.
 - Une requête peut désigner un autre garde-fou dans l'en-tête `x-policy-id` ; dans l'API REST, un garde-fou est une stratégie RAI attribuée à un déploiement via `raiPolicyName`.
 
 Pour en créer un dans le portail Foundry : **Build** > **Guardrails** > **Create Guardrail** ; étape 1, ajouter les contrôles (risque, points d'intervention, action, **Add control**) ; étape 2, **Add agents** et/ou **Add models** ; étape 3, vérifier, nommer et **Create**. L'attribution prend effet immédiatement. Le rôle requis est **Foundry Account Owner** ou supérieur sur la ressource.
@@ -150,5 +150,5 @@ Depuis le tableau de bord, **Manage Sensitivity Settings** ouvre les paramètres
 - API Management se configure dans Azure, puis se consomme dans Foundry par une connexion Gateway (étendue de la ressource ou du projet) ; on ne peut plus créer de lien API Management depuis Foundry, et le trafic qui évite le point de terminaison de la passerelle n'est pas contrôlé.
 - Defender for AI services détecte (jailbreak, fuite de données) et alerte ; les preuves d'invite ajoutent seulement le texte de l'invite aux alertes ; l'intégration Purview demande une licence Purview.
 - La posture de l'IA (AI BOM, chemins d'attaque) vient de Defender CSPM, pas du plan AI services.
-- Garde-fou = contrôles (risque + point d'intervention + action) ; le garde-fou de l'agent remplace celui du modèle ; les points Tool call et Tool response sont réservés aux agents.
+- Garde-fou = contrôles (risque + point d'intervention + action) ; le garde-fou d'un agent de prompt remplace celui du modèle ; les points Tool call et Tool response sont réservés aux agents.
 - Le tableau de bord de sécurité des données et de l'IA est alimenté par Defender CSPM, Defender for Storage, Defender for Databases et le plan AI services.

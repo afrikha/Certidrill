@@ -129,7 +129,7 @@ Copiez l'adresse depuis **Paramètres de l'espace de travail > Premium > Connexi
 
 | Paramètre | Permet | Où |
 | --- | --- | --- |
-| **Read** (par défaut) | Requêtes, métadonnées et traces : DAX Studio, Excel, SQL Server Profiler | Paramètres de la capacité, charge de travail des modèles sémantiques, **XMLA Endpoint** |
+| **Read** | Requêtes, métadonnées et traces : DAX Studio, Excel, SQL Server Profiler | Paramètres de la capacité, charge de travail des modèles sémantiques, **XMLA Endpoint** |
 | **Read Write** | Aussi déployer des modèles, exécuter des scripts TMSL, modifier les métadonnées, actualiser des partitions individuelles | Même paramètre, défini par un administrateur de capacité ; s'applique à tous les espaces de travail de la capacité |
 
 - Le paramètre de locataire **Allow XMLA endpoints and Analyze in Excel with on-premises semantic models** doit aussi être activé (il l'est par défaut).
@@ -182,5 +182,5 @@ Un fichier .pbids contient **exactement une** source de données et **ni informa
 - .pbip = fichiers texte pour Git ; .pbit = modèle sans données ; .pbids = une connexion sans informations d'identification.
 - Pipelines de déploiement : 2 à 10 étapes, métadonnées uniquement, règles dans l'étape cible par le propriétaire de l'élément, liaison automatique dans l'étape, Admin du pipeline plus Contributor sur les deux espaces de travail pour déployer.
 - L'analyse d'impact demande l'autorisation d'écriture ; Tous les éléments en aval et Notifier les contacts répondent à « qui casse et qui prévenir ».
-- XMLA Read est la valeur par défaut ; Read Write est un paramètre de capacité ; un modèle Desktop modifié ne peut plus être téléchargé en .pbix.
+- XMLA Read ou Read Write est un paramètre de capacité : vérifiez sa valeur, car Microsoft a changé la valeur par défaut de Read à Read Write en 2025 ; un modèle Desktop modifié ne peut plus être téléchargé en .pbix.
 - Les modèles sémantiques partagés demandent l'autorisation Build et se trouvent grâce à l'approbation et à la découverte.

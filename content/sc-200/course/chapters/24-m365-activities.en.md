@@ -110,7 +110,7 @@ Teams chat messages are deleted with a separate procedure, and items already in 
 <!-- section: graph-activity-logs | objectives: 2.3.3 -->
 ## Investigating with Microsoft Graph activity logs
 
-Microsoft Graph activity logs are an audit trail of **every HTTP request** Microsoft Graph receives for the tenant: line-of-business apps, scripts and SDKs, Microsoft apps, and AI clients that call the Microsoft MCP Server for Enterprise (their `RequestUri` contains `/enterprise`). Use them to trace what a compromised account or app did through the API, to spot unusual call volumes, and to investigate unexpected permission grants.
+Microsoft Graph activity logs are an audit trail of **every HTTP request** Microsoft Graph receives for the tenant: line-of-business apps, scripts and SDKs, Microsoft apps, and AI clients that call the Microsoft MCP Server for IT Admins (their `AppId` is `e8c77dc2-69b3-43f4-bc51-3213c9d915b4`). Use them to trace what a compromised account or app did through the API, to spot unusual call volumes, and to investigate unexpected permission grants.
 
 Prerequisites and setup:
 

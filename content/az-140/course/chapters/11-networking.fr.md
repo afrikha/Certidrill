@@ -151,7 +151,7 @@ Private Link permet aux clients et aux hôtes de session de joindre Azure Virtua
 Ordre de mise en œuvre :
 
 1. **Réinscrivez** le fournisseur de ressources `Microsoft.DesktopVirtualization` sur chaque abonnement.
-2. Créez les points de terminaison privés (ressource > **Mise en réseau** > **Connexions de point de terminaison privé**), dans un sous-réseau de la même région que le réseau virtuel et les hôtes de session, et intégrez-les à des zones DNS privées : `privatelink.wvd.microsoft.com` pour `connection` et `feed`, `privatelink-global.wvd.microsoft.com` pour `global`.
+2. Créez les points de terminaison privés (ressource > **Mise en réseau** > **Connexions de point de terminaison privé**), dans la même région que leur réseau virtuel (pour `connection`, aussi la région des hôtes de session), et intégrez-les à des zones DNS privées : `privatelink.wvd.microsoft.com` pour `connection` et `feed`, `privatelink-global.wvd.microsoft.com` pour `global`.
 3. Réglez l'**accès public**. Pool d'hôtes : **Enable public access from all networks**, **Enable public access for end users, use private access for session hosts** ou **Disable public access and use private access**. Espace de travail : activé depuis tous les réseaux, ou désactivé avec accès privé.
 4. Bloquez éventuellement les routes publiques avec des NSG ou le Pare-feu Azure grâce à l'étiquette de service `WindowsVirtualDesktop`, sans bloquer les points de terminaison requis.
 5. Redémarrez le service **RDAgentBootLoader** sur chaque hôte de session (ou les hôtes), puis vérifiez que les connexions de point de terminaison sont **Approuvées** et les hôtes de session **Disponibles**.

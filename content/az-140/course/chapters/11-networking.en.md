@@ -151,7 +151,7 @@ Private Link lets clients and session hosts reach Azure Virtual Desktop through 
 Implementation order:
 
 1. **Re-register** the `Microsoft.DesktopVirtualization` resource provider on each subscription.
-2. Create the private endpoints (resource > **Networking** > **Private endpoint connections**), in a subnet in the same region as the virtual network and session hosts, and integrate them with private DNS zones: `privatelink.wvd.microsoft.com` for `connection` and `feed`, `privatelink-global.wvd.microsoft.com` for `global`.
+2. Create the private endpoints (resource > **Networking** > **Private endpoint connections**), in the same region as their virtual network (for `connection`, also the region of the session hosts), and integrate them with private DNS zones: `privatelink.wvd.microsoft.com` for `connection` and `feed`, `privatelink-global.wvd.microsoft.com` for `global`.
 3. Set **public access**. Host pool: **Enable public access from all networks**, **Enable public access for end users, use private access for session hosts**, or **Disable public access and use private access**. Workspace: enable from all networks, or disable and use private access.
 4. Optionally block public routes with NSGs or Azure Firewall using the `WindowsVirtualDesktop` service tag, without blocking the required endpoints.
 5. Restart the **RDAgentBootLoader** service on each session host (or the hosts), then check that endpoint connections are **Approved** and session hosts **Available**.

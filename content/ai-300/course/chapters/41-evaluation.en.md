@@ -227,7 +227,7 @@ def grade(sample: dict, item: dict) -> float:
     return 1.0 if "order number" in response.lower() else 0.0
 ```
 
-Code-based evaluators run in a sandbox: code under 256 KB, 2 minutes per grading call, **no network access**, preinstalled packages only (numpy, pandas, scikit-learn, rapidfuzz, nltk, rouge-score...). An exception or a timeout records 0.0 for the row and flags it as an error. Register them with `project_client.beta.evaluators.create_version(...)`.
+Code-based evaluators run in a sandbox: code under 256 KB, 2 minutes per grading call, **no network access**, preinstalled packages only (numpy, pandas, scikit-learn, rapidfuzz, nltk, rouge-score...). An exception or a timeout records 0.0 for the row and flags it as an error. Register them with `project_client.evaluators.create_version(...)`.
 
 **Local evaluation** with the Azure AI Evaluation SDK (`pip install azure-ai-evaluation`, documented for Foundry classic and in preview) runs evaluator classes such as `GroundednessEvaluator(model_config)` or `ContentSafetyEvaluator(credential=..., azure_ai_project=...)` through `evaluate(data="data.jsonl", evaluators={...}, evaluator_config={...}, azure_ai_project=..., output_path=...)`; passing `azure_ai_project` logs the results to the project.
 

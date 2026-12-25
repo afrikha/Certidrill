@@ -71,7 +71,7 @@ Minimum and maximum retention settings on the lock make jobs with a shorter or l
 
 Restore checklist:
 
-- RDS restores use the default parameter group and option group unless you specify others, and need the right VPC security group: set them during or right after the restore.
+- RDS restores use the default parameter group unless you specify another, and need the right VPC security group: set them during or right after the restore.
 - A DynamoDB restore brings back data, indexes, provisioned capacity and encryption settings, but **not** auto scaling policies, IAM policies, CloudWatch alarms, tags, Streams, TTL or PITR settings: reapply them.
 - Restored EBS volumes and RDS storage load blocks from S3 lazily, so first reads are slower; **EBS fast snapshot restore** (per snapshot and AZ, billed per hour) gives full performance immediately.
 - Restore tests prove the RTO: **AWS Backup restore testing** runs scheduled restores (latest or random recovery point), keeps the result 1 to 168 hours for validation, then deletes it, and Audit Manager can check restore time against a target.

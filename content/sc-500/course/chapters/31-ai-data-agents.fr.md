@@ -81,12 +81,12 @@ Avec Microsoft Defender, les stratégies de protection en temps réel couvrent l
 | Sessions | S'applique uniquement aux nouvelles sessions |
 | Application Entra pour un fournisseur personnalisé | Inscription d'application monolocataire avec une information d'identification fédérée (sans secret) |
 
-Dans le portail Defender, **Settings > Security for AI > Policies & rules > Real-time protection** contient les règles : la règle par défaut **audite** tous les agents ; les règles personnalisées **bloquent** les types de détection choisis (contenu malveillant, exfiltration de secrets, techniques d'évasion, domaine de messagerie non sûr) pour tous les agents ou certains. Résultats : alertes et incidents dans **Incidents & alerts**, tables `BehaviorInfo`, `CloudAppEvents` et `AIAgentsInfo` du repérage avancé, et colonne **Protection status** de la page Agents de Copilot Studio.
+Dans le portail Defender, **Settings > Security for AI > Policies & rules > Real-time protection** contient les règles : la règle par défaut **audite** tous les agents ; les règles personnalisées **bloquent** les types de détection choisis (contenu malveillant, exfiltration de secrets, techniques d'évasion, domaine de messagerie non sûr) pour tous les agents ou certains. Résultats : alertes et incidents dans **Incidents & alerts**, tables `BehaviorInfo`, `CloudAppEvents` et `AgentsInfo` du repérage avancé, et colonne **Protection status** de la page Agents de Copilot Studio.
 
 ```kusto
-AIAgentsInfo
-| summarize arg_max(Timestamp, *) by AIAgentId
-| project AIAgentName, Platform, CreatorAccountUpn, AgentToolsDetails, IsBlocked
+AgentsInfo
+| summarize arg_max(Timestamp, *) by AgentId
+| project AgentName, Platform, Owners, DeclaredTools, LifecycleStatus
 ```
 
 > **Piège d'examen.** Les paramètres de blocage définis par l'intégration actuelle ne sont pas migrés. Avant le 23 décembre 2026, désactivez-la sous **Settings > Security for AI > Get started > Copilot Studio**, puis recréez et activez les règles de blocage sous **Policies & rules > Real-time protection**. Après le retrait, un agent sans règle de blocage activée fonctionne en mode audit : des alertes, mais aucun blocage.
