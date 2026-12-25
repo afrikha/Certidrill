@@ -75,7 +75,7 @@ Google renamed many products in 2025 and 2026. The exam guide already uses some 
 | Imagen (retired on Google Cloud on June 30, 2026) | Gemini image models (Nano Banana) |
 | Cloud Functions | Cloud Run functions |
 
-A feature in **Preview** or a product that is deprecated, retired or shut down is never the correct answer in Certidrill questions, for example the Video Intelligence API (deprecated), Feature Store (Legacy) and Explainable AI (deprecated), healthcare search in Agent Search (deprecated), AutoML for text and video (shut down), Imagen and Gemini 2.5 Pro, Flash and Flash-Lite (retired), or Agent Garden and Gemini 3.1 Pro (Preview).
+A feature in **Preview** or a product that is deprecated, retired or shut down is never the correct answer in Certidrill questions, for example the Video Intelligence API (deprecated), Feature Store (Legacy) and Explainable AI (deprecated), healthcare search in Agent Search (deprecated), AutoML for text and video (shut down), Gemini 2.5 Pro, Flash and Flash-Lite (retired), or Agent Garden and Gemini 3.1 Pro (Preview). The one exception is Imagen: it is retired, but the exam guide still names it, so some questions test what it did.
 
 <!-- section: confusing-pairs -->
 ## Options the exam sets against each other

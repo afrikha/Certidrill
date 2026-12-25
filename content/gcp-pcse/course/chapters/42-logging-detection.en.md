@@ -127,7 +127,7 @@ Controls, from coarse to fine:
 
 1. **Central project** owned by the security team, receiving an aggregated sink; application teams have no role there.
 2. **Log views** expose a filtered subset of a bucket (for example only the logs of one team's projects); up to 30 per bucket by default.
-3. **Field-level access**: restrict fields such as `jsonPayload` on a bucket, grant `fieldAccessor` only to investigators (not compatible with buckets upgraded to Observability Analytics).
+3. **Field-level access**: restrict fields such as `jsonPayload` on a bucket, grant `fieldAccessor` only to investigators (Observability Analytics queries on the bucket fail for users without access to all its restricted fields).
 4. **Locked retention**: `gcloud logging buckets update org-audit --location=europe-west1 --locked` makes the retention and configuration irreversible and prevents deletion of the bucket until entries expire; add a project lien.
 5. **CMEK**: per bucket, or as an organization or folder default (`gcloud logging settings update --kms-key-name=...`) for new `_Required` and `_Default` buckets; the key location must match the bucket location.
 6. Once logs are routed elsewhere, the destination's IAM (BigQuery, Cloud Storage) controls access; avoid basic roles.

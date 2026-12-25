@@ -52,7 +52,7 @@ Total : 304 chapitres, ~633 000 mots anglais (autant en français), 12989 questi
 ## 3. Ce qui n'est PAS fait — à lire avant toute publication
 
 1. **Aucune relecture humaine.** Tout a été rédigé par des agents à partir de Microsoft Learn. Les questions restent en brouillon jusqu'à relecture, conformément au `CLAUDE.md`.
-2. **Pas de vérification à l'aveugle.** Le pipeline `export-blind` / `compare-blind` n'a pas été exécuté sur ces banques. C'est la prochaine étape, certification par certification.
+2. **Vérification à l'aveugle faite (25/12/2026).** Toutes les banques ont été passées par `export-blind` / `compare-blind`. Les écarts ont été arbitrés avec la documentation officielle : les questions corrigées ont une version supérieure et restent en brouillon. Cette vérification ne remplace pas la relecture humaine.
 3. **Faits non vérifiés.** Plusieurs agents ont épuisé leur quota de consultation web avant la fin de leur lot. Chaque lot a un rapport dans `factory/reports/<tâche>.md` qui liste les faits non revérifiés, les écarts entre sources (en-us / fr-fr, docs / modules de formation) et les choix de terminologie. Environ 300 rapports sur 415 contiennent au moins un point à revoir.
 4. **Points connus sur les référentiels** :
    - pas de date « Skills measured as of » pour AI-200, AI-300, SC-500 et AZ-802 (version = date de l'article) ;
