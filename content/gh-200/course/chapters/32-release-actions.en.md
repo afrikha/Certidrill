@@ -139,6 +139,8 @@ GitHub also announced, in February 2025, **immutable actions**: versions stored 
 
 Pinning to a full SHA is still the strictest choice for a third-party action, because it doesn't depend on what the maintainer enabled. Use the full 40 characters: an abbreviated SHA isn't accepted. Check that the commit belongs to the repository of the action and not to a fork.
 
+The full SHA is the strictest way to write one reference. For a whole repository, GitHub now recommends a **lockfile** of the workflow dependencies: it records the exact commit of every action, including the actions called by other actions. It is more recent than the exam outline.
+
 ```yaml
 steps:
   - uses: actions/checkout@v6

@@ -479,4 +479,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-200-32 | 10 questions, 0 problem |
 | Q-cisa-5a | 56 questions, 0 problem; both tests launched |
 | Q-pmp-2f | 27 questions, 0 problem; both tests launched |
-| pmp-2e tests | scored |
+| pmp-2e tests | options only 9/45 (20 %); blind check 54/54, none ambiguous |
