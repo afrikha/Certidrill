@@ -144,7 +144,7 @@ The **App versions** tab compares crashes by version, to decide whether to updat
 | Detection script result | What happens |
 | --- | --- |
 | `exit 1` | Issue found: the remediation script runs |
-| `exit 0`, any other code, or no output | Issue not found: nothing runs |
+| `exit 0` or any other code (even with no output) | Issue not found: nothing runs |
 
 ```powershell
 # Detection: is the Print Spooler service stopped?
@@ -219,7 +219,7 @@ Two sources of service information answer different questions:
 
 Email preferences are set in the **Microsoft 365 admin center** (**Health**), not in Intune. In Intune, Service Support Administrator is enough to read both; Message Center Reader reads only the messages.
 
-**Audit logs** (**Tenant administration > Audit logs**) record who changed what. Auditing is always on and cannot be disabled. Graph can return two years of events.
+**Audit logs** (**Tenant administration > Audit logs**) record who changed what. Auditing is always on and cannot be disabled. The date filter of the admin center goes back one year at most; Graph can return two years of events.
 
 **Operational baselines.** To recognize an abnormal value, you need a normal one. Record a reference after a stable period: an Endpoint analytics baseline with the date in its name, the usual compliance rate (Device compliance trends), the usual number of enrollment failures. Create a new one before a major rollout, then compare.
 

@@ -144,7 +144,7 @@ Les **Remédiations (Remediations)**, anciennement Proactive Remediations, sont 
 | Résultat du script de détection | Ce qui se passe |
 | --- | --- |
 | `exit 1` | Problème trouvé : le script de correction s'exécute |
-| `exit 0`, tout autre code ou aucune sortie | Problème non trouvé : rien ne s'exécute |
+| `exit 0` ou tout autre code (même sans sortie) | Problème non trouvé : rien ne s'exécute |
 
 ```powershell
 # Detection: is the Print Spooler service stopped?
@@ -219,7 +219,7 @@ Deux sources d'information sur le service répondent à des questions différent
 
 Les préférences d'e-mail se définissent dans le **Centre d'administration Microsoft 365** (**Intégrité**), pas dans Intune. Dans Intune, Service Support Administrator suffit pour lire les deux ; Message Center Reader ne lit que les messages.
 
-Les **journaux d'audit** (**Administration du locataire > Journaux d'audit**) enregistrent qui a modifié quoi. L'audit est toujours actif et ne peut pas être désactivé. Graph peut renvoyer deux ans d'événements.
+Les **journaux d'audit** (**Administration du locataire > Journaux d'audit**) enregistrent qui a modifié quoi. L'audit est toujours actif et ne peut pas être désactivé. Le filtre de date du centre d'administration remonte à un an au plus ; Graph peut renvoyer deux ans d'événements.
 
 **Bases de référence opérationnelles.** Pour reconnaître une valeur anormale, il en faut une normale. Notez une référence après une période stable : une base de référence de l'analyse des points de terminaison avec la date dans son nom, le taux de conformité habituel (Tendances de conformité des appareils), le nombre habituel d'échecs d'inscription. Créez-en une nouvelle avant un déploiement majeur, puis comparez.
 
