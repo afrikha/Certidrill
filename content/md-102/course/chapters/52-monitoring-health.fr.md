@@ -99,9 +99,9 @@ Lisez un score avec son contexte :
 - **Scores des appareils et scores des modèles.** Trouvez les mauvais appareils, ou le modèle à remplacer en premier.
 - **Données insuffisantes** signifie que moins de cinq appareils envoient des données.
 
-**Advanced Analytics** (licence supplémentaire) ajoute les performances des ressources (processeur et mémoire), l'intégrité de la batterie, les anomalies, la chronologie de l'appareil, la requête sur l'appareil et les **étendues d'appareils (device scopes)**, qui limitent les rapports aux appareils portant une balise d'étendue donnée.
+**Advanced Analytics** (licence supplémentaire) ajoute les performances des ressources (processeur et mémoire), l'intégrité de la batterie, les anomalies, la chronologie de l'appareil, la requête sur l'appareil et les **étendues d'appareil (device scopes)**, qui limitent les rapports aux appareils portant une balise d'étendue donnée.
 
-> **Piège d'examen.** Les balises d'étendue limitent les listes d'appareils qu'un administrateur voit, mais les scores globaux sont calculés sur tous les appareils du locataire. Pour obtenir les scores d'une seule filiale, utilisez une étendue d'appareils (Advanced Analytics).
+> **Piège d'examen.** Les balises d'étendue limitent les listes d'appareils qu'un administrateur voit, mais les scores globaux sont calculés sur tous les appareils du locataire. Pour obtenir les scores d'une seule filiale, utilisez une étendue d'appareil (Advanced Analytics).
 
 <!-- section: performance-reliability | objectives: 5.2.2, 5.2.4 -->
 ## Lire les métriques de démarrage, de redémarrage et d'applications

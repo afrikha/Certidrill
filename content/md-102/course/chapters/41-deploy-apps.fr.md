@@ -1,4 +1,4 @@
-Les questions sur les applications donnent un fichier ou un magasin, une plateforme et un public, puis demandent le type d'application, l'affectation ou la cause d'un échec. Ce chapitre couvre la préparation des packages Win32, les affectations, les magasins d'Apple et de Google, Microsoft 365 Apps et son centre d'administration, les stratégies de temps silencieux et la résolution des problèmes.
+Les questions sur les applications donnent un fichier ou un magasin, une plateforme et un public, puis demandent le type d'application, l'affectation ou la cause d'un échec. Ce chapitre couvre la préparation des packages Win32, les affectations, les magasins d'Apple et de Google, Microsoft 365 Apps et son centre d'administration, les stratégies de temps calme et la résolution des problèmes.
 
 <!-- section: app-types | objectives: 4.1.1, 4.1.2 -->
 ## Choisir le type d'application
@@ -125,11 +125,11 @@ Le chargement direct d'un .apk ne fonctionne que sur les appareils entièrement 
 <!-- section: m365-apps-deployment | objectives: 4.1.4, 4.1.6 -->
 ## Déployer Microsoft 365 Apps
 
-Le type **Microsoft 365 Apps** pour Windows ne demande aucun package : choisissez les applications, l'architecture, le canal de mise à jour, les langues, l'activation sur ordinateur partagé et la suppression des versions MSI dans le concepteur, ou collez des données XML. Microsoft 365 Apps **for business** exige le XML. Sur un Mac, la suite s'installe avec Microsoft AutoUpdate.
+Le type **Microsoft 365 Apps** pour Windows ne demande aucun package : choisissez les applications, l'architecture, le canal de mise à jour, les langues, l'activation d'ordinateurs partagés et la suppression des versions MSI dans le concepteur, ou collez des données XML. Microsoft 365 Apps **for business** exige le XML. Sur un Mac, la suite s'installe avec Microsoft AutoUpdate.
 
 - Supprimez les versions MSI existantes d'Office, sinon l'installation échoue.
 - Un seul déploiement de Microsoft 365 Apps est remis à un appareil.
-- Activez l'activation sur ordinateur partagé pour les PC utilisés par plusieurs personnes.
+- Activez l'activation d'ordinateurs partagés pour les PC utilisés par plusieurs personnes.
 
 | Situation | Méthode |
 | --- | --- |
@@ -190,9 +190,9 @@ Le centre d'administration se trouve à l'adresse `config.office.com`. Cloud Pol
 > **Piège d'examen.** Les vagues de déploiement, les fenêtres d'exclusion, la pause et le retour arrière n'existent que pour Monthly Enterprise Channel.
 
 <!-- section: quiet-time | objectives: 4.1.3 -->
-## Les stratégies de temps silencieux (Quiet Time)
+## Les stratégies de temps calme (Quiet Time)
 
-Le temps silencieux coupe les notifications d'Outlook et de Teams sur iOS/iPadOS et Android en dehors des heures de travail. Créez la stratégie sous **Apps** > **Quiet Time** > **Policies** et affectez-la à des groupes d'**utilisateurs**.
+Le temps calme coupe les notifications d'Outlook et de Teams sur iOS/iPadOS et Android en dehors des heures de travail. Créez la stratégie sous **Apps** > **Quiet Time** > **Policies** et affectez-la à des groupes d'**utilisateurs**.
 
 | Type | Utilisation |
 | --- | --- |
@@ -202,7 +202,7 @@ Le temps silencieux coupe les notifications d'Outlook et de Teams sur iOS/iPadOS
 
 Avec *Days of the week*, **Allow user to change settings** permet aux utilisateurs de modifier l'horaire. Après la modification d'une stratégie existante, les utilisateurs peuvent attendre 24 heures avant de voir le changement.
 
-> **Piège d'examen.** Le temps silencieux coupe les notifications ; il ne bloque l'accès ni à la messagerie ni à Teams.
+> **Piège d'examen.** Le temps calme coupe les notifications ; il ne bloque l'accès ni à la messagerie ni à Teams.
 
 <!-- section: monitor-troubleshoot | objectives: 4.1.9 -->
 ## Surveiller et résoudre les problèmes
@@ -240,4 +240,4 @@ Pour une application Win32, utilisez **Collect logs** dans les détails de l'ins
 - La licence d'appareil Apple ne demande pas de compte Apple ; le jeton d'emplacement dure un an.
 - Microsoft 365 Apps suivi par l'ESP : package Win32 avec l'ODT.
 - Cloud Policy cible les utilisateurs et la priorité 0 l'emporte ; cloud update n'offre vagues et retour arrière que sur Monthly Enterprise.
-- Le temps silencieux coupe les notifications d'Outlook et de Teams sur mobile, et rien d'autre.
+- Le temps calme coupe les notifications d'Outlook et de Teams sur mobile, et rien d'autre.

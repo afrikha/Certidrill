@@ -73,6 +73,8 @@ Nothing Apple works in Intune without the **Apple MDM push certificate**. Downlo
 
 User enrollment with Company Portal is deprecated for new enrollments. For iOS/iPadOS, choose the method in an **enrollment type profile** (**Devices > Enrollment > Apple > Enrollment types**), assigned to user groups and applied by priority.
 
+**Just-in-time registration** registers an iPhone or iPad in Entra ID when the user first signs in to a work app, without Company Portal. It needs Microsoft Authenticator, assigned as required, and a **Device features** profile with the Microsoft Entra ID single sign-on extension.
+
 **What user enrollment gives up.** The device isn't supervised; Intune can't read the serial number, the IMEI or the full list of apps. Remote actions are limited to retire, delete, remote lock and sync: there is no wipe and no passcode reset. VPN is per app only, and Apple volume-purchased apps need user licenses.
 
 Account-driven enrollment needs **service discovery**: a JSON file on the web server of the domain used in the sign-in names, at `https://contoso.com/.well-known/com.apple.remotemanagement`, served as `application/json`.
@@ -134,7 +136,7 @@ Profiles are created under **Devices > Enrollment > Android**. Each one produces
 
 - **Fully managed**: a default profile and token exist already.
 - **COPE and dedicated**: create a profile. A dedicated token has an expiration date, up to 65 years away.
-- A **staging** token, for COPE and fully managed devices, lets a third party prepare the device before the user signs in.
+- A **staging** token, for COPE and fully managed devices, lets a third party prepare the device before the user signs in. Until that sign-in, only a policy or app assigned to all devices with an **assignment filter** reaches the device; groups work afterwards.
 - Revoking or replacing a token blocks new enrollments only; the devices already enrolled aren't affected.
 
 | Way to enter the token | Note |
@@ -145,6 +147,8 @@ Profiles are created under **Devices > Enrollment > Android**. Each one produces
 | Zero-touch, Knox Mobile Enrollment | No action from the user, see the next section |
 
 To target devices by profile, use `device.enrollmentProfileName` in a dynamic group. For apps and policies needed in the first minutes, use **enrollment time grouping**: the profile adds the device to a **static** security group at enrollment. The group must have **Intune Provisioning Client** as its owner. It also exists for ADE and for Autopilot device preparation.
+
+**Web enrollment** is the current method for personally owned work profiles: the user starts in a browser, without Company Portal. It's the default in new tenants. In an older tenant, you turn it on for all users at once, and you can't turn it off again.
 
 **Restrictions and failures.** Because the ownership check isn't reliable for personally owned work profiles on recent Android versions, restrict them with a platform restriction assigned to groups rather than with the "Personally owned: Block" value.
 

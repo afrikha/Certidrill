@@ -12,7 +12,7 @@ Les fonctionnalités de ce chapitre sont les options payantes d'Intune, vendues 
 | VPN pour des applications sur des téléphones non inscrits | Microsoft Tunnel pour la gestion des applications mobiles (MAM) | Plan 2 ou Intune Suite |
 | Trouver les appareils défaillants, les interroger | Advanced Analytics | Plan 2, Intune Suite ou licence autonome |
 
-Le Plan 2 et l'Intune Suite **s'ajoutent** au Plan 1 ; ils ne le remplacent pas. Certaines offres Microsoft 365 incluent une partie de ces fonctionnalités : vérifiez votre abonnement avant d'acheter. Vous pouvez lancer un essai dans **Administration de locataire > Modules complémentaires Intune**.
+Le Plan 2 et l'Intune Suite **s'ajoutent** au Plan 1 ; ils ne le remplacent pas. Certaines offres Microsoft 365 incluent une partie de ces fonctionnalités : vérifiez votre abonnement avant d'acheter. Vous pouvez lancer un essai dans **Administration du locataire > Modules complémentaires Intune**.
 
 > **Piège d'examen.** Microsoft Tunnel pour les appareils iOS et Android **inscrits** fait partie du Plan 1. Seule l'extension MAM, pour les appareils non inscrits, demande la licence supplémentaire.
 
@@ -74,7 +74,7 @@ Les applications du catalogue peuvent être bloquantes dans la page d'état de l
 
 Remote Help relie un **assistant** (helper) et un **partageur** (sharer) du même locataire, tous deux connectés avec Microsoft Entra ID et tous deux titulaires d'une licence. Ordre de configuration :
 
-1. Activez-le dans **Administration de locataire > Remote Help**. Il est désactivé par défaut.
+1. Activez-le dans **Administration du locataire > Remote Help**. Il est désactivé par défaut.
 2. Décidez si les appareils non inscrits sont autorisés. Ils sont bloqués par défaut.
 3. Donnez un rôle aux assistants : le rôle intégré *Help Desk Operator*, ou un rôle personnalisé avec les seules autorisations nécessaires.
 4. Déployez l'application Remote Help sur les appareils Windows et macOS.
@@ -149,7 +149,7 @@ Ensuite les appareils non inscrits :
 
 > **Piège d'examen.** Pas de profil d'appareil VPN ici : un appareil non inscrit ne peut pas en recevoir. Les paramètres passent par des **stratégies de configuration d'application**, et un appareil utilise soit le tunnel MDM, soit le tunnel MAM, jamais les deux.
 
-**Surveillance.** Dans **Administration de locataire > Microsoft Tunnel Gateway > État d'intégrité**, chaque serveur affiche sa dernière synchronisation (en mauvais état après 5 minutes), le nombre de connexions, le processeur, la mémoire, le disque, la latence, le certificat TLS (avertissement à 30 jours ou moins) et la version. Sur le serveur, `mst-cli diagnose` collecte un diagnostic.
+**Surveillance.** Dans **Administration du locataire > Microsoft Tunnel Gateway > État d'intégrité**, chaque serveur affiche sa dernière synchronisation (en mauvais état après 5 minutes), le nombre de connexions, le processeur, la mémoire, le disque, la latence, le certificat TLS (avertissement à 30 jours ou moins) et la version. Sur le serveur, `mst-cli diagnose` collecte un diagnostic.
 
 <!-- section: advanced-analytics | objectives: 2.3.6 -->
 ## Intune Advanced Analytics

@@ -155,7 +155,7 @@ Les casques AR/VR et les grands écrans peuvent exiger Intune Plan 2 ou un autre
 
 Affectez à des **groupes d'utilisateurs** ce qui doit suivre la personne (e-mail, certificats utilisateur) et à des **groupes d'appareils** ce qui doit rester sur le matériel (kiosque, microprogramme). Évitez les groupes d'appareils dynamiques comme groupes *exclus* : un nouvel appareil peut recevoir le profil avant que son appartenance soit calculée.
 
-Un **filtre d'affectation** (assignment filter) restreint une affectation d'après les propriétés de l'appareil. Il est évalué à la synchronisation : aucune attente liée à l'appartenance à un groupe. Créez-le dans **Administration de locataire > Filtres d'affectation**, puis sélectionnez-le dans l'affectation en mode *Inclure* ou *Exclure* :
+Un **filtre d'affectation** (assignment filter) restreint une affectation d'après les propriétés de l'appareil. Il est évalué à la synchronisation : aucune attente liée à l'appartenance à un groupe. Créez-le dans **Administration du locataire > Filtres d'affectation**, puis sélectionnez-le dans l'affectation en mode *Inclure* ou *Exclure* :
 
 ```text
 (device.deviceOwnership -eq "Corporate") and (device.manufacturer -eq "Microsoft")

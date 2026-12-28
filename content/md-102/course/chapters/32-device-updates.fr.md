@@ -202,7 +202,7 @@ Le rapport sur les mises à jour des fonctionnalités combine les données du se
 
 > **Piège d'examen.** *Succeeded* sur un anneau signifie que les paramètres sont appliqués, pas que les mises à jour sont installées. Pour les mises à jour installées, utilisez les rapports de mise à jour.
 
-Une mise en attente de protection (safeguard hold) explique aussi une offre absente : Microsoft retient une mise à jour des fonctionnalités pour les appareils qui ont un problème de compatibilité connu. Corrigez le pilote ou l'application plutôt que de forcer la mise à jour.
+Une conservation de protection (safeguard hold) explique aussi une offre absente : Microsoft retient une mise à jour des fonctionnalités pour les appareils qui ont un problème de compatibilité connu. Corrigez le pilote ou l'application plutôt que de forcer la mise à jour.
 
 <!-- section: key-points -->
 ## Points clés

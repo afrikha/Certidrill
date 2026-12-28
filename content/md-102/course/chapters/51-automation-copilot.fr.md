@@ -239,7 +239,7 @@ Sous Windows, l'extension de gestion Intune exécute le script toutes les huit h
 <!-- section: key-points -->
 ## Points clés
 
-- Script avec administrateur présent : étendues déléguées. Sans surveillance : application seule avec un certificat ou une identité managée, autorisations d'application et consentement administrateur.
+- Script avec administrateur présent : étendues déléguées. Sans surveillance : application uniquement avec un certificat ou une identité managée, autorisations d'application et consentement administrateur.
 - Les actions à distance demandent `PrivilegedOperations.All` ; les scripts et les Remédiations demandent `DeviceManagementScripts.ReadWrite.All`.
 - L'agent de correction des vulnérabilités (préversion) utilise les données de Defender, s'exécute sous une identité agentique et ne modifie jamais les appareils. **Marquer comme appliqué** n'est qu'une trace.
 - Tâche de sécurité : demandée dans Defender, acceptée et terminée dans Intune. Suggestion de l'agent : générée par Copilot, traitée dans Intune.

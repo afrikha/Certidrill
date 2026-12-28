@@ -193,14 +193,14 @@ App Control for Business (anciennement Windows Defender Application Control, WDA
 
 | Format | Quand |
 | --- | --- |
-| Built-in controls | Approuver les composants Windows et les applications du Store, avec deux options : applications de bonne réputation, applications issues d'**installateurs gérés** (managed installers) |
+| Built-in controls | Approuver les composants Windows et les applications du Store, avec deux options : applications de bonne réputation, applications issues de **programmes d'installation gérés** (managed installers) |
 | Enter XML data | Règles personnalisées, ou stratégie supplémentaire qui étend une stratégie de base |
 
-Un **installateur géré** marque les applications qu'il installe, pour que la stratégie puisse les approuver. Dans l'onglet **Managed installer**, définissez l'extension de gestion Intune (Intune Management Extension) comme installateur géré **avant** de déployer des applications : celles qui sont déjà installées ne sont pas marquées.
+Un **programme d'installation géré** marque les applications qu'il installe, pour que la stratégie puisse les approuver. Dans l'onglet **Managed installer**, définissez l'extension de gestion Intune (Intune Management Extension) comme programme d'installation géré **avant** de déployer des applications : celles qui sont déjà installées ne sont pas marquées.
 
-Ordre recommandé : installateur géré, applications, stratégie en **Audit only**, examen des événements, puis application réelle.
+Ordre recommandé : programme d'installation géré, applications, stratégie en **Audit only**, examen des événements, puis application réelle.
 
-> **Piège d'examen.** Activer l'installateur géré n'a aucun effet seul : une stratégie doit l'approuver. Et le profil *Application control* de la réduction de la surface d'attaque utilise AppLocker ; ce n'est pas App Control for Business.
+> **Piège d'examen.** Activer le programme d'installation géré n'a aucun effet seul : une stratégie doit l'approuver. Et le profil *Application control* de la réduction de la surface d'attaque utilise AppLocker ; ce n'est pas App Control for Business.
 
 Pour retirer une stratégie personnalisée, déployez d'abord une version qui autorise tout, puis supprimez-la. Une stratégie supprimée peut rester active jusqu'au redémarrage de l'appareil.
 
@@ -214,4 +214,4 @@ Pour retirer une stratégie personnalisée, déployez d'abord une version qui au
 - Une nouvelle version de base de référence crée un nouveau profil non affecté.
 - Risque de l'appareil : connexion, intégration, stratégie de conformité, accès conditionnel, dans cet ordre.
 - Les appareils intégrés mais non inscrits reçoivent les stratégies de sécurité par la gestion des paramètres de sécurité.
-- App Control : installateur géré d'abord, audit, puis application réelle.
+- App Control : programme d'installation géré d'abord, audit, puis application réelle.

@@ -44,16 +44,16 @@ Un locataire peut lancer au plus **500 effacements, 1 000 mises hors service et 
 | Collecter les diagnostics | Oui, **25** appareils au plus |
 | Rotation de la clé BitLocker | Non |
 | Rotation du mot de passe d'administrateur local | Non |
-| Analyses Defender et mise à jour de l'intelligence de sécurité | Non, absentes de cette liste |
+| Analyses Defender et mise à jour de la veille de sécurité | Non, absentes de cette liste |
 
 > **Piège d'examen.** Pour renouveler les clés de 60 PC, *Actions d'appareil en bloc* n'est pas la réponse. Utilisez une stratégie qui effectue la rotation automatiquement, ou un script qui appelle Microsoft Graph pour chaque appareil.
 
 La liste des actions change avec la plateforme : Android n'a ni Synchroniser ni Mettre hors service en bloc, et les appareils Apple ajoutent les notifications personnalisées. Pour cibler des appareils par une condition plutôt qu'à la main, lancez une requête sur plusieurs appareils, ajoutez les résultats à un groupe et affectez-lui une stratégie ou une correction.
 
 <!-- section: defender-update | objectives: 2.4.3 -->
-## Mettre à jour l'intelligence de sécurité de Defender
+## Mettre à jour la veille de sécurité de Defender
 
-L'intelligence de sécurité (security intelligence, anciennement *définitions* ou *signatures*) indique à l'antivirus Microsoft Defender ce qu'il doit détecter.
+La veille de sécurité (security intelligence, anciennement *définitions* ou *signatures*) indique à l'antivirus Microsoft Defender ce qu'il doit détecter.
 
 | Méthode | Quand |
 | --- | --- |
@@ -97,7 +97,7 @@ Windows LAPS garde un mot de passe aléatoire par appareil pour un compte d'admi
 Prérequis, dans l'ordre :
 
 1. Activez LAPS dans les paramètres d'appareil de Microsoft Entra ID.
-2. Affectez une stratégie LAPS (Sécurité du point de terminaison > Protection du compte) à des **groupes d'appareils**, avec **Microsoft Entra ID** comme annuaire de sauvegarde.
+2. Affectez une stratégie LAPS (Sécurité du point de terminaison > Protection du compte) à des **groupes d'appareils**, avec **Microsoft Entra ID** comme répertoire de sauvegarde.
 3. Vérifiez que l'appareil appartient à l'entreprise, est joint ou en jointure hybride, et est en ligne.
 
 L'action remet le calendrier à zéro. Avec une durée de vie de 30 jours, une rotation manuelle le 10 mars repousse la prochaine rotation automatique au 9 avril.
@@ -167,7 +167,7 @@ Seule une partie de KQL est prise en charge. L'autorisation est **Managed device
 | Appareils | Windows d'entreprise, HoloLens |
 | Conservation | 28 jours, 10 collectes par appareil au plus |
 | En bloc | 25 appareils |
-| Échec d'Autopilot | Capture automatique, si elle est activée dans **Administration de locataire > Diagnostics d'appareil** |
+| Échec d'Autopilot | Capture automatique, si elle est activée dans **Administration du locataire > Diagnostics d'appareil** |
 | Rôles | Help Desk Operator, School Administrator |
 
 Un téléphone non inscrit avec des applications protégées n'a pas d'objet appareil à ouvrir. Partez de l'**utilisateur**.
@@ -193,7 +193,7 @@ Le rôle *Help Desk Operator* suffit pour ce volet : l'équipe de support n'a do
 - Mettre hors service garde les données personnelles, Effacer non ; la réinitialisation Autopilot garde la jointure et l'inscription.
 - L'enregistrement Autopilot survit à un effacement : supprimez-le avant que l'appareil quitte l'entreprise.
 - En bloc : 100 appareils, ou 25 pour les diagnostics ; pas de rotation de clé ni de mot de passe.
-- Mettre à jour l'intelligence de sécurité de Defender ne lance pas d'analyse.
+- Mettre à jour la veille de sécurité de Defender ne lance pas d'analyse.
 - La rotation BitLocker dépend de la rotation pilotée par le client et de la sauvegarde dans Entra ID.
 - La rotation LAPS demande un rôle personnalisé et relance la durée de vie du mot de passe.
 - La requête sur un appareil est en direct ; celle sur plusieurs appareils utilise l'inventaire du catalogue de propriétés.

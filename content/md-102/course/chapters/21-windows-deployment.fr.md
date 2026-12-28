@@ -20,9 +20,9 @@ Les deux méthodes transforment une installation Windows d'usine en appareil gé
 
 Une stratégie de préparation des appareils ne fonctionne que si son **groupe d'appareils** est un groupe de sécurité affecté (statique) dont le propriétaire est le principal de service **Intune Provisioning Client** (AppId `f1346770-5b25-470b-88bd-d5744ab7952c`). L'appareil rejoint ce groupe pendant l'inscription. Une application ou un script ne s'installe pendant la configuration que s'il est **à la fois** affecté à ce groupe d'appareils **et** sélectionné dans la stratégie.
 
-> **Piège d'examen.** Les deux méthodes peuvent coexister dans un locataire. Sur un appareil enregistré dans Autopilot, le profil Autopilot l'emporte et la stratégie de préparation est ignorée, sauf si l'appareil a été associé au locataire (association d'appareil, device association). Sinon, supprimez d'abord l'enregistrement de l'appareil.
+> **Piège d'examen.** Les deux méthodes peuvent coexister dans un locataire. Sur un appareil enregistré dans Autopilot, le profil Autopilot l'emporte et la stratégie de préparation est ignorée, sauf si l'appareil a été associé au locataire (association d'appareils, device association). Sinon, supprimez d'abord l'enregistrement de l'appareil.
 
-Si les restrictions d'inscription bloquent les appareils personnels, un appareil préparé par cette méthode doit être connu comme appareil d'entreprise : ajoutez des identificateurs d'entreprise (fabricant, modèle, numéro de série) ou utilisez l'association d'appareil.
+Si les restrictions d'inscription bloquent les appareils personnels, un appareil préparé par cette méthode doit être connu comme appareil d'entreprise : ajoutez des identificateurs d'entreprise (fabricant, modèle, numéro de série) ou utilisez l'association d'appareils.
 
 <!-- section: autopilot-modes | objectives: 2.1.2 -->
 ## Choisir le mode Autopilot

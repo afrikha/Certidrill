@@ -73,6 +73,8 @@ Rien de ce qui est Apple ne fonctionne dans Intune sans le **certificat push App
 
 L'inscription des utilisateurs avec le Portail d'entreprise est dépréciée pour les nouvelles inscriptions. Pour iOS/iPadOS, choisissez la méthode dans un **profil de type d'inscription** (**Devices > Enrollment > Apple > Enrollment types**), affecté à des groupes d'utilisateurs et appliqué par priorité.
 
+L'**inscription juste-à-temps** (just-in-time registration) inscrit un iPhone ou un iPad dans Entra ID à la première connexion à une application professionnelle, sans Portail d'entreprise. Il faut Microsoft Authenticator, affectée en Required, et un profil **Device features** avec l'extension d'authentification unique Microsoft Entra ID.
+
 **Ce que l'inscription des utilisateurs abandonne.** L'appareil n'est pas supervisé ; Intune ne peut lire ni le numéro de série, ni l'IMEI, ni la liste complète des applications. Les actions à distance se limitent à mettre hors service, supprimer, verrouiller à distance et synchroniser : pas d'effacement ni de réinitialisation du code secret. Le VPN fonctionne par application uniquement, et les applications Apple achetées en volume demandent des licences utilisateur.
 
 L'inscription pilotée par le compte a besoin de la **découverte de service** (service discovery) : un fichier JSON sur le serveur web du domaine utilisé dans les noms de connexion, à l'adresse `https://contoso.com/.well-known/com.apple.remotemanagement`, servi en `application/json`.
@@ -106,11 +108,11 @@ Une stratégie doit être affectée **avant** qu'un appareil soit allumé ; sino
 | Paramètre de la stratégie d'inscription | Usage |
 | --- | --- |
 | Affinité utilisateur (user affinity) | Avec : un appareil pour une personne. Sans : appareil partagé ou kiosque ; le Portail d'entreprise n'est pas utilisable. Mode partagé Microsoft Entra : personnel de terrain qui ouvre et ferme des sessions |
-| Méthode d'authentification | Assistant Configuration avec authentification moderne (Setup Assistant with modern authentication, recommandé) ou Portail d'entreprise. La méthode héritée a pris fin en octobre 2026 |
+| Méthode d'authentification | Assistant Installation avec authentification moderne (Setup Assistant with modern authentication, recommandé) ou Portail d'entreprise. La méthode héritée a pris fin en octobre 2026 |
 | Supervisé (Supervised) | Débloque les restrictions les plus strictes ; automatique avec l'ADE à partir d'iOS/iPadOS 13 |
 | Inscription verrouillée (Locked enrollment) | L'utilisateur ne peut pas retirer le profil de gestion |
 | iPad partagé (Shared iPad) | Plusieurs utilisateurs avec des espaces séparés ; demande l'absence d'affinité utilisateur et la supervision |
-| Await final configuration | Garde l'utilisateur dans l'Assistant Configuration jusqu'à l'installation des stratégies de configuration essentielles ; n'attend pas les applications |
+| Await final configuration | Garde l'utilisateur dans l'Assistant Installation jusqu'à l'installation des stratégies de configuration essentielles ; n'attend pas les applications |
 
 **Apple Configurator** est l'alternative pour les appareils absents d'Apple Business : il demande un accès physique à chaque appareil.
 
@@ -134,7 +136,7 @@ Les profils se créent sous **Devices > Enrollment > Android**. Chacun produit u
 
 - **Entièrement géré** : un profil et un jeton par défaut existent déjà.
 - **COPE et dédié** : créez un profil. Un jeton d'appareil dédié a une date d'expiration, jusqu'à 65 ans plus tard.
-- Un jeton **intermédiaire** (staging), pour les appareils COPE et entièrement gérés, permet à un tiers de préparer l'appareil avant que l'utilisateur se connecte.
+- Un jeton **intermédiaire** (staging), pour les appareils COPE et entièrement gérés, permet à un tiers de préparer l'appareil avant que l'utilisateur se connecte. Jusque-là, seules les stratégies et applications affectées à tous les appareils avec un **filtre d'affectation** atteignent l'appareil ; les groupes fonctionnent ensuite.
 - Révoquer ou remplacer un jeton bloque seulement les nouvelles inscriptions ; les appareils déjà inscrits ne sont pas touchés.
 
 | Façon de saisir le jeton | Remarque |
@@ -145,6 +147,8 @@ Les profils se créent sous **Devices > Enrollment > Android**. Chacun produit u
 | Zero-touch, Knox Mobile Enrollment | Aucune action de l'utilisateur, voir la section suivante |
 
 Pour cibler des appareils par profil, utilisez `device.enrollmentProfileName` dans un groupe dynamique. Pour les applications et les stratégies nécessaires dès les premières minutes, utilisez le **regroupement au moment de l'inscription (enrollment time grouping)** : le profil ajoute l'appareil à un groupe de sécurité **statique** lors de l'inscription. Le groupe doit avoir **Intune Provisioning Client** pour propriétaire. Cette fonctionnalité existe aussi pour l'ADE et pour la préparation de l'appareil Autopilot.
+
+L'**inscription web** (web enrollment) est la méthode actuelle des profils professionnels personnels : l'utilisateur commence dans un navigateur, sans Portail d'entreprise. C'est la valeur par défaut des nouveaux locataires. Dans un locataire plus ancien, vous l'activez pour tous les utilisateurs à la fois, sans retour possible.
 
 **Restrictions et échecs.** Comme la vérification de la propriété n'est pas fiable pour les profils professionnels personnels sur les versions récentes d'Android, limitez-les par une restriction de plateforme affectée à des groupes plutôt que par la valeur « Personally owned: Block ».
 
