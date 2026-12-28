@@ -477,3 +477,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-pmp-2e | 54 questions, 0 problem; both tests launched |
 | Q-snowpro-core-4c | 35 questions, 0 problem; both tests launched |
 | QZ-gh-200-32 | 10 questions, 0 problem |
+| Q-cisa-5a | 56 questions, 0 problem; both tests launched |
+| Q-pmp-2f | 27 questions, 0 problem; both tests launched |
+| pmp-2e tests | scored |
