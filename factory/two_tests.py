@@ -16,7 +16,7 @@ N'ouvrez que les fichiers nommés ici : surtout pas un dossier `keys`, ni le dé
 
 **Travail 2, avec les énoncés**, seulement une fois le premier fichier écrit. Suivez `{work}/CONSIGNES.md` à la lettre. Fichier de questions : `{d}/{cert}/lot1.md` (les mêmes questions, dans un autre ordre). Pour chaque question, cherchez aussi la deuxième meilleure réponse : si un professionnel pouvait la défendre avec cet énoncé, signalez-le dans `ambiguous` avec la raison. Écrivez `{d}/{cert}/answers1.json`.
 
-Vérifiez que les deux JSON sont valides et complets. Compte rendu final : 4 lignes.
+N'écrivez jamais vos réponses comme une suite de lettres sans numéros : les relecteurs précédents ont décalé leurs lettres ainsi. Toujours `numéro lettre`, par exemple `0001B 0002C`. Vérifiez que les deux JSON sont valides et complets. Compte rendu final : 4 lignes.
 """); print(f"{d}/TASK.md")
 else:
     print(run("factory/nostem.py", "score", d, "options")); print("\n".join(x[:600] for x in run("factory/blind.py", "compare", cert, d).splitlines()))

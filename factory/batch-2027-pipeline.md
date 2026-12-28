@@ -301,3 +301,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-1b | 54 rewritten, 0 problem; difficulty 12/26/16; both tests launched |
 | RW-cism-2b | 45 rewritten, 0 problem; difficulty 9/23/13; both tests launched |
 | RW-cism-4a | 48 rewritten, 0 problem; difficulty 6/30/12; both tests launched |
+| RW-cism-1b tests | options only 24/54; blind check 54/54 (a first file with shifted letters was rewritten by the reviewer) |
+| RW-cism-4a tests | options only 21/48; blind check 47/48, stem clarified |
+| RW-cism-2b tests | options only 24/45; blind check 44/45, 2 stems clarified |
