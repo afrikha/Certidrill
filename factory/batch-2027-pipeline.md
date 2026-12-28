@@ -56,3 +56,12 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | B-psm-i-3 | 140 blind answers |
 | Q-mla-c02-1b | 48 questions, 0 problem; domain data complete |
 - To do in the MLA-C02 correction pass: replace `mlac02-1b-firehose-csv-to-parquet` (repeats `mlac02-1a-csv-stream-to-parquet`); run `factory/dups.py mla-c02` on the full bank (batches 2a, 3a, 3b, 3c, 4a, 4b, 4c started without the duplicate rule).
+| Q-mla-c02-2b | 60 questions, 0 problem; 6 duplicates replaced |
+| Q-mla-c02-2c | 48 questions, 0 problem; 8 duplicates replaced |
+| Q-mla-c02-3a | 60 questions, 0 problem |
+- MLA-C02 correction pass, batch 3a: replace `hybrid-part-numbers` (repeats 2b) and `geo-cross-region` (repeats 2a). Batches 2a, 3b, 3c, 4a, 4b, 4c were told to check for duplicates themselves.
+| Q-mla-c02-2a | 56 questions, 0 problem; 5 duplicates replaced |
+| QZ-psm-i 11, 12, 21 | 30 questions, 0 problem |
+| Q-mla-c02-3c | 45 questions, 0 problem; 12 duplicates replaced |
+| Q-mla-c02-3b | 59 questions, 0 problem; 17 duplicates replaced |
+| QZ-psm-i 22, 23, 31 | 30 questions, 0 problem |

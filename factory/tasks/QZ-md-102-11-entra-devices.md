@@ -16,3 +16,4 @@ Check: `npx tsx factory/check-quiz.ts md-102 11-entra-devices` → 0 problem(s),
 
 Write only the quiz file and `factory/reports/QZ-md-102-11-entra-devices.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
 - Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/QZ-md-102-11-entra-devices/` (create it); other agents work at the same time.
+- In every command that downloads or generates files, give absolute paths: a failed `cd` has already written files into the repository root.

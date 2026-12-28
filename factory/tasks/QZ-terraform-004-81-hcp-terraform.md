@@ -17,3 +17,4 @@ Check: `npx tsx factory/check-quiz.ts terraform-004 81-hcp-terraform` → 0 prob
 
 Write only the quiz file and `factory/reports/QZ-terraform-004-81-hcp-terraform.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
 - Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/QZ-terraform-004-81-hcp-terraform/` (create it); other agents work at the same time.
+- In every command that downloads or generates files, give absolute paths: a failed `cd` has already written files into the repository root.

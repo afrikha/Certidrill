@@ -24,3 +24,4 @@ Check: `CERT=terraform-004 npx tsx factory/validate.ts --prefix terraform004-6b-
 - No question on options added to `apply` with a saved plan, nor on `apply -input=false` (1.12.2 and its documentation differ).
 - Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/Q-terraform-004-6b/` (create it); other agents work at the same time.
 - Last step, once your batch is complete and valid: `python3 factory/dups.py terraform-004 0.45 60` lists the close pairs of the whole bank. In each pair where one question is yours and both test the same decision with the same answer, replace yours if the other batch has an earlier task id (a different decision, not a new scenery), then check again.
+- In every command that downloads or generates files, give absolute paths: a failed `cd` has already written files into the repository root.
