@@ -106,7 +106,7 @@ steps:
       VERSION: ${{ steps.build.outputs.app-version }}
 ```
 
-GitHub now also documents a `$/path` reference, which resolves to the running commit without a checkout. It is more recent than the exam outline and doesn't exist in GitHub Enterprise Server.
+GitHub now recommends a newer form for this case, `$/path`, which resolves to the running commit without a checkout. It takes no `@ref`, and it doesn't exist in GitHub Enterprise Server. It is more recent than the exam outline, so know both forms.
 
 <!-- section: javascript-docker | objectives: 3.1.1, 3.2.1 -->
 ## Building JavaScript and Docker container actions
