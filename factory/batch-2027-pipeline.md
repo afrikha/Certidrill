@@ -487,3 +487,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-pmp-3a | 50 questions, 0 problem; both tests launched |
 | QZ-gh-200-42 | 10 questions, 0 problem |
 | Q-cisa-5c | 44 questions, 0 problem; both tests launched |
+| QZ-gh-200-43 | 10 questions, 0 problem |
