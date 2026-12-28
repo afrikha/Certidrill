@@ -431,3 +431,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh200-5 tests | options only 44/61 (72 %, accepted: real settings); blind check 81/81 |
 | QZ-cism-41 | 10 questions, 0 problem |
 | Q-pmp-2a | 50 questions, 0 problem; both tests launched |
+| Q-cisa-3b | 35 questions, 0 problem; both tests launched |

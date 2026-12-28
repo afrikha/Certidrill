@@ -4,7 +4,7 @@
 - `content/gh-300/quizzes/41-prompt-crafting.yaml`: 10 questions, 8 `single` and 2 `multi` (6 and 10).
 - 4.1.1: 01, 05, 08. 4.1.2: 03, 06, 09. 4.1.3: 02, 10. 4.1.4: 04, 07.
 - Difficulty: 1, 1, 2, 2, 2, then 3 from 06 to 10. `check-quiz.ts`: 0 problem, 0 warning.
-- The 40 bank questions on 4.1.1 to 4.1.4 and the 28 on 4.2.1 to 4.2.3 were read, with the stems and answers of quizzes 21, 25 and 31.
+- The 40 bank questions on 4.1.1 to 4.1.4 and the 28 on 4.2.1 to 4.2.3 were read, with the correct answers and the start of the stems (first 330 characters) of quizzes 21, 25 and 31.
 - Options reread without the stems by the author only, not by an independent reviewer.
 
 ## Closest bank questions (different decision)
