@@ -134,7 +134,7 @@ terraform init -backend=false -input=false
 terraform validate
 ```
 
-This makes it a good test for a reusable module, which has no state of its own. The `-json` option produces a result that an editor or a script can read. In this format, `valid` can be true while `warning_count` isn't zero: warnings don't make a configuration invalid.
+This makes it a good test for a reusable module, which has no state of its own. Run `init` and `validate` in the module's own directory: from a root module, Terraform checks only the modules that a `module` block calls. `validate` doesn't apply the `validation` rules of the root variables either, even to a default value; the plan does. The `-json` option produces a result that an editor or a script can read. In this format, `valid` can be true while `warning_count` isn't zero: warnings don't make a configuration invalid.
 
 To check a configuration with real variable values and the current state, use `terraform plan`, which includes the validation.
 

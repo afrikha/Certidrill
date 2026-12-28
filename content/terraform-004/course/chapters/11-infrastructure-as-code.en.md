@@ -34,7 +34,7 @@ This block doesn't say "create three servers". It says "three servers of this ki
 | 3 identical servers | Nothing |
 | 5 servers | Destroy 2 |
 
-Running the same configuration again without any difference changes nothing. This property is called **idempotence**.
+Running the same configuration again without any difference changes nothing. This property is called **idempotence**. It supposes that the described result stays the same: an argument set with `timestamp()` has a new value at each run, so every plan contains a change.
 
 > **Exam trap.** The order of the blocks in the files doesn't set the order of the operations. Terraform builds a graph from the references between resources, handles dependencies first, and works in parallel on resources that don't depend on each other. An option that says "Terraform runs the blocks from top to bottom" is wrong.
 

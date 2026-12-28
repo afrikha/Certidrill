@@ -62,7 +62,7 @@ terraform login
 
 The command opens a browser, asks for a token and saves it in plain text in `credentials.tfrc.json`, under your home directory. Without an argument, the host is `app.terraform.io`; for Terraform Enterprise, give its hostname. `terraform logout` erases the local copy but does **not** revoke the token.
 
-An automated job has no browser. It uses an environment variable whose name contains the host, with underscores instead of the dots: `TF_TOKEN_app_terraform_io`. This variable takes priority over the token saved by `terraform login`.
+An automated job has no browser. It uses an environment variable whose name contains the host, with underscores instead of the dots: `TF_TOKEN_app_terraform_io`. This variable takes priority over the token saved by `terraform login`. Use the token of a team that may start runs: an **organization** token manages workspaces and teams but can't start a run.
 
 Step two, add a `cloud` block:
 
@@ -88,7 +88,7 @@ terraform {
 
 Rules to know:
 
-- `name` and `tags` are **mutually exclusive**, and one of the two is needed.
+- `name` and `tags` are **mutually exclusive**, and one of the two is needed, unless the environment variable `TF_WORKSPACE` names an existing workspace.
 - One `cloud` block at most, and never with a `backend` block.
 - Constant values only: no variable, no local value.
 - The token does not belong in the block, even though a `token` argument exists.
@@ -146,6 +146,7 @@ A **variable set** avoids copying the same values into twenty workspaces. It app
 | --- | --- |
 | Workspace variable and ordinary variable set | The workspace variable |
 | Set limited to the project and global set | The narrower one, so the project's |
+| Two sets with the same scope | The one whose name comes first in alphabetical order |
 | **Priority** variable set and anything else | The priority set, even over `-var` |
 | `-var` on the command line and workspace variable | `-var` |
 | Workspace variable and `terraform.tfvars` in the code | The workspace variable |
@@ -200,7 +201,7 @@ An option of the policy set can allow overrides, even for a hard mandatory Senti
 
 **Change requests.** An administrator selects workspaces in the explorer, for example those that use an outdated module, and describes the work to be done. The request appears in each workspace; the team archives it when it is finished. Nothing is executed automatically.
 
-**Dynamic provider credentials.** At each plan and apply, HCP Terraform presents an OpenID Connect (OIDC) identity token to the cloud platform, which returns temporary credentials. They disappear at the end of the run. Trust must first be configured on the platform side. AWS, Azure, Google Cloud, Vault and Kubernetes are supported.
+**Dynamic provider credentials.** At each plan and apply, HCP Terraform presents an OpenID Connect (OIDC) identity token to the cloud platform, which returns temporary credentials. They disappear at the end of the run. Trust must first be configured on the platform side. Variables of the workspace then turn the feature on, such as `TFC_AWS_PROVIDER_AUTH` and `TFC_AWS_RUN_ROLE_ARN` for AWS; the plan and the apply can each have their own role, so that a plan only reads. AWS, Azure, Google Cloud, Vault and Kubernetes are supported.
 
 > **Exam trap.** "Change request" does not mean pull request or plan approval. It is a task attached to a workspace. Likewise, drift detection reports a difference; only a run corrects it.
 

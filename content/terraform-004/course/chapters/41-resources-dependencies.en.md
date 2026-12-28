@@ -209,7 +209,7 @@ The details that decide an answer:
 
 - **`create_before_destroy`** makes both objects coexist for a moment. If the platform requires a unique name, the creation fails unless the name changes, for example with a random suffix. The setting extends to the resources that this one depends on. It also prevents destroy-time provisioners from running.
 - **`prevent_destroy`** blocks replacement as well as destruction, since a replacement destroys the old object. It protects nothing once the resource block itself has been deleted, and it has no effect on a deletion made outside Terraform.
-- **`ignore_changes`** still uses the configured value at **creation**; only updates ignore it. The keyword `all` ignores every attribute: Terraform then creates and destroys the object but never updates it.
+- **`ignore_changes`** still uses the configured value at **creation**; only updates ignore it. A replacement is also a creation, so the new object takes the value written in the code. The keyword `all` ignores every attribute: Terraform then creates and destroys the object but never updates it.
 - **`replace_triggered_by`** accepts only managed resources, their instances or their attributes. To react to a variable or a local value, store it in a `terraform_data` resource, as above. That resource type is built in: no provider has to be installed.
 
 > **Exam tip.** Match the wording: "avoid downtime during replacement" is `create_before_destroy`; "refuse to delete" is `prevent_destroy`; "an autoscaler changes the value and Terraform keeps reverting it" is `ignore_changes`.

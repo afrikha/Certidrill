@@ -20,7 +20,7 @@ How to recognize each one:
 
 - A **local path** starts with `./` or `../`. With `source = "modules/network"`, `terraform init` stops with "Invalid module source address". Absolute paths work but are discouraged, because they tie the code to one machine.
 - A **public registry** address has three parts: `<NAMESPACE>/<NAME>/<PROVIDER>`. A **private registry** address adds the hostname in front, so it has four.
-- `git::` announces a Git repository on any server, over HTTPS or SSH. Terraform runs `git clone`, so it uses the Git credentials already configured on the machine.
+- `git::` announces a Git repository on any server, over HTTPS or SSH. Terraform runs `git clone`, so it uses the Git credentials already configured on the machine. For GitHub over SSH, write `git@github.com:example-org/network.git`.
 - A **double slash** selects a subdirectory inside a repository or an archive. Query parameters come after it:
 
 ```text
@@ -30,6 +30,8 @@ module "vpc" {
 ```
 
 `source` must be a **literal string**. Neither `var.module_source` nor an interpolation such as `"./modules/${var.env}"` is accepted: `terraform init` answers "Variables not allowed".
+
+An HTTPS address that doesn't end with an archive extension needs a parameter: `https://files.example.com/network?archive=zip`.
 
 > **Exam trap.** Count the parts of the address. Three parts without a hostname means the public registry; four parts with a hostname means a private registry; a leading dot means a local directory.
 
@@ -102,6 +104,10 @@ The block also accepts these meta-arguments:
 | `depends_on` | Makes the whole module wait for the listed objects | Unchanged |
 
 `count` and `for_each` exclude each other. A `lifecycle` block is refused in a `module` block: write it on the resources inside.
+
+The label and the instance key are part of every address: `module.web["prod"].aws_instance.main`. Changing the label without a `moved` block replaces all the objects of the module.
+
+Inside a module, read a file shipped with it through `path.module`, as in `file("${path.module}/welcome.txt")`: a simple relative path starts from the directory where Terraform runs.
 
 **Composition.** Prefer a flat tree: the root calls small modules and connects them, instead of nesting modules several levels deep. A module that needs a network receives its ID as an input rather than creating the network. The caller then decides whether that ID comes from a resource, another module or a data source.
 
@@ -190,7 +196,7 @@ module "network" {
 }
 ```
 
-Without `ref`, Terraform takes the default branch, whose content changes over time. A release tag or a commit gives a stable result; a branch does not.
+Without `ref`, Terraform takes the default branch, whose content changes over time. A release tag or a commit gives a stable result; a branch does not. To fetch the new commits of a branch already installed, run `terraform init -upgrade`.
 
 **What Terraform does with a registry module already installed:**
 
@@ -202,6 +208,8 @@ Without `ref`, Terraform takes the default branch, whose content changes over ti
 | Fresh clone with no `.terraform` directory | Newest version that the constraint allows |
 
 > **Exam trap.** `.terraform.lock.hcl` records **providers only**, never modules. Two colleagues with `version = "~> 2.1"` can therefore run different module versions. To give everyone the same one, write an exact version.
+
+To update modules without touching the provider versions, use `terraform get -update`.
 
 A sound habit is to pin third-party modules exactly and to use a range for internal modules that follow semantic versioning. A reusable module, for its part, states only the minimum Terraform and provider versions it needs, and leaves upper bounds to the root module.
 

@@ -22,6 +22,8 @@ terraform {
 }
 ```
 
+`path` concerns the `default` workspace only: the other states stay under `terraform.tfstate.d/`.
+
 The local backend does lock the file, through the operating system. It protects against two commands on the same file, not against two copies on two laptops.
 
 Local state suits one person, a test or a course. Its limits appear with a team:
@@ -39,7 +41,7 @@ Committing `terraform.tfstate` to Git does not solve this. It publishes secrets 
 
 A **lock** prevents two operations from writing the same state at the same time. Without it, two parallel applies could each write a snapshot that ignores the other's changes.
 
-- Terraform takes the lock **automatically** for every operation that could write state, and releases it at the end. `plan` takes it too by default.
+- Terraform takes the lock **automatically** for every operation that could write state, and releases it at the end. `plan` takes it too by default. Commands that only read the state, such as `terraform state list` and `terraform output`, work during a lock.
 - If it cannot get the lock, it **stops** with "Error acquiring the state lock". The message gives the lock ID, the operation and who holds the lock.
 - Not every backend supports locking. Check the page of the backend.
 
@@ -51,7 +53,7 @@ A **lock** prevents two operations from writing the same state at the same time.
 | `s3` | **Opt-in**: `use_lockfile = true`. The default is `false` |
 | `http` | Optional: only if a lock address is configured |
 
-For `s3`, `use_lockfile` creates an object named after the state key, with the suffix `.tflock`. The older method, a DynamoDB table named in `dynamodb_table`, is **deprecated**.
+For `s3`, `use_lockfile` creates an object named after the state key, with the suffix `.tflock`. The credentials need permission to read, write and delete this object. The older method, a DynamoDB table named in `dynamodb_table`, is **deprecated**.
 
 What to do when the state is locked:
 
@@ -102,7 +104,7 @@ terraform init -backend-config=prod.s3.tfbackend
 terraform init -backend-config="key=network/prod.tfstate" -backend-config="region=eu-west-1"
 ```
 
-If a required setting is missing, Terraform asks for it interactively. Values given on the command line override those in the block.
+If a required setting is missing, Terraform asks for it interactively. Values given on the command line override those in the block. If several `-backend-config` options set the same argument, the last one wins.
 
 **Credentials.** Do not write them in the block or in `-backend-config`: Terraform copies the merged settings in plain text into `.terraform/`, and they can end up in plan files. Use environment variables or the usual credential file of the platform.
 
@@ -115,13 +117,13 @@ If a required setting is missing, Terraform asks for it interactively. Values gi
 | Use the new settings and leave the old state where it is | `terraform init -reconfigure` |
 | Return to local state | Delete the `backend` block, then `terraform init -migrate-state` |
 
-Save a copy of the state before migrating.
+Save a copy of the state before migrating. If the backend can't be reached at the end of an apply, Terraform writes the state to a local file, `errored.tfstate`: once the backend works again, run `terraform state push errored.tfstate`.
 
 > **Exam trap.** `-reconfigure` does not copy anything. If the new location is empty, the next plan proposes to create everything again. To keep the state, choose `-migrate-state`.
 
 **Reading the state of another configuration.** The `terraform_remote_state` data source reads the **root outputs** of another state, never its resources. The reader nevertheless needs access to the whole state, secrets included.
 
-**CLI workspaces.** `terraform workspace new test` creates a second state for the same configuration and the same backend, and switches to it; `terraform.workspace` returns the current name. The `default` workspace cannot be deleted. All these workspaces share the backend and its access rights, so they are a poor way to separate production from tests when the permissions must differ.
+**CLI workspaces.** `terraform workspace new test` creates a second state for the same configuration and the same backend, and switches to it; `terraform.workspace` returns the current name. The `default` workspace cannot be deleted. For the others, run `terraform destroy`, select another workspace, then run `terraform workspace delete test`. All these workspaces share the backend and its access rights, so they are a poor way to separate production from tests when the permissions must differ.
 
 <!-- section: drift | objectives: 6.2.1 -->
 ## Drift: when reality has changed
@@ -169,6 +171,8 @@ The plan then says `aws_instance.web has moved to aws_instance.frontend`, with n
 | Start using `for_each` | `aws_instance.web` | `aws_instance.web["blue"]` |
 | Put a resource in a module | `aws_instance.web` | `module.app.aws_instance.web` |
 | Rename a module call | `module.app` | `module.site` |
+
+Write the block in the module from which both addresses start: here, the root module.
 
 When `count` is added to a resource, Terraform moves the object to index `0` by itself. With `for_each`, it cannot guess the key: without a `moved` block, the original object is destroyed. In a shared module, keep the `moved` blocks: a user who has not yet applied them would see a destruction.
 

@@ -55,7 +55,7 @@ variable "instance_count" {
 
 The type constraint and the validation complete each other: the type refuses a text where a number is expected, the validation refuses a number out of range.
 
-> **Exam tip.** `terraform validate` checks the configuration, not the values that you will give at plan time. A forbidden value passed with `-var` is refused by `terraform plan`.
+> **Exam tip.** `terraform validate` checks the configuration, not the values that you will give at plan time. A forbidden value passed with `-var` is refused by `terraform plan`. The same is true of a default value that breaks its own rule.
 
 <!-- section: pre-postconditions | objectives: 4.3.1 -->
 ## Preconditions, postconditions and check blocks
@@ -86,7 +86,7 @@ resource "aws_instance" "app" {
 }
 ```
 
-In a postcondition, `self` represents the object itself, with its final attributes.
+In a postcondition, `self` represents the object itself, with its final attributes. A precondition can't use `self`: write the source of the value instead.
 
 When a postcondition fails during the apply, **the object already exists**: it stays, it is recorded in the state, and Terraform doesn't undo it. The resources that depend on it aren't created. Observed on a small configuration where `b` depends on `a`:
 
@@ -96,7 +96,7 @@ terraform_data.a: Creation complete after 0s [id=ee129665-482a-17fe-9c19-d200e10
 Error: Resource postcondition failed
 ```
 
-`terraform state list` then shows `a` and not `b`.
+`terraform state list` then shows `a` and not `b`. If nothing is corrected, the next run stops during the plan with the same error.
 
 A `check` block contains one or more `assert` blocks and, if needed, one or more data sources of its own, usable only inside the block:
 
@@ -113,7 +113,7 @@ check "site_health" {
 }
 ```
 
-A failure prints `Warning: Check block assertion failed`, the apply completes and the exit code is 0. Even an error of the nested data source, such as an unreachable address, becomes a warning. With health assessments enabled, HCP Terraform evaluates checks, preconditions and postconditions regularly between runs.
+A failure prints `Warning: Check block assertion failed`, the apply completes and the exit code is 0. Even an error of the nested data source, such as an unreachable address, becomes a warning. To avoid this warning before the site exists, add `depends_on` with the address of the server to the nested `data` block. With health assessments enabled, HCP Terraform evaluates checks, preconditions and postconditions regularly between runs.
 
 > **Exam trap.** A failed postcondition doesn't cancel the creation. It protects what comes **after** the object, not the object itself.
 
@@ -229,7 +229,7 @@ resource "aws_db_instance" "orders" {
 }
 ```
 
-**Authenticating to Vault.** Don't write the token in the configuration: the provider reads the environment variables `VAULT_ADDR` and `VAULT_TOKEN`, and supports other login methods. By default, it creates a child token with a short life, 20 minutes, for its own use.
+**Authenticating to Vault.** Don't write the token in the configuration: the provider reads the environment variables `VAULT_ADDR` and `VAULT_TOKEN`, and supports other login methods. By default, it creates a child token with a short life, 20 minutes, for its own use. Dynamic credentials obtained with this token are revoked when it expires; for longer runs, increase `max_lease_ttl_seconds` in the `provider` block.
 
 **Data source or ephemeral resource?** Both exist for the KV version 2 engine, under the same type name:
 

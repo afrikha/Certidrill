@@ -129,6 +129,8 @@ With a provider mirror, only the checksums of the platform that ran `init` are r
 terraform providers lock -platform=linux_amd64 -platform=darwin_arm64
 ```
 
+A machine without internet access can install providers from a local directory: use `terraform init -plugin-dir=PATH`, or a `filesystem_mirror` block in the CLI configuration file.
+
 > **Exam trap.** The lock file records **providers only**, not modules. For a registry module, Terraform takes the newest version allowed by the constraint; to freeze it, write an exact version in the `module` block.
 
 <!-- section: configure-provider | objectives: 2.1.2 -->
@@ -152,6 +154,7 @@ provider "aws" {
 - The block can be omitted if the provider needs no setting: Terraform then uses an empty configuration. If a setting that the provider needs is missing, the run fails, sometimes only when the provider calls the API.
 - Many providers also read environment variables. It's the simplest way to keep credentials out of the files.
 - `provider` blocks belong in the **root module**. A child module receives the root's default configurations automatically, but must declare its own `required_providers`.
+- Keep an aliased `provider` block until the objects that use it are destroyed. If it disappears together with their `resource` blocks, the plan stops with `Provider configuration not present`: put it back, apply the removal, then delete it.
 
 > **Exam tip.** Separate the three steps: `required_providers` declares, `terraform init` installs, the `provider` block configures.
 

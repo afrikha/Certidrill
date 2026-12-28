@@ -51,7 +51,9 @@ The last value found wins. Example: `TF_VAR_region=eu-west-1`, `terraform.tfvars
 terraform apply -var-file=prod.tfvars -var 'region=eu-central-1'
 ```
 
-The region is `eu-central-1`. If the two options are swapped and `prod.tfvars` sets `region`, the file wins, because it comes last.
+The region is `eu-central-1`. If the two options are swapped and `prod.tfvars` sets `region`, the file wins, because it comes last. These options are valid for one run: the next command without them goes back to the other sources.
+
+Two details: the alphabetical order compares characters, so `10-prod.auto.tfvars` is read before `9-team.auto.tfvars`, and the second one wins. In an environment variable, a list or a map is written as in the language: `TF_VAR_zones='["a", "b"]'`.
 
 What happens with a name that no `variable` block declares depends on the source:
 
@@ -155,7 +157,7 @@ A **`for` expression** transforms a collection. The brackets decide the result:
 
 With two symbols, the first is the key of a map or the index of a list. Without the `...` of the last line, two elements with the same key are an error.
 
-A **splat** is a short form for lists: `aws_instance.web[*].id` equals `[for i in aws_instance.web : i.id]`. It works on lists, sets and tuples, so on resources with `count`. A resource with `for_each` is a map: use a `for` expression, or `values()` first. Applied to a single value, `[*]` gives a list of one element, and an empty one for `null`.
+A **splat** is a short form for lists: `aws_instance.web[*].id` equals `[for i in aws_instance.web : i.id]`. It works on lists, sets and tuples, so on resources with `count`. A resource with `for_each` is a map: use a `for` expression, or `values()` first. Applied to a single value, `[*]` gives a list of one element, and an empty one for `null`. In the other direction, `one()` turns a list of zero or one element into `null` or the element: `one(aws_instance.bastion[*].id)` suits a resource with `count = var.enabled ? 1 : 0`.
 
 > **Exam trap.** `for` and `for_each` are different things: `for` computes a value, `for_each` creates instances of a block.
 
@@ -190,7 +192,7 @@ resource "aws_security_group" "web" {
 <!-- section: functions | objectives: 4.2.3 -->
 ## Built-in functions
 
-The language has built-in functions only: you can't write your own in a configuration. Providers can add some, called with `provider::<name>::<function>`. `terraform console` evaluates any expression without changing anything.
+The language has built-in functions only: you can't write your own in a configuration. Providers can add some, called with `provider::<name>::<function>` after the provider has been declared in `required_providers`. `terraform console` evaluates any expression without changing anything.
 
 | Call | Result |
 | --- | --- |

@@ -164,7 +164,7 @@ Error: Create local file error
 
 It is the same on a cloud platform when a quota or a duplicate name stops the third resource out of three. The recovery is: fix the cause, plan again, apply again. There is no need to destroy everything, to edit the state or to import the objects already created. The saved plan can't be replayed: the state has changed, so it is stale.
 
-One case leaves a mark: when a provisioner that runs at creation fails, Terraform **taints** the resource, because it can't know in what condition the object is. The next plan says `is tainted, so must be replaced`.
+One case leaves a mark: when a provisioner that runs at creation fails, Terraform **taints** the resource, because it can't know in what condition the object is. The next plan says `is tainted, so must be replaced`. If you have checked that the object works, `terraform untaint ADDRESS` removes the mark and the replacement disappears.
 
 > **Exam trap.** "Terraform restores the previous infrastructure after an error" is false. To return to an earlier version, restore the earlier configuration and apply it.
 
@@ -191,9 +191,9 @@ Choose the method according to what must disappear:
 | Remove one object exceptionally, keeping its block | `terraform destroy -target=ADDRESS`; the next normal apply creates it again |
 | Stop managing an object but keep it running | A `removed` block with `destroy = false` |
 
-Deleting the block works because the object is still in the state but no longer in the configuration: the plan destroys it and gives the reason, `is not in configuration`. Commenting out the block has the same effect.
+Deleting the block works because the object is still in the state but no longer in the configuration: the plan destroys it and gives the reason, `is not in configuration`. Commenting out the block has the same effect. One exception to prepare for: a provisioner with `when = destroy` doesn't run if its block has been deleted. Set `count = 0`, apply, then delete the block.
 
-Terraform destroys in the **reverse order** of the dependencies: a virtual machine goes before the subnet it uses. For the same reason, a targeted destroy also takes the resources that **depend on** the target, the opposite direction from a targeted apply: preview it with `terraform plan -destroy -target=ADDRESS`.
+Terraform destroys in the **reverse order** of the dependencies: a virtual machine goes before the subnet it uses. For the same reason, a targeted destroy also takes the resources that **depend on** the target, the opposite direction from a targeted apply: preview it with `terraform plan -destroy -target=ADDRESS`. If a destruction stops on an error, correct the cause and run the command again: the plan contains only the objects that remain.
 
 A resource with `prevent_destroy = true` in its `lifecycle` block makes any plan that would destroy it fail, `terraform destroy` included. The protection lives in the block: deleting the whole block also deletes the protection.
 

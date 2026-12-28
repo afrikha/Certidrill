@@ -101,3 +101,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-mla-c02 31, 32 | 0 problem; chapter 32: two facts to update (S3 Vectors index types, flexible training plans) |
 | QZ-mla-c02 33, 41 | 0 problem; chapters 33 and 41: one fact each to fix |
 | QZ-mla-c02 42, 43 | 0 problem; the 12 quizzes are written |
+| Q-pl-300-1c | 40 questions, 0 problem |
+| BLIND-quiz-mla-c02 | launched (Sonnet) |
+| BLIND-quiz-mla-c02 | 120 answers |
+| Q-pl-300-1b | 49 questions, 0 problem; to replace in the F-pl-300 pass: `pl300-1c-key-datetime-match` (repeats `pl300-1b-type-timestamp-relationship`) |
+| Blind check, MLA-C02 quizzes | 120/120 confirmed |

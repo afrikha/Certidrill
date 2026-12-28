@@ -27,7 +27,7 @@ resource "aws_instance" "web" {
 | `provider` | An aliased provider configuration, if the default is not the right one |
 | `for_each` | Imports several objects with one block |
 
-`id` and `identity` are alternatives: use one, never both. `id` can be an expression, as long as its value is known at plan time. The documentation of each resource type says which format it expects and whether the type can be imported at all.
+`id` and `identity` are alternatives: use one, never both. `id` can be an expression, as long as its value is known at plan time. The documentation of each resource type says which format it expects and whether the type can be imported at all. The block is accepted in the **root module** only; to import into a child module, put the module path in `to`.
 
 The workflow uses the ordinary commands:
 
@@ -134,7 +134,7 @@ aws_instance.web[1]
 module.app.aws_security_group.main
 ```
 
-**`terraform state show`** needs the address of **one instance**. With `count`, `aws_instance.web` is refused ("No instance found for the given address"), while `aws_instance.web[0]` is accepted. Its output is meant for people; it has no `-json` option.
+**`terraform state show`** needs the address of **one instance**. With `count`, `aws_instance.web` is refused ("No instance found for the given address"), while `aws_instance.web[0]` is accepted. In a Linux shell, put an address with a text key between single quotes: `'aws_instance.web["blue"]'`. Its output is meant for people; it has no `-json` option.
 
 **`terraform show`** without an argument displays the whole state, outputs included. With the path of a saved plan, it displays that plan in readable form. For a script, add `-json`:
 
@@ -189,7 +189,7 @@ unset TF_LOG TF_LOG_PATH
 What to remember about the destination:
 
 - By default, logs go to the **standard error** stream, mixed with the ordinary messages on screen.
-- `TF_LOG_PATH` alone logs **nothing**: at most, an empty file appears. It says where to write, not whether to write: `TF_LOG` must also be set.
+- `TF_LOG_PATH` alone logs **nothing**: at most, an empty file appears. It says where to write, not whether to write: `TF_LOG`, `TF_LOG_CORE` or `TF_LOG_PROVIDER` must also be set.
 - Terraform **appends** to the file. Two successive runs end up in the same file.
 
 On Windows, the variable is set with `$env:TF_LOG = "DEBUG"` in PowerShell. In HCP Terraform, `TF_LOG` is added to the workspace as an environment variable.
@@ -221,5 +221,5 @@ Logs come last: most problems are visible in the message or in the plan. The spl
 - `terraform import ADDRESS ID` handles one object, acts immediately and requires a `resource` block.
 - `state list` gives addresses, `state show` the attributes of one instance, `show` the whole state or a saved plan, `output` the root outputs.
 - `output NAME`, `-raw`, `-json` and `show -json` reveal sensitive values.
-- `TF_LOG` turns on logs, from `TRACE` to `ERROR`; `TF_LOG_PATH` works only together with it.
+- `TF_LOG` turns on logs, from `TRACE` to `ERROR`; `TF_LOG_PATH` works only together with it, or with one of the two variables below.
 - `TF_LOG_CORE` and `TF_LOG_PROVIDER` separate Terraform's logs from those of the plugins.
