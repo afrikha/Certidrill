@@ -60,13 +60,14 @@ Editor, CLI or website: display, then your decision
 - The **proxy** of the Copilot service is not your corporate proxy. It sits on GitHub's side, in front of the model, and blocks attempts to manipulate the system or to make it reveal its instructions.
 - The **model host** varies with the model: Azure, OpenAI, Amazon Web Services, Anthropic, Google Cloud, xAI, or Fireworks AI for some open-weight models. Selecting another model in chat can therefore change the company that processes the prompt.
 - **Inline suggestions** have their own models: hosted on Azure for Copilot Business and Copilot Enterprise.
-- The answer always returns through GitHub's filters before it is displayed.
+- With the models that GitHub provides, the answer returns through GitHub's filters before it is displayed.
 
-Two variations matter:
+Three variations matter:
 
 | Situation | What changes |
 | --- | --- |
-| Bring your own key (BYOK) | The prompt goes to the provider you chose, whose retention and privacy terms apply. The answer still passes through GitHub's API and may be filtered. In agent mode, some built-in actions can keep using Copilot's own models |
+| Bring your own key (BYOK), added by a user in a client | The client sends the prompt **directly to the provider**, not through GitHub's Copilot API. The provider's retention and privacy terms apply. In agent mode, some built-in actions can keep using Copilot's own models |
+| Custom models added by an organization or an enterprise | An administrator holds the provider's key, and the requests **pass through GitHub's Copilot API**. The provider's terms apply too |
 | Copilot connected to an MCP server | A tool call can send data to that server, which is outside the path above and has its own rules |
 
 > **Exam trap.** The model doesn't run in the editor. The extension gathers context and shows results; generation takes place on a remote host. An editor that is offline gets no new suggestion from a cloud-hosted model.
@@ -169,7 +170,7 @@ To link symptom and cause: a *recent* API unknown to Copilot points to the train
 ## Key points
 
 - Processing, retention and training are three separate matters. Business and Enterprise data never trains models without the customer's authorization; individual plans allow it unless the user opts out.
-- The route is editor, GitHub service, model host, GitHub service, editor. The host depends on the model; BYOK adds the terms of your provider.
+- The route is editor, GitHub service, model host, GitHub service, editor. The host depends on the model. A key that a user adds goes straight to the provider, whose terms apply; the models added by a company pass through GitHub.
 - Context = code before and after the cursor, file name and type, open tabs, and in chat the history, attachments and instructions.
 - Filters run before and after the model; the public code check applies to the output, over about 150 characters with the surrounding code.
 - A suggestion changes the file only when a person accepts it.

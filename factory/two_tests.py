@@ -1,0 +1,22 @@
+"""Both tests of a rewritten batch: options only, then blind check with the stems.
+  python3 factory/two_tests.py export <cert> <prefix> <workdir>  -> <workdir>/tt/<prefix>/TASK.md (give this path to the reviewer)
+  python3 factory/two_tests.py score  <cert> <prefix> <workdir>
+"""
+import os, subprocess, sys
+mode, cert, prefix, work = sys.argv[1:5]; d = f"{work}/tt/{prefix.rstrip('-')}"; R = "/home/user/Certidrill"
+def run(*a): return subprocess.run(["python3", *a], cwd=R, text=True, capture_output=True).stdout.strip()
+if mode == "export":
+    os.makedirs(d, exist_ok=True)
+    print(run("factory/nostem.py", "export", d, "options", "200", f"{cert}:{prefix}")); print(run("factory/blind.py", "export", cert, "1", d, prefix).splitlines()[-1])
+    open(f"{d}/TASK.md", "w").write(f"""# Relecture d'un lot : deux travaux, dans cet ordre strict
+
+N'ouvrez que les fichiers nommés ici : surtout pas un dossier `keys`, ni le dépôt, ni le web. Aucun autre agent.
+
+**Travail 1, options seules.** Lisez `{d}/options.md` : des questions (N001 et suivantes) dont l'énoncé a été retiré. Pour chacune, devinez la bonne réponse par le sens et le ton des options, question par question, pas par script. Écrivez `{d}/options-guesses.json` : {{"N001": {{"letter": "A", "clue": "ce qui trahit la réponse, en quelques mots, ou vide si vous devinez au hasard"}}, ...}}, toutes les questions, par paires explicites numéro + lettre. Ne modifiez plus ce fichier ensuite.
+
+**Travail 2, avec les énoncés**, seulement une fois le premier fichier écrit. Suivez `{work}/CONSIGNES.md` à la lettre. Fichier de questions : `{d}/{cert}/lot1.md` (les mêmes questions, dans un autre ordre). Pour chaque question, cherchez aussi la deuxième meilleure réponse : si un professionnel pouvait la défendre avec cet énoncé, signalez-le dans `ambiguous` avec la raison. Écrivez `{d}/{cert}/answers1.json`.
+
+Vérifiez que les deux JSON sont valides et complets. Compte rendu final : 4 lignes.
+"""); print(f"{d}/TASK.md")
+else:
+    print(run("factory/nostem.py", "score", d, "options")); print("\n".join(x[:600] for x in run("factory/blind.py", "compare", cert, d).splitlines()))

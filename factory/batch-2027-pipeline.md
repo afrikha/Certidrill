@@ -281,4 +281,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-200-2c | 30 questions, 0 problem |
 | RW-cism-3a | 54 rewritten, 0 problem; both tests launched |
 | options-only test, batches written with rule 19 | gh200-2c: 10/22 found without the stem (45%);gh300-2c: 23/30 found without the stem (77%);gh900-6b: 6/11 found without the stem (55%);gh300-2b: 21/30 found without the stem (70%);gh900-6a: 8/19 found without the stem (42%); |
-| RW-cism-3a tests | options only 26/54 (97 % before the rewrite); blind check compared |
+| RW-cism-3a tests | options only 26/54 (97 % before the rewrite); blind check 54/54, 0 ambiguous |
+| RW-gh-300-1b | 44 of 48 rewritten, 0 problem; both tests launched |
+| Q-gh-300-3a | 35 questions, 0 problem; chapter 31 to nuance (route of requests with own API key: two pages of GitHub Docs disagree) |
