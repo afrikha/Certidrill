@@ -440,3 +440,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cism-43 | 10 questions, 0 problem |
 | QZ-cism-42 | 10 questions, 0 problem |
 | QZ-gh-300-42 | 10 questions, 0 problem |
+| QZ-gh-200-11 | 10 questions, 0 problem |

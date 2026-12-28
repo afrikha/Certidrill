@@ -83,7 +83,7 @@ Events of the default branch, and `workflow_dispatch`, work only if the file **e
 
 | Filter | Events | Compared with |
 | --- | --- | --- |
-| `branches`, `branches-ignore` | `push`, `pull_request`, `pull_request_target`, `merge_group`, `workflow_run` | The pushed branch, or the **target** branch of a pull request |
+| `branches`, `branches-ignore` | `push`, `pull_request`, `pull_request_target`, `merge_group`, `workflow_run` | The pushed branch, the **target** branch of a pull request, or, for `workflow_run`, the branch on which the other workflow ran |
 | `tags`, `tags-ignore` | `push` | The pushed tag |
 | `paths`, `paths-ignore` | `push`, `pull_request`, `pull_request_target` | The changed files |
 

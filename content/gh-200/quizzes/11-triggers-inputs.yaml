@@ -1,0 +1,468 @@
+chapter: 11-triggers-inputs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-11-01
+    objective: "1.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A price update must start at 07:20, Lisbon time, all year round. The workflow has this trigger:
+
+        ```yaml
+        on:
+          schedule:
+            - cron: '20 7 * * *'
+        ```
+
+        It starts at the right time in winter, and at 08:20 local time during daylight saving time. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `TZ: Europe/Lisbon` in the `env` block of the workflow." } }
+        - { id: b, text: { en: "Change the hour in the cron expression from `7` to `6`." } }
+        - { id: c, text: { en: "Add `timezone: \"Europe/Lisbon\"` to the schedule entry." } }
+        - { id: d, text: { en: "Run the job on a self-hosted runner set to Lisbon time." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A cron expression is read in UTC unless the schedule entry has a `timezone` key with an IANA time zone name. With `Europe/Lisbon`, GitHub follows the local clock, including the change to daylight saving time.
+      options:
+        a: { en: "`env` sets variables for the steps, once the run has started. It can correct the time that a script displays, not the time at which GitHub starts the run." }
+        b: { en: "06:20 UTC is 07:20 in Lisbon only during daylight saving time. The run would then start one hour early in winter." }
+        d: { en: "GitHub evaluates the schedule, not the runner. The clock of the runner matters only to the commands of the job." }
+    references:
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-11-02
+    objective: "1.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Operators start a workflow from the **Run workflow** form, which has a text input named `ticket`. Some of them leave it empty. GitHub must refuse to start the run from the form until a ticket number is entered. The number is different each time, so the form can't suggest one.
+
+        Which line should you add to the input?
+    body:
+      options:
+        - { id: a, text: "`required: true`" }
+        - { id: b, text: "`default: 'CHG-0000'`" }
+        - { id: c, text: "`type: choice`" }
+        - { id: d, text: "`description: 'Ticket number'`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `required: true` states that the input must be supplied. In the browser, the run can't start until the field has a value, and nothing is suggested to the operator.
+      options:
+        b: { en: "A default fills the field in advance. It suits a value that is usually the same; here, operators could start the run with a number that means nothing." }
+        c: { en: "`choice` offers a fixed list, which must be written in `options`. The ticket numbers aren't known in advance." }
+        d: { en: "A description tells the operator what to enter, but the field can still be left empty." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-11-03
+    objective: "1.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A product has three components: `api`, `web` and `worker`. Testers start the integration tests by hand from the GitHub interface. For each run, they must be able to select one, two or three components, in any combination, without typing text.
+
+        How should you declare the inputs of `workflow_dispatch`?
+    body:
+      options:
+        - { id: a, text: { en: "One `choice` input, with the options `api`, `web` and `worker`" } }
+        - { id: b, text: { en: "Three `string` inputs, with one field for each component" } }
+        - { id: c, text: { en: "One `environment` input, with one environment for each component" } }
+        - { id: d, text: { en: "Three `boolean` inputs, with one box for each component" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each `boolean` input is a separate check box, so testers can tick any combination. In the `inputs` context, the three values are real Booleans that the conditions of the jobs can use directly.
+      options:
+        a: { en: "A `choice` input returns a single option. It would be right if each run tested exactly one component." }
+        b: { en: "Text fields allow any combination, but testers would have to type a value in them. They suit free text, such as a version number." }
+        c: { en: "An `environment` input also returns a single name. It is meant to select a deployment target of the repository." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-11-04
+    objective: "1.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A public reusable workflow belongs to a partner's organization, which isn't in your enterprise. It declares one value:
+
+        ```yaml
+        on:
+          workflow_call:
+            secrets:
+              deploy_token:
+                required: true
+        ```
+
+        Your repository stores the token as the secret `DEPLOY_TOKEN`. What should the calling job contain, in addition to `uses`?
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```yaml
+              secrets: inherit
+              ```
+        - id: b
+          text:
+            en: |
+              ```yaml
+              secrets:
+                deploy_token: ${{ secrets.DEPLOY_TOKEN }}
+              ```
+        - id: c
+          text:
+            en: |
+              ```yaml
+              with:
+                deploy_token: ${{ secrets.DEPLOY_TOKEN }}
+              ```
+        - id: d
+          text:
+            en: |
+              ```yaml
+              env:
+                deploy_token: ${{ secrets.DEPLOY_TOKEN }}
+              ```
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `secrets` map of the calling job links the name declared by the called workflow (`deploy_token`) to the secret of your repository (`DEPLOY_TOKEN`). Passing a secret by name works whatever the organization of the called workflow.
+      options:
+        a: { en: "`inherit` passes the caller's secrets only within the same organization or enterprise. The partner's organization is outside yours." }
+        c: { en: "`with` fills the inputs of the called workflow. This one declares no input, and a secret is passed with `secrets`." }
+        d: { en: "Environment variables of the caller don't reach a called workflow, and a job that calls one doesn't accept `env`." }
+    references:
+      - title: Reuse workflows
+        url: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows
+      - title: Reusing workflow configurations
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-11-05
+    objective: "1.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A repository contains several applications. A workflow must start when a push changes at least one file under `services/` that isn't a Markdown file. Changes outside `services/` must not start it.
+
+        Which filter should you put under `on.push`?
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```yaml
+              paths:
+                - 'services/**'
+                - '!services/**/*.md'
+              ```
+        - id: b
+          text:
+            en: |
+              ```yaml
+              paths:
+                - '!services/**/*.md'
+                - 'services/**'
+              ```
+        - id: c
+          text:
+            en: |
+              ```yaml
+              paths:
+                - 'services/**'
+              paths-ignore:
+                - 'services/**/*.md'
+              ```
+        - id: d
+          text:
+            en: |
+              ```yaml
+              paths-ignore:
+                - 'services/**/*.md'
+                - 'docs/**'
+              ```
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Patterns are read in order, and the last one that matches a file decides. `services/**` includes everything in the folder, then the negative pattern removes the Markdown files. One remaining file is enough to start the workflow.
+      options:
+        b: { en: "The order is reversed: `services/**` comes last and includes the Markdown files again, so a change to the documentation starts the workflow." }
+        c: { en: "`paths` and `paths-ignore` can't be used together for the same event. An exclusion goes in `paths`, with `!`." }
+        d: { en: "`paths-ignore` lists only what to exclude: a push that changes the code of an application outside `services/` would start the workflow." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-11-06
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team doesn't want to test draft pull requests:
+
+        ```yaml
+        on:
+          pull_request:
+            branches: [main]
+        jobs:
+          test:
+            if: github.event.pull_request.draft == false
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./test.sh
+        ```
+
+        Pull requests opened as ready for review are tested, and so is each new commit that they receive. However, when a draft is marked as ready, nothing starts until the next commit. The team wants to fix this and keep the rest.
+
+        Which line should you add under `pull_request`?
+    body:
+      options:
+        - { id: a, text: "`types: [edited, opened, ready_for_review, reopened]`" }
+        - { id: b, text: "`types: [converted_to_draft, opened, reopened, synchronize]`" }
+        - { id: c, text: "`types: [opened, ready_for_review, reopened, synchronize]`" }
+        - { id: d, text: "`types: [ready_for_review, reopened, review_requested, synchronize]`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without `types`, `pull_request` reacts to `opened`, `synchronize` and `reopened`. A `types` list replaces these defaults, so it must repeat them and add `ready_for_review`, the activity that occurs when a draft becomes ready.
+      options:
+        a: { en: "`synchronize` is missing, so new commits would no longer be tested. `edited` concerns changes such as the title, not the commits." }
+        b: { en: "`converted_to_draft` is the opposite change, from ready to draft. Marking a draft as ready would still start nothing." }
+        d: { en: "`opened` is missing: a pull request opened as ready for review would not be tested until something else happens. A review request isn't part of the need." }
+    references:
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+      - title: Webhook events and payloads
+        url: https://docs.github.com/en/webhooks/webhook-events-and-payloads
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-11-07
+    objective: "1.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In an organization, the default permissions of the `GITHUB_TOKEN` are read and write. An owner now selects the restricted default: read access to the contents and packages only. Nobody edits the workflow files. The workflows below run in private repositories, don't involve forks, and use only the `GITHUB_TOKEN`.
+
+        Which two workflows stop working? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The workflow sets `contents: write`. Its only job, without `permissions`, pushes a tag." } }
+        - { id: b, text: { en: "The job `build` sets `packages: write`. The job `triage`, without `permissions`, adds a label to an issue." } }
+        - { id: c, text: { en: "The workflow sets `contents: read`. Its only job sets `issues: write` and adds a comment to an issue." } }
+        - { id: d, text: { en: "No `permissions` key is present. The only job checks out the code and runs unit tests." } }
+        - { id: e, text: { en: "No `permissions` key is present. The only job creates a release from an existing tag." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The default applies only where neither the workflow nor the job sets `permissions`. The job `triage` takes nothing from the block of `build`, so it falls back to the new default, without `issues: write`. The job that creates a release has the same problem: it needs `contents: write` and now has read access.
+      options:
+        a: { en: "The `permissions` key of the workflow replaces the default and applies to its job. The token still has `contents: write`, whatever the default is." }
+        c: { en: "The block of the job replaces that of the workflow and grants `issues: write`, which is what the comment needs. The default plays no part." }
+        d: { en: "This job does depend on the default, but the restricted default still gives read access to the contents, which is enough for a checkout." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Disabling or limiting GitHub Actions for your organization
+        url: https://docs.github.com/en/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-11-08
+    objective: "1.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a private repository, a pull request from the branch `cart` to `main`, the default branch, has a merge conflict. The developer pushes a new commit to `cart`. It changes only `src/cart.js` and doesn't resolve the conflict. Five workflows, identical on both branches, have these triggers:
+
+        ```yaml
+        # lint.yml
+        on: { push: { branches-ignore: [main] } }
+        # test.yml
+        on: { pull_request: { branches: [main] } }
+        # label.yml
+        on: { pull_request_target: { branches: [main] } }
+        # preview.yml
+        on: { pull_request_target: { branches: [cart] } }
+        # audit.yml
+        on: { push: { paths-ignore: ['src/**'] } }
+        ```
+
+        Which two workflows start? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`lint.yml`" }
+        - { id: b, text: "`test.yml`" }
+        - { id: c, text: "`label.yml`" }
+        - { id: d, text: "`preview.yml`" }
+        - { id: e, text: "`audit.yml`" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The push to `cart` starts `lint.yml`, which ignores only `main`; the state of the pull request has no effect on the `push` event. The new commit is also a `synchronize` activity of the pull request. `pull_request_target` runs in the context of the default branch, so it doesn't need a merge commit and starts despite the conflict.
+      options:
+        b: { en: "Its filter matches the target branch, but a `pull_request` workflow doesn't run while the pull request has a merge conflict." }
+        d: { en: "For pull request events, `branches` is compared with the target branch. The target is `main`; `cart` is the source branch." }
+        e: { en: "With `paths-ignore`, a workflow is skipped when all the changed files match. The only changed file is in `src/`." }
+    references:
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-11-09
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The reusable workflow `deploy.yml` declares a required input `migrate` with `type: boolean`. You can't modify it. The caller contains:
+
+        ```yaml
+        jobs:
+          check:
+            runs-on: ubuntu-latest
+            outputs:
+              migrate: ${{ steps.diff.outputs.migrate }}
+            steps:
+              - uses: actions/checkout@v6
+              - id: diff
+                run: ./diff.sh
+          deploy:
+            needs: check
+            uses: ./.github/workflows/deploy.yml
+            with:
+              migrate: ${{ needs.check.outputs.migrate }}
+        ```
+
+        `diff.sh` always writes `migrate=true` or `migrate=false` to `GITHUB_OUTPUT`. The call fails because the type of `migrate` is wrong. Which two expressions pass the correct value? (Choose two.) Each correct answer presents a complete solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`${{ fromJSON(needs.check.outputs.migrate) }}`" }
+        - { id: b, text: "`${{ needs.check.outputs.migrate == true }}`" }
+        - { id: c, text: "`${{ toJSON(needs.check.outputs.migrate) }}`" }
+        - { id: d, text: "`${{ needs.check.outputs.migrate == 'true' }}`" }
+        - { id: e, text: "`${{ needs.check.outputs.migrate || false }}`" }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          An output is a string, and the value given to an input must have the declared type. Comparing the output with the string `'true'` returns a Boolean that follows the output. `fromJSON` converts the text `true` or `false` into the corresponding Boolean.
+      options:
+        b: { en: "The result is a Boolean, so the call is accepted, but it is always `false`: to compare a string with a Boolean, GitHub converts both to numbers, and the text `true` isn't a number." }
+        c: { en: "`toJSON` goes the other way: it returns a string that represents the value. The input would still receive a string." }
+        e: { en: "Both `'true'` and `'false'` are non-empty strings, so `||` returns the output unchanged, still as a string." }
+    references:
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+      - title: Reuse workflows
+        url: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-11-10
+    objective: "1.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two workflows of one repository are on `main`:
+
+        ```yaml
+        # promote.yml
+        on:
+          workflow_dispatch:
+            inputs:
+              target: { type: string, required: true }
+        jobs:
+          deploy:
+            uses: ./.github/workflows/deploy.yml
+        ```
+
+        ```yaml
+        # deploy.yml
+        on:
+          workflow_dispatch:
+            inputs:
+              target: { type: string, default: staging }
+          workflow_call:
+            inputs:
+              target: { type: string, default: test }
+        jobs:
+          show:
+            runs-on: ubuntu-latest
+            steps:
+              - run: echo "$FIRST $SECOND"
+                env:
+                  FIRST: ${{ github.event.inputs.target }}
+                  SECOND: ${{ inputs.target }}
+        ```
+
+        You run `gh workflow run promote.yml -f target=blue`. What does the step print?
+    body:
+      options:
+        - { id: a, text: "`blue blue`" }
+        - { id: b, text: "`staging staging`" }
+        - { id: c, text: "`staging test`" }
+        - { id: d, text: "`blue test`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A called workflow receives the event payload of its caller, so `github.event.inputs.target` is the value given to `promote.yml`: `blue`. The `inputs` context of `deploy.yml` holds only what the calling job passes with `with`. Nothing is passed, so the default declared under `workflow_call` applies: `test`.
+      options:
+        a: { en: "The inputs of the caller aren't forwarded by themselves. `SECOND` would be `blue` if the calling job passed its own `inputs.target` with `with`." }
+        b: { en: "The block under `workflow_dispatch` in `deploy.yml` applies only when `deploy.yml` itself is started by hand. Here it is called." }
+        c: { en: "The second value is right, but the event payload is that of `promote.yml`, where `target` was set to `blue`." }
+    references:
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+      - title: Reusing workflow configurations
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
