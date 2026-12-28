@@ -4,7 +4,7 @@
 Chance is 25%. The correct answer is moved to a random position.
 """
 import glob, json, os, random, sys, yaml
-R = "/home/user/Certidrill"; mode, work, name = sys.argv[1:4]
+R = os.environ.get("CERT_ROOT", "/home/user/Certidrill"); mode, work, name = sys.argv[1:4]
 os.makedirs(f"{work}/keys", exist_ok=True); kf = f"{work}/keys/{name}.json"
 if mode == "export":
     rnd = random.Random(name); picked = []
