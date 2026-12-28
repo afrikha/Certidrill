@@ -399,5 +399,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-cisa-2a | 56 questions, 0 problem; both tests launched |
 | snowprocore-1d tests | options only 13/32 (41 %); blind check 42/42 |
 | gh200-3b tests | options only 24/31 (77 %, accepted: real syntax); blind check 42/42 |
-| cisa-2a tests | scored |
+| cisa-2a tests | options only 17/56 (30 %); blind check 56/56, 1 ambiguous, stem clarified |
 | QZ-cism-21 | 10 questions, 0 problem |
