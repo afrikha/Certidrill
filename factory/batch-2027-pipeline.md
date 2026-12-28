@@ -459,3 +459,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-2c tests | options only 6/45 (13 %); blind check 54/54, 1 ambiguous, stem completed |
 | cisa-4b tests | options only 21/54 (39 %); blind check 54/54, none ambiguous |
 | QZ-gh-200-15 | 10 questions, 0 problem |
+| Q-cisa-4c | 48 questions, 0 problem; both tests launched |
