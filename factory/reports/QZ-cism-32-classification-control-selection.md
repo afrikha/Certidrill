@@ -23,6 +23,7 @@
 - 03 / `cism-3b-tailoring-without-reasons` (removed control to put back).
 - 07 / `cism-3b-common-control-weakness` (parameter of a shared service).
 - 08 / `cism-3a-duties-conflict` (conflict between granting rights and administering logs), `cism-3c-suspect-administers-logs` (secret inquiry).
+- 10 / `cism-qz-23-10` (also four responses with figures; there the total of two registers decides, here the coverage and the time).
 
 ## For the human reviewer (judgement or invented facts)
 - All situations and figures are invented. 05: 20 November + 45 days = 4 January; + three weeks = 11 December. 10: loss left 25,000 / 262,500 / 75,000 / 150,000.

@@ -417,3 +417,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh200-4b tests | options only 32/45 (71 %, accepted: real settings); blind check 59/60, settled for the key by GitHub Docs (latest tag) |
 | QZ-cism-31 | 10 questions, 0 problem |
 | Q-pmp-1e | 38 questions, 0 problem; both tests launched |
+| QZ-cism-32 | 10 questions, 0 problem |
