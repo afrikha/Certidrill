@@ -31,7 +31,7 @@ Two consequences come back all the time. Storage and compute **scale and are pai
 <!-- section: editions | objectives: 1.1.2 -->
 ## Choosing the lowest edition
 
-Each edition contains everything in the one before. The edition also sets the price of a credit and of storage, together with the region and the type of contract (On Demand or Capacity), so the right answer is the **lowest** edition that has the feature.
+Each edition builds on the one before. The edition also sets the price of a credit and of storage, together with the region and the type of contract (On Demand or Capacity), so the right answer is the **lowest** edition that has the feature.
 
 | Edition | What it adds |
 | --- | --- |
@@ -57,14 +57,14 @@ An organization administrator changes the edition with `ALTER ACCOUNT ... SET ED
 
 > **Exam trap.** Replicating a database or a share works in every edition. **Failover**, failback and client redirect need Business Critical. Likewise, automatic clustering is in Standard, but search optimization, materialized views and query acceleration need Enterprise.
 
-> **Exam trap.** The Marketplace and public listings aren't available to VPS accounts. The highest edition isn't always a superset for collaboration.
+One exception to that ladder: VPS accounts have no access to the Marketplace or public listings.
 
 <!-- section: regions-releases | objectives: 1.1.3 -->
 ## Cloud, region and releases
 
-An account lives in **one region of one cloud provider**, chosen at creation. The region decides where data is stored and where warehouses run. To work in several regions or clouds, create one account in each; all of them belong to the same organization and appear on one bill. Snowgrid is the name of the technology that links them, for replication and for sharing across regions. The China region is separate, with its own domain and operator.
+An account lives in **one region of one cloud provider**, chosen at creation. The region decides where data is stored and where warehouses run. To work in several regions or clouds, create one account in each; all of them belong to the same organization and appear on one bill. Snowgrid is the name of the technology that links them, for replication and for sharing across regions.
 
-The provider that hosts the account doesn't limit your sources: an account on Azure can load files from Amazon S3 or Google Cloud Storage. Transfers between regions or clouds can add charges.
+An account on Azure can still load files from Amazon S3 or Google Cloud Storage, but transfers between regions or clouds can add charges.
 
 Snowflake updates itself, without downtime and without action from you:
 
@@ -116,7 +116,7 @@ Organization
 | SQL statement, data sharing identifier | `orgname.account_name` | `acmeorg.sales_eu` |
 | Legacy form | Account locator, often with region and cloud | `xy12345.us-east-2.aws` |
 
-An account name is unique only within its organization. It can contain underscores but not hyphens, and an organization administrator can change it. A locator is assigned at creation and never changes. In a URL, Snowflake also accepts hyphens in place of the underscores, for tools that refuse underscores.
+An account name is unique only within its organization. It can contain underscores but not hyphens, and an organization administrator can change it. A locator is assigned at creation and never changes.
 
 ```sql
 SELECT CURRENT_ORGANIZATION_NAME() || '-' || CURRENT_ACCOUNT_NAME();

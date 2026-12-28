@@ -116,10 +116,10 @@ Location is a control as well. A data centre in a basement below water pipes, or
 
 | Situation | Better answer | Why the other one loses |
 | --- | --- | --- |
-| Sensitive files are found on an open share | Determine who owns the data and what level applies, then report | Encrypting or moving the files is management's task, and changes the evidence |
+| Sensitive files are found on an open share | Inform management promptly, with the owner and the level of the data established | Encrypting or moving the files is management's task, and changes the evidence |
 | Policies are complete but were not approved by senior management | Report the lack of authority and support | Rewriting details improves a document nobody has to follow |
 | Phishing clicks fell from 20% to 5% after training | Check that the simulations were comparable, and look at the reporting rate | Concluding at once that the program works ignores the difficulty of the message |
-| Data centre door held open for deliveries | Observe, establish how often and why, look for a compensating control such as a guard | Reporting a missing lock treats the symptom |
+| Data centre door held open for deliveries | Establish how often and why it happens, and whether a guard or another compensating control applies | A finding based on one observation, without cause or context, leads to the wrong correction |
 
 <!-- section: key-points -->
 ## Key points

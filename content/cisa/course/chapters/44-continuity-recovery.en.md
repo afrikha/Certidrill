@@ -15,7 +15,7 @@ A **business impact analysis** (BIA) identifies the business processes, what an 
 
 Dependencies deserve the closest look. If a critical process relies on an identity service ranked "low", the ranking is wrong: the service must recover before the process that needs it.
 
-> **Exam trap.** "The BIA was prepared by the IT manager and not reviewed by the business" weakens everything built on it. It is usually a greater concern than an outdated phone list or a missing appendix in the plan, because the plan may be recovering the wrong things in the wrong order.
+> **Exam trap.** "The BIA was prepared by the IT manager and not reviewed by the business" weakens everything built on it. It is usually a greater concern than an outdated phone list, because the plan may recover the wrong things in the wrong order.
 
 A BIA is not a risk assessment. The risk assessment asks what may go wrong and how likely it is. The BIA asks what the interruption does, whatever its cause.
 
@@ -47,7 +47,7 @@ When an objective cannot be met, the auditor does not adjust it. The gap goes to
 <!-- section: plans | objectives: 4.4.3 -->
 ## Evaluating continuity and recovery plans
 
-A **business continuity plan** keeps critical activities going, if necessary by manual means. A **disaster recovery plan** restores systems and infrastructure, often at another location, after a major disruption. The second supports the first. An organization that has only the second can restart its servers without knowing how its staff will serve customers in the meantime.
+A **business continuity plan** keeps critical activities going, if necessary by manual means. A **disaster recovery plan** restores systems and infrastructure, often at another location, after a major disruption. The second supports the first. With only the second, servers restart but nobody knows how customers are served in the meantime.
 
 | Element | What the auditor looks for |
 | --- | --- |
@@ -61,7 +61,7 @@ A **business continuity plan** keeps critical activities going, if necessary by 
 | Return to normal | Steps to validate, back up and switch back, and a debriefing |
 | Access to the plan | Copies away from the primary site, protected because the plan contains sensitive details |
 
-**Upkeep** follows two triggers: a periodic review, and significant change. The strongest arrangement is a question about continuity inside the change management process, so that a new application cannot go live without the plan being considered. Contact lists need more frequent checks than the rest.
+**Upkeep** follows two triggers: a periodic review, and significant change. The strongest arrangement is a question about continuity inside the change management process, so that a new application cannot go live without the plan being considered.
 
 > **Exam tip.** If the only copy of the plan is on a file server in the primary data centre, the plan may be excellent and still useless on the day. Availability of the plan itself is a quick and revealing test.
 
@@ -115,7 +115,7 @@ The best strategy is the least expensive one that meets the approved objectives.
 
 Whatever the option, three questions recur. Is the site exposed to the **same event** as the primary site? If a commercial provider sells the same capacity to several customers, who is served **first** when all of them declare a disaster? Can staff reach the site and work there for as long as needed?
 
-> **Exam trap.** Two organizations in the same industrial park sign a reciprocal agreement. The low cost is attractive, but one flood stops both. Location and capacity decide, not the signature.
+> **Exam trap.** Two organizations in the same industrial park sign a reciprocal agreement. It is cheap, but one flood stops both. Location and capacity decide, not the signature.
 
 <!-- section: exercises | objectives: 4.4.6 -->
 ## Assessing exercises and what follows
@@ -136,7 +136,7 @@ Audit the exercise in three steps:
 2. **During**: the auditor observes and keeps to that role. Directing the recovery would compromise the evaluation.
 3. **After**: results are measured (time achieved, data lost, transactions reconciled), a report lists the problems, each has an owner and a date, the plan is corrected, and the weak point is tested again.
 
-> **Exam trap.** An exercise that revealed failures is not itself the bad news: that is its purpose. The finding of greatest concern is an exercise whose problems were noted and left without owner, correction or retest. Be equally wary of a "success" obtained with prior notice, senior staff only and data prepared in advance.
+> **Exam trap.** An exercise that revealed failures is not itself the bad news: that is its purpose. The finding of greatest concern is an exercise whose problems were noted and left without owner, correction or retest.
 
 <!-- section: decide-continuity-audit | objectives: 4.4.1, 4.4.2, 4.4.3, 4.4.4, 4.4.5, 4.4.6 -->
 ## Choosing between two defensible answers

@@ -61,7 +61,7 @@ A context such as "only from a managed device, for customers of the user's own r
 
 **Separation of duties** prevents one person from committing and hiding an error or a fraud. The conflict often spans several applications: create a supplier in one, approve payment in another. A review application by application will not see it. Test it with a matrix of incompatible duties, applied to the **effective** rights of each person across systems, including rights inherited from groups.
 
-Two people administering access and reviewing the audit logs of that access should also be distinct from one another.
+The person who administers access should not also be the one who reviews the audit logs of that access.
 
 > **Exam trap.** In a small team, conflicting rights may be unavoidable. Before you report a serious weakness, look for a **compensating control**, for example an independent review of the transactions made by that person. Then test that it operates. A review done by the same person, or never evidenced, compensates nothing.
 
