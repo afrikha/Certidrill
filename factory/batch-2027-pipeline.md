@@ -421,3 +421,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-1e tests | options only 11/32 (34 %); blind check 37/38, 2 ambiguous, both stems clarified |
 | Q-cisa-3a | 37 questions, 0 problem; both tests launched |
 | QZ-cism-33 | 10 questions, 0 problem |
+| gh200-4c tests | options only 23/27 (85 %, accepted after reading: real endpoints, contexts and settings); blind check 34/36, both settled for the key, 1 stem clarified |
