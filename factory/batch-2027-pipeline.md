@@ -390,3 +390,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-1b tests | options only 11/48 (23 %); blind check 48/48 |
 | QZ-cism-11 | 10 questions, 0 problem |
 | gh200-3a tests | options only 27/33 (82 %, accepted after reading: every wrong option is a real setting); blind check 44/44 |
+| QZ-cism-12 | 10 questions, 0 problem |
