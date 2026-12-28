@@ -443,3 +443,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-200-11 | 10 questions, 0 problem |
 | QZ-cism-44 | 10 questions, 0 problem |
 | QZ-gh-200-12 | 10 questions, 0 problem |
+| Q-pmp-2b | 56 questions, 0 problem; both tests launched |
