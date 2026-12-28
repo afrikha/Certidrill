@@ -436,3 +436,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-2a tests | options only 16/41 (39 %); blind check 50/50 |
 | cisa-3b tests | options only 12/35 (34 %); blind check 35/35, 1 ambiguous, option clarified |
 | Q-snowpro-core-2c | 36 questions, 0 problem; both tests launched |
+| snowprocore-2c tests | options only 12/28 (43 %); blind check 35/36, settled for the key by the docs, 2 ambiguous: 1 settled (alerts and tags), 1 stem clarified |
+| QZ-cism-43 | 10 questions, 0 problem |
