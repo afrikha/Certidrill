@@ -32,3 +32,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | C-pl-300-3 | chapters 31 to 34 EN + FR, 0 problem |
 | C-pl-300-4 | chapters 35, 41, 42 EN + FR, 0 problem |
 | C-pl-300-1 | chapters 00, 11, 12, 13 EN + FR, 0 problem; course complete |
+| Q-psm-i-1a | 32 questions, 0 problem |
+| C-terraform-004-3 | chapters 51, 61, 71, 81, 0 problem; run on 1.12.2; no question on overriding hard mandatory Sentinel policies |
+| Q-psm-i-1b | 31 questions, 0 problem |
+| C-md-102-1 | chapters 00, 11, 12, 13 EN + FR, 0 problem; no question on the LAPS rotation role |
+| C-terraform-004-2 | chapters 32, 41, 42, 43, 0 problem; run on 1.12.2; course complete |
