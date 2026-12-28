@@ -12,7 +12,7 @@ Copilot code review reads a change, comments on possible problems and often prop
 | VS Code, Source Control view | **Copilot Code Review - Uncommitted Changes** | Changes that aren't committed yet |
 | Copilot CLI | `/review` | Local changes, narrowed by a path or a prompt if you wish |
 
-Copilot Free only includes the review of a selection in VS Code. For seats provided by an organization, the **Copilot code review** policy must be enabled.
+Copilot Free only includes the review of a selection in VS Code. For seats provided by an organization, the **Copilot code review** policy must be enabled for reviews on GitHub.com and in GitHub Mobile.
 
 **Automatic reviews.** By default, nothing happens until someone requests a review. Automation can be set at three levels:
 
