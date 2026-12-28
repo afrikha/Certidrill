@@ -27,7 +27,7 @@ The event also decides which commit is used:
 
 GitHub runs the version of the workflow file found at that ref. This explains a classic surprise: a corrected `schedule` workflow that sits on a feature branch changes nothing until it is merged into the default branch.
 
-When a run you expected is **missing**, check these causes: a branch or path filter that excludes the change, a disabled workflow, a merge conflict in the pull request, a skip instruction such as `[skip ci]` in the commit message, or an event caused by `GITHUB_TOKEN`, which starts new runs only in a few cases such as `workflow_dispatch` and `repository_dispatch`.
+When a run you expected is **missing**, check these causes: a branch or path filter that excludes the change, a disabled workflow, a merge conflict in the pull request, a skip instruction such as `[skip ci]` in the commit message (for `push` and `pull_request`), or an event caused by `GITHUB_TOKEN`, which starts new runs only in a few cases such as `workflow_dispatch` and `repository_dispatch`.
 
 To judge the effects, read the jobs rather than the overall status: the environments they reference (each creates a deployment), the artifacts and caches they wrote, the `permissions` they received and the jobs that were skipped.
 

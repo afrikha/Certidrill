@@ -181,7 +181,7 @@ jobs:
 
 This template is short on purpose. Each team receives a small file it can adapt, while the real jobs stay in a reusable workflow that is maintained once.
 
-> **Exam trap.** `$default-branch` works only in a template. In a workflow you write yourself, it is ordinary text and matches no branch of that name.
+> **Exam trap.** `$default-branch` works only in a template. GitHub replaces it only when it creates a workflow from that template. In a file you write yourself, name the branch.
 
 <!-- section: disable-or-delete | objectives: 2.3.5 -->
 ## Disabling a workflow or deleting its file

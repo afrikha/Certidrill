@@ -9,7 +9,7 @@ A context is an object that you read inside an expression, as `github.ref` or `g
 | --- | --- | --- |
 | Event, branch, commit, actor, run number | `github` | `github.event` is the whole webhook payload |
 | A variable set with `env:` in the workflow | `env` | Doesn't contain default variables such as `GITHUB_REF` |
-| A configuration variable from the organization, repository or environment settings | `vars` | Not secret, never masked by default |
+| A configuration variable from the organization, repository or environment settings | `vars` | Not secret: shown unmasked in logs |
 | A secret, including `GITHUB_TOKEN` | `secrets` | An unset secret gives an empty string, not an error |
 | An input of `workflow_dispatch` or `workflow_call` | `inputs` | Keeps Booleans; `github.event.inputs` holds only strings |
 | The output or result of an earlier job | `needs` | Only for jobs listed directly in `needs:` |
