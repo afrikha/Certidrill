@@ -304,3 +304,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-1b tests | options only 24/54; blind check 54/54 (a first file with shifted letters was rewritten by the reviewer) |
 | RW-cism-4a tests | options only 21/48; blind check 47/48, stem clarified |
 | RW-cism-2b tests | options only 24/45; blind check 44/45, 2 stems clarified |
+| QZ-gh-900-11 | 10 questions, 0 problem |
+| Q-gh-200-3c | 28 questions, 0 problem |
+| QZ-gh-900-11 q10 | five merge cases run in Git: key confirmed |
+| Q-gh-300-4a | 40 questions, 0 problem |
