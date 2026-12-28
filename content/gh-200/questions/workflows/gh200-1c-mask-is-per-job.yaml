@@ -5,43 +5,45 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    The job `issue` creates a token, masks it with `add-mask`, saves it in an external secret store and outputs its handle. The job `deploy` runs these commands with the handle:
+    A workflow has three jobs on GitHub-hosted runners. `deploy` and `check` need `issue`, and receive only the handle of the token in an external store.
 
-    ```bash
-    token="$(store-cli read "$HANDLE")"
-    ./deploy.sh --verbose
-    ```
+    | Job | Actions, in this order |
+    | --- | --- |
+    | `issue` | Creates the token, runs `add-mask` on it, stores it, calls `login.sh` |
+    | `deploy` | Reads the token from the store, calls `deploy.sh` |
+    | `check` | Reads the token from the store, runs `add-mask` on it, calls `check.sh` |
 
-    `deploy.sh` retrieves the same token and prints it. The log of `deploy` shows it in clear text.
-
-    What is the cause?
+    Each of the three scripts prints the token. Where does it appear in clear text?
 body:
   options:
   - id: a
     text:
-      en: "The handle should have been masked in `issue` in place of the token."
+      en: "In the logs of `issue` and `deploy`"
   - id: b
     text:
-      en: "Only values stored as GitHub secrets can be masked in a job that has `needs`."
+      en: "In the logs of `deploy` and `check`"
   - id: c
     text:
-      en: "The mask set in `issue` doesn't exist in `deploy`, which has to mask the token again."
+      en: "In the log of `deploy` only"
   - id: d
     text:
-      en: "A mask applies only to the values that a later step writes to the file `GITHUB_OUTPUT`."
+      en: "In none of the three logs"
 answer:
   optionId: c
 explanation:
   correct:
     en: |
-      A mask is registered once per value and per job, on the runner that executes the job. `deploy` has another runner, which doesn't know the token. It must call `add-mask` right after it reads the value from the store, before any script prints it.
+      A value must be masked once in each job that uses it. The mask set in `issue` isn't known to the runner of `deploy`, which prints the token as it is. `deploy` has to call `add-mask` right after it reads the token, as `check` does.
   options:
     a:
-      en: "The handle isn't sensitive. If it were masked, the job output that carries it would be dropped."
+      en: |
+        `issue` masks the token before it calls `login.sh`, so its log shows `***`.
     b:
-      en: "`add-mask` accepts any value in any job. `needs` has no effect on masking."
+      en: |
+        This would be right if `check` relied on the mask of `issue`. It sets its own mask before it calls `check.sh`.
     d:
-      en: "A mask applies to everything that the job writes to its log, whatever the file or variable used."
+      en: |
+        This would be right if the mask of `issue` followed the token to the other jobs, or if `deploy` also ran `add-mask`.
 references:
 - title: "Workflow commands for GitHub Actions"
   url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands

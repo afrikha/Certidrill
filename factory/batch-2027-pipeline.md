@@ -372,3 +372,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-snowpro-core-1b | 47 questions, 0 problem; both tests launched |
 | cism-dr tests | 49 questions; options only 30/49 (61 %); blind check 49/49, 1 ambiguous (clicks-and-reports-fall) rewritten |
 | RW-gh-300-2a | 18 rewritten, 0 problem; both tests launched again on the whole batch |
+| snowprocore-1b tests | options only 19/36 (53 %); blind check 46/47, both doubts settled for the key by Snowflake Docs |
+| gh200-2a tests | options only 26/33 (79 %, accepted: real syntax); blind check 44/44, cmd example corrected (echo keeps ERRORLEVEL) |
+| QZ-gh-300-22 | 10 questions, 0 problem |

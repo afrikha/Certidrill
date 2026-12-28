@@ -5,43 +5,51 @@ difficulty: 2
 status: draft
 stem:
   en: |
-    A job with a matrix of three operating systems ends with this step. Each of the three jobs must provide its own report.
+    Each job of this matrix must provide its own report as an artifact.
 
     ```yaml
-    - uses: actions/upload-artifact@v4
-      with:
-        name: report
-        path: report.html
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04, node: 22, suite: api }
+          - { os: ubuntu-24.04, node: 22, suite: web }
+          - { os: ubuntu-24.04, node: 24, suite: web }
+          - { os: windows-2025, node: 24, suite: api }
     ```
 
-    Which change makes this work?
+    The last step of the job uses `actions/upload-artifact@v4`. Which value should its `name` input have?
 body:
   options:
   - id: a
     text:
-      en: "Remove the `name` input."
+      en: "`report-${{ matrix.os }}-${{ matrix.node }}`"
   - id: b
     text:
-      en: "Set `max-parallel: 1` in the matrix."
+      en: "`report-${{ matrix.node }}-${{ matrix.suite }}`"
   - id: c
     text:
-      en: "Set `fail-fast: false` in the matrix."
+      en: "`report-${{ matrix.os }}-${{ matrix.suite }}`"
   - id: d
     text:
-      en: "Use the name `report-${{ matrix.os }}`."
+      en: "`report-${{ matrix.os }}-${{ github.run_id }}`"
 answer:
-  optionId: d
+  optionId: b
 explanation:
   correct:
     en: |
-      Since version 4 of the action, an artifact is immutable: another job can't add files to it or replace it. Each job of the matrix therefore needs an artifact name of its own, and a value of the matrix is a simple way to build it.
+      Since version 4 of the action, an artifact is immutable: a second job can't add its file to an artifact that already exists. The name must therefore be different in the four jobs. The version and the suite give `22-api`, `22-web`, `24-web` and `24-api`.
   options:
     a:
-      en: "The three jobs would then use the default name, `artifact`, and still collide."
-    b:
-      en: "The jobs would run one after the other, but the second one would still find that the name is taken."
+      en: |
+        The first two jobs would both use `report-ubuntu-24.04-22`. This name would be enough without the `suite` value.
     c:
-      en: "This lets the other jobs continue after a failure. It doesn't give them different artifact names."
+      en: |
+        The second and the third job would both use `report-ubuntu-24.04-web`. This name would be enough with one version of Node.js.
+    d:
+      en: |
+        The run ID separates the runs, but it's the same in all the jobs of a run. The three Ubuntu jobs would use one name.
 references:
 - title: "Store and share data with workflow artifacts"
   url: https://docs.github.com/en/actions/tutorials/store-and-share-data
+- title: "Workflow syntax for GitHub Actions"
+  url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
