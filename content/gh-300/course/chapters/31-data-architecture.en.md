@@ -67,7 +67,7 @@ Three variations matter:
 | Situation | What changes |
 | --- | --- |
 | Bring your own key (BYOK), added by a user in a client | The client sends the prompt **directly to the provider**, not through GitHub's Copilot API. The provider's retention and privacy terms apply. In agent mode, some built-in actions can keep using Copilot's own models |
-| Custom models added by an organization or an enterprise | An administrator holds the provider's key, and the requests **pass through GitHub's Copilot API**. The provider's terms apply too |
+| Custom models added by an organization or an enterprise (public preview) | An administrator holds the provider's key, and the requests **pass through GitHub's Copilot API**. The provider's terms apply too |
 | Copilot connected to an MCP server | A tool call can send data to that server, which is outside the path above and has its own rules |
 
 > **Exam trap.** The model doesn't run in the editor. The extension gathers context and shows results; generation takes place on a remote host. An editor that is offline gets no new suggestion from a cloud-hosted model.
