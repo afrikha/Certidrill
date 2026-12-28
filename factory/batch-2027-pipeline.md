@@ -188,3 +188,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-md-102 ch. 22, 23, 32, 41, 42, 51 | done; 9 course points corrected or completed after checking Learn |
 | QZ-md-102 ch. 24, 31 | done; 7 course points corrected or completed after checking Learn. 13 quizzes, 130 questions |
 | BLIND-quiz-md-102 | launched |
+| BLIND-quiz-md-102 | 123/130; gaps settled with Learn, keys right. Batch 2027 finished: 5 certifications, all draft |

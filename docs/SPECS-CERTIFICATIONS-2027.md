@@ -7,7 +7,7 @@ Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le
 | Certification | Éditeur | Langues | Programme suivi | Chapitres | Mots EN | Objectifs | Questions | Quiz |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `pl-300` | Microsoft | EN, FR | 20/04/2026 | 15 | 31 800 | 78 | 611, dont 11 études de cas (58) et 11 séries Oui/Non (33) | 14 (140 questions) |
-| `md-102` | Microsoft | EN, FR | 27/10/2026 | 14 | 32 600 | 83 | 613, dont 11 études de cas (58) et 11 séries Oui/Non (33) | 13 (130 questions), voir §2 |
+| `md-102` | Microsoft | EN, FR | 27/10/2026 | 14 | 32 600 | 83 | 613, dont 11 études de cas (58) et 11 séries Oui/Non (33) | 13 (130 questions) |
 | `mla-c02` | AWS | EN | MLA-C02 | 13 | 31 600 | 107 | 683 (567 `single`, 116 `multi`) | 12 (120 questions) |
 | `terraform-004` | HashiCorp | EN | 004, Terraform 1.12 | 12 | 24 500 | 38 | 610 (469 `single`, 141 `multi`) | 11 (110 questions) |
 | `psm-i` | Scrum.org | EN | Scrum Guide 2020 | 14 | 29 700 | 54 | 420 (339 `single`, 81 `multi`) | 13 (130 questions) |
@@ -19,7 +19,7 @@ Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le
 | Certification | `content:validate` et `check-cert` | Relecture à l'aveugle de la banque | Relecture à l'aveugle des quiz |
 | --- | --- | --- | --- |
 | `pl-300` | 0 problème | 603 / 611 ; 8 écarts tranchés avec Microsoft Learn, corrigé juste | 136 / 140 ; écarts tranchés avec Microsoft Learn, corrigé juste, une question précisée |
-| `md-102` | 0 problème | 596 / 613 ; 15 écarts et 2 doutes tranchés avec Microsoft Learn, corrigé juste | @MDQ@ |
+| `md-102` | 0 problème | 596 / 613 ; 15 écarts et 2 doutes tranchés avec Microsoft Learn, corrigé juste | 123 / 130 ; 4 écarts et 2 doutes tranchés avec Microsoft Learn, corrigé juste (le septième vient du format de la réponse) |
 | `mla-c02` | 0 problème | 681 / 683 ; écarts tranchés avec la documentation AWS | 120 / 120 |
 | `terraform-004` | 0 problème | 608 / 610 ; écarts reproduits avec Terraform 1.12.2 | 109 / 110 ; écart tranché, corrigé juste |
 | `psm-i` | 0 problème | 419 / 420 ; écart tranché avec le Scrum Guide | 130 / 130 |
