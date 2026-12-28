@@ -1,0 +1,379 @@
+chapter: 43-querying-transformation
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-43-01
+    objective: "4.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `VARIANT` column `DOC` contains `{"city": "Lyon"}`. A report selects `doc:city` and shows `"Lyon"`, with the double quotes.
+
+        Which expression shows the name without the quotes?
+    body:
+      options:
+        - { id: a, text: { en: "`doc:\"city\"`" } }
+        - { id: b, text: { en: "`doc['city']`" } }
+        - { id: c, text: { en: "`doc:city::VARCHAR`" } }
+        - { id: d, text: { en: "`doc:city::VARIANT`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A path returns a `VARIANT`, and a text inside a `VARIANT` is displayed with double quotes. The cast to `VARCHAR` turns it into ordinary text: `Lyon`.
+      options:
+        a: { en: "These quotes surround the name of the element. They are needed for a name with a space, for example, and the result is still a `VARIANT`." }
+        b: { en: "Brackets are another way to write the same path. The result is the same `VARIANT`, with its quotes." }
+        d: { en: "The value already has this type, so the cast changes nothing on display." }
+    references:
+      - title: "Querying Semi-structured Data"
+        url: https://docs.snowflake.com/en/user-guide/querying-semistructured
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-43-02
+    objective: "4.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer discovers a table of 6 billion rows and wants to look at 20 of them, as quickly as possible. Any 20 rows will do: they don't have to be chosen at random.
+
+        What should follow `SELECT * FROM events`?
+    body:
+      options:
+        - { id: a, text: { en: "`LIMIT 20`" } }
+        - { id: b, text: { en: "`SAMPLE (20)`" } }
+        - { id: c, text: { en: "`SAMPLE (20 ROWS)`" } }
+        - { id: d, text: { en: "`SAMPLE SYSTEM (20)`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `LIMIT` returns the requested number of rows in the fastest way that Snowflake finds. The rows aren't a random sample, and the developer doesn't need one.
+      options:
+        b: { en: "Without the word `ROWS`, 20 is a percentage. The query would return about 1.2 billion rows." }
+        c: { en: "It returns 20 rows chosen at random, which means more work than taking the first ones available. It would be right if the rows had to be random." }
+        d: { en: "It keeps about 20 % of the blocks of the table, so more than a billion rows. This method is faster than a sample by row, but it doesn't accept a number of rows." }
+    references:
+      - title: "LIMIT / FETCH"
+        url: https://docs.snowflake.com/en/sql-reference/constructs/limit
+      - title: "SAMPLE / TABLESAMPLE"
+        url: https://docs.snowflake.com/en/sql-reference/constructs/sample
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-43-03
+    objective: "4.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The Python function `SPLIT_WORDS(txt VARCHAR)` was created with `RETURNS TABLE (word VARCHAR)`. The table `COMMENTS` has the columns `ID` and `TXT`.
+
+        Which query returns one row for each word of each comment?
+    body:
+      options:
+        - { id: a, text: { en: "`SELECT c.id, split_words(c.txt) FROM comments c`" } }
+        - { id: b, text: { en: "`SELECT c.id, w.word FROM comments c, TABLE(split_words(c.txt)) w`" } }
+        - { id: c, text: { en: "`SELECT c.id, w.word FROM comments c, TABLE(split_words('c.txt')) w`" } }
+        - { id: d, text: { en: "`SELECT c.id, w.value FROM comments c, LATERAL FLATTEN(INPUT => split_words(c.txt)) w`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `RETURNS TABLE` declares a table function. It's called in the `FROM` clause, inside `TABLE(...)`, and its argument can be a column of a table placed before it. Each comment is joined to its own words.
+      options:
+        a: { en: "This is the way to call a scalar function, which gives one value for each row. A table function belongs in the `FROM` clause." }
+        c: { en: "Between single quotes, `c.txt` is a constant text and not the column. Every comment would be joined to the words of this same text." }
+        d: { en: "`FLATTEN` expects a single value, such as an array. This would suit a scalar function that returns the words in an array." }
+    references:
+      - title: "Executing a UDF"
+        url: https://docs.snowflake.com/en/developer-guide/udf/udf-calling-sql
+      - title: "Writing a UDTF in Python"
+        url: https://docs.snowflake.com/en/developer-guide/udf/python/udf-python-tabular-functions
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-43-04
+    objective: "4.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two tables contain text columns: `STORES (NAME, CITY)` and `KIOSKS (CITY, NAME)`. This query runs without an error, but the kiosks appear with their city under `NAME`:
+
+        ```sql
+        SELECT * FROM stores
+        UNION ALL
+        SELECT * FROM kiosks;
+        ```
+
+        Which query should replace the second `SELECT`?
+    body:
+      options:
+        - { id: a, text: { en: "`SELECT city, name FROM kiosks`" } }
+        - { id: b, text: { en: "`SELECT city AS name, name AS city FROM kiosks`" } }
+        - { id: c, text: { en: "`SELECT DISTINCT * FROM kiosks`" } }
+        - { id: d, text: { en: "`SELECT name, city FROM kiosks`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `UNION ALL` combines the columns by position and takes their names from the first query. The second query must therefore give the name first, then the city. Another way is to keep the two queries and write `UNION ALL BY NAME`.
+      options:
+        a: { en: "This is the current order of the columns of `KIOSKS`, so the result would be the same as with the asterisk." }
+        b: { en: "The aliases change the names of the columns, not their positions. The city would still come first." }
+        c: { en: "It removes duplicate kiosks and leaves the columns in the same order. This would help if some kiosks were listed twice." }
+    references:
+      - title: "Set operators"
+        url: https://docs.snowflake.com/en/sql-reference/operators-query
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-43-05
+    objective: "4.3.4"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        One statement must read `PARCELS` and write each parcel to a single table:
+
+        - `HEAVY`: more than 30 kg
+        - `MEDIUM`: more than 10 kg, up to 30 kg
+        - `LIGHT`: the others
+
+        `WEIGHT` is always filled in. Each option gives the keyword and the clauses, in order.
+
+        Which two statements are correct? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`INSERT ALL`: `WHEN weight > 30` to `HEAVY`, `WHEN weight > 10` to `MEDIUM`, `ELSE` to `LIGHT`" } }
+        - { id: b, text: { en: "`INSERT FIRST`: `WHEN weight > 30` to `HEAVY`, `WHEN weight > 10` to `MEDIUM`, `ELSE` to `LIGHT`" } }
+        - { id: c, text: { en: "`INSERT FIRST`: `WHEN weight > 10` to `MEDIUM`, `WHEN weight > 30` to `HEAVY`, `ELSE` to `LIGHT`" } }
+        - { id: d, text: { en: "`INSERT ALL`: `WHEN weight > 30` to `HEAVY`, `WHEN weight <= 30` to `MEDIUM`, `ELSE` to `LIGHT`" } }
+        - { id: e, text: { en: "`INSERT ALL`: `WHEN weight > 30` to `HEAVY`, `WHEN weight > 10 AND weight <= 30` to `MEDIUM`, `ELSE` to `LIGHT`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `INSERT FIRST` stops at the first true condition, so the highest limit must be tested first. `INSERT ALL` applies every true condition: it gives the same result only if two conditions can't be true for the same parcel. In both cases, `ELSE` receives the parcels that meet no condition.
+      options:
+        a: { en: "A parcel of 40 kg meets both conditions, so it would be written to `HEAVY` and to `MEDIUM`. These clauses need `INSERT FIRST`." }
+        c: { en: "A parcel of 40 kg stops at the first condition and goes to `MEDIUM`. `HEAVY` would stay empty." }
+        d: { en: "One of the two conditions is always true. The parcels of 10 kg or less would go to `MEDIUM`, and `LIGHT` would stay empty." }
+    references:
+      - title: "INSERT (multi-table)"
+        url: https://docs.snowflake.com/en/sql-reference/sql/insert-multi-table
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-43-06
+    objective: "4.3.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        `RAW_ORDERS` contains three orders in the `VARIANT` column `DOC`:
+
+        ```json
+        {"id": 1, "shipping": 5, "lines": [{"qty": 2}, {"qty": 1}, {"qty": 1}]}
+        {"id": 2, "shipping": 8, "lines": []}
+        {"id": 3, "shipping": 4, "lines": [{"qty": 2}]}
+        ```
+
+        This query returns 6 units, which is correct, but a shipping total of 19 instead of 17:
+
+        ```sql
+        SELECT SUM(l.value:qty::NUMBER) AS units,
+               SUM(o.doc:shipping::NUMBER) AS shipping
+        FROM raw_orders o, LATERAL FLATTEN(INPUT => o.doc:lines) l;
+        ```
+
+        Which change gives 17, for these orders and for any others?
+    body:
+      options:
+        - { id: a, text: { en: "Add the argument `OUTER => TRUE` to `FLATTEN`" } }
+        - { id: b, text: { en: "Compute `SHIPPING` in a subquery without `FLATTEN`" } }
+        - { id: c, text: { en: "Write `SUM(DISTINCT ...)` to compute `SHIPPING`" } }
+        - { id: d, text: { en: "Filter the rows with the condition `l.index = 0`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `FLATTEN` gives one row for each line of an order. The shipping of order 1 is therefore added three times, and order 2, whose array is empty, disappears: 5 × 3 + 4 = 19. A value of the whole order must be added up before the lines are expanded: 5 + 8 + 4 = 17.
+      options:
+        a: { en: "It brings back order 2, but order 1 still counts three times: 15 + 8 + 4 = 27. This would be enough if each order had one line at most." }
+        c: { en: "It counts order 1 once, but order 2 is still missing: 5 + 4 = 9. Two orders with the same shipping amount would also count as one." }
+        d: { en: "It keeps the first line of each order. Order 2 is still missing, so the total is 9, and the number of units becomes wrong." }
+    references:
+      - title: "FLATTEN"
+        url: https://docs.snowflake.com/en/sql-reference/functions/flatten
+      - title: "Querying Semi-structured Data"
+        url: https://docs.snowflake.com/en/user-guide/querying-semistructured
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-43-07
+    objective: "4.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Store managers must delete the visits older than two years for the region stored in the variable `REGION` of their session. Their role, `MANAGER`, can read the table `VISITS` and must not be able to delete rows in any other way.
+
+        The role `DATA_ADMIN` owns `VISITS`. It will own the new object and grant `USAGE` on it to `MANAGER`.
+
+        What should `DATA_ADMIN` create?
+    body:
+      options:
+        - { id: a, text: { en: "A procedure with `EXECUTE AS CALLER` that reads `$REGION` in its code" } }
+        - { id: b, text: { en: "A procedure with `EXECUTE AS OWNER` that reads `$REGION` in its code" } }
+        - { id: c, text: { en: "A procedure with `EXECUTE AS OWNER` that receives `$REGION` as an argument" } }
+        - { id: d, text: { en: "A SQL function that receives `$REGION` as an argument" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With owner's rights, the procedure deletes with the privileges of `DATA_ADMIN`, so `MANAGER` doesn't need `DELETE` on the table. Such a procedure can't read the variables of the caller. The manager passes the value in the call instead: `CALL purge_visits($REGION)`.
+      options:
+        a: { en: "Caller's rights give access to the variable, but the deletion would run with the privileges of `MANAGER` and fail. This would suit a role that already has `DELETE` on the table." }
+        b: { en: "The privileges are right, but a procedure with owner's rights can't view the session variables of its caller." }
+        d: { en: "A function can read data and return a value. It can't run a `DELETE`." }
+    references:
+      - title: "Understanding caller's rights and owner's rights stored procedures"
+        url: https://docs.snowflake.com/en/developer-guide/stored-procedure/stored-procedures-rights
+      - title: "Choosing whether to write a stored procedure or a user-defined function"
+        url: https://docs.snowflake.com/en/developer-guide/stored-procedures-vs-udfs
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-43-08
+    objective: "4.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The internal stage `PHOTOS` of a museum uses server-side encryption and has a directory table. The role `CURATOR` has `READ` on the stage and owns this view:
+
+        ```sql
+        CREATE VIEW photo_list AS
+          SELECT relative_path, file_url FROM DIRECTORY(@photos);
+        ```
+
+        The role `GUIDE` has `SELECT` on the view. The guides see the photos in the list, but they can't open any link in Snowsight. `CURATOR` can.
+
+        Which two changes, each made alone, let the guides open the photos? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Show `BUILD_SCOPED_FILE_URL(@photos, relative_path)` in the view, instead of `file_url`" } }
+        - { id: b, text: { en: "Refresh the directory table with `ALTER STAGE photos REFRESH`" } }
+        - { id: c, text: { en: "Grant the privilege `USAGE` on the stage to `GUIDE`" } }
+        - { id: d, text: { en: "Grant the privilege `READ` on the stage to `GUIDE`" } }
+        - { id: e, text: { en: "Transfer the ownership of the view from `CURATOR` to `GUIDE`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `file_url` is a file URL: it opens only for a role that has a privilege on the stage, `READ` for an internal one. `GUIDE` can receive this privilege. The view can also return scoped URLs: they require the privilege from the owner of the view, `CURATOR`, and only `SELECT` on the view from the guides.
+      options:
+        b: { en: "A refresh adds new files to the list. The photos are already listed, and the links work for `CURATOR`." }
+        c: { en: "`USAGE` is the privilege for external stages. It doesn't apply to an internal stage." }
+        e: { en: "The new owner would have no privilege on the stage either, so its links would still be refused. The view would also lose the owner whose `READ` privilege it needs." }
+    references:
+      - title: "Introduction to unstructured data"
+        url: https://docs.snowflake.com/en/user-guide/unstructured-intro
+      - title: "BUILD_SCOPED_FILE_URL"
+        url: https://docs.snowflake.com/en/sql-reference/functions/build_scoped_file_url
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-43-09
+    objective: "4.3.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Every night, a tool replaces the sales of the day before. After an error, it runs `ROLLBACK` and stops.
+
+        ```sql
+        BEGIN TRANSACTION;
+        DELETE FROM sales WHERE day = '2026-12-27';
+        CREATE OR REPLACE TABLE work AS
+          SELECT day, store, amount::NUMBER(10,2) AS amount
+          FROM staging WHERE day = '2026-12-27';
+        INSERT INTO sales SELECT * FROM work;
+        COMMIT;
+        ```
+
+        Last night, the `INSERT` failed, and the old rows of 27 December were lost.
+
+        Which two changes, each made alone, keep the old rows if the `INSERT` fails? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Create `WORK` as a temporary table, at the same place" } }
+        - { id: b, text: { en: "Create `WORK` before `BEGIN TRANSACTION`" } }
+        - { id: c, text: { en: "Set `TRANSACTION_ABORT_ON_ERROR` to `TRUE` before the script" } }
+        - { id: d, text: { en: "Add a second `BEGIN TRANSACTION` just before the `INSERT`" } }
+        - { id: e, text: { en: "Replace `WORK` with a CTE inside the `INSERT`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `CREATE TABLE` is a DDL statement: it commits the open transaction, and the `DELETE` with it. The later `ROLLBACK` can't bring the rows back. The `DELETE` and the `INSERT` must stay in one transaction, without any DDL between them. Creating the table first does this, and so does a CTE, which creates no object.
+      options:
+        a: { en: "`CREATE TEMPORARY TABLE` is also a DDL statement and commits the transaction. A temporary table would only avoid keeping `WORK` after the session." }
+        c: { en: "This parameter blocks the statements that follow an error inside a transaction. Here, the `DELETE` is committed before the error happens." }
+        d: { en: "The new transaction would contain the `INSERT` alone. The `DELETE` is already committed when it starts." }
+    references:
+      - title: "Transactions"
+        url: https://docs.snowflake.com/en/sql-reference/transactions
+      - title: "CREATE TABLE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-table
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-43-10
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The table `CHANGES` has the columns `ID`, `EMAIL`, `OP`, `STATUS` and `CHANGED_AT`. A customer can have several changes, `OK` or `PENDING`. A pending change must be ignored. The sender sometimes delivers the same change twice, as two identical rows. Two different changes of a customer never have the same time.
+
+        ```sql
+        MERGE INTO customers t
+        USING (SELECT * FROM changes ???) s ON t.id = s.id
+          WHEN MATCHED AND s.op = 'D' THEN DELETE
+          WHEN MATCHED THEN UPDATE SET t.email = s.email
+          WHEN NOT MATCHED AND s.op <> 'D' THEN
+            INSERT (id, email) VALUES (s.id, s.email);
+        ```
+
+        Each customer must end in the state of their latest `OK` change. The parameters have their default values.
+
+        What should replace `???`?
+    body:
+      options:
+        - { id: a, text: { en: "`WHERE status = 'OK' QUALIFY RANK() OVER (PARTITION BY id ORDER BY changed_at DESC) = 1`" } }
+        - { id: b, text: { en: "`QUALIFY status = 'OK' AND RANK() OVER (PARTITION BY id ORDER BY changed_at DESC) = 1`" } }
+        - { id: c, text: { en: "`QUALIFY status = 'OK' AND ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed_at DESC) = 1`" } }
+        - { id: d, text: { en: "`WHERE status = 'OK' QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed_at DESC) = 1`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `WHERE` is evaluated before the window function, so the pending changes are removed before the numbering, and number 1 is the latest `OK` change. `ROW_NUMBER` then keeps a single row for each customer, even when this change was delivered twice. The two rows are identical, so either will do.
+      options:
+        a: { en: "The filter is at the right place, but identical rows have the same rank, and both are kept. The `MERGE` then fails for a customer to update, and inserts a new customer twice." }
+        b: { en: "It has both problems: the pending changes take part in the ranking, and a change delivered twice is kept twice." }
+        c: { en: "The numbering is done before the status is checked. If the latest change of a customer is pending, it takes number 1 and is then removed, so the earlier `OK` change is never applied." }
+    references:
+      - title: "QUALIFY"
+        url: https://docs.snowflake.com/en/sql-reference/constructs/qualify
+      - title: "MERGE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/merge
