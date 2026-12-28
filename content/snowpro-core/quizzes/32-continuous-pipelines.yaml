@@ -1,0 +1,353 @@
+chapter: 32-continuous-pipelines
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-32-01
+    objective: "3.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An application calls the `insertFiles` endpoint of Snowpipe with the names of ten new staged files. The endpoint answers with the code 200.
+
+        What does this answer tell the application about the ten files?
+    body:
+      options:
+        - { id: a, text: { en: "They were opened, and no error was found" } }
+        - { id: b, text: { en: "They were loaded, and their rows can be queried" } }
+        - { id: c, text: { en: "They were added to the queue of the pipe" } }
+        - { id: d, text: { en: "They were copied to a stage managed by the pipe" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The call only gives the pipe a list of files. The code 200 confirms that Snowflake has put them in the queue; the load comes later, on compute that Snowflake manages. To know the outcome, the application can call `insertReport`, or someone can query `COPY_HISTORY`.
+      options:
+        a: { en: "The files are read during the load, not during the call. An error in a file appears afterwards, in the load history." }
+        b: { en: "The load isn't part of the call. The rows usually arrive soon after, but the code 200 doesn't prove it." }
+        d: { en: "The files stay in the stage where the application put them. A pipe reads a stage; it doesn't copy the files to another one." }
+    references:
+      - title: "Snowpipe REST API reference"
+        url: https://docs.snowflake.com/en/user-guide/data-load-snowpipe-rest-apis
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-32-02
+    objective: "3.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A task has just consumed the standard stream `CLIENTS_S`, on the table `CLIENTS`. An engineer then adds client 81 to `CLIENTS` with an `INSERT`, and corrects the phone number of this client with an `UPDATE`.
+
+        What does the stream return for client 81?
+    body:
+      options:
+        - { id: a, text: { en: "One row, with the action `INSERT`" } }
+        - { id: b, text: { en: "One row, with the action `UPDATE`" } }
+        - { id: c, text: { en: "Two rows, with the actions `DELETE` and `INSERT`" } }
+        - { id: d, text: { en: "Two rows, with the actions `INSERT` and `UPDATE`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A standard stream returns the net difference between its offset and now. At the offset, client 81 didn't exist; now, the client exists with the corrected number. The difference is one new row: `METADATA$ACTION` is `INSERT` and `METADATA$ISUPDATE` is `FALSE`.
+      options:
+        b: { en: "`METADATA$ACTION` has two values, `INSERT` and `DELETE`. There is no `UPDATE` value." }
+        c: { en: "This pair, with `METADATA$ISUPDATE` at `TRUE`, describes the update of a row that already existed at the offset. Client 81 was added after it." }
+        d: { en: "A stream doesn't list the statements one by one, and `UPDATE` isn't a value of `METADATA$ACTION`." }
+    references:
+      - title: "Introduction to streams"
+        url: https://docs.snowflake.com/en/user-guide/streams-intro
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-32-03
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Today, an application writes small files to a bucket, and a pipe with `AUTO_INGEST = TRUE` loads them. The team changes the application: it will send its rows to the same table with the SDK of Snowpipe Streaming, high-performance architecture.
+
+        Which two elements of the present solution are also part of the new one? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A stage that holds the data before the load" } }
+        - { id: b, text: { en: "Compute that Snowflake provides for the load" } }
+        - { id: c, text: { en: "An event sent by the storage for each arrival" } }
+        - { id: d, text: { en: "A 14-day record of the files already loaded" } }
+        - { id: e, text: { en: "A `PIPE` object between the source and the table" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Both services are serverless: the team has no warehouse to size or start for the load. Both also go through a `PIPE` object. With Snowpipe Streaming, this object validates the rows and can transform them; Snowflake provides a default one for each table, and the team can create its own.
+      options:
+        a: { en: "The application sends rows straight to the table, so nothing is staged. The stage belongs to Snowpipe, which loads files." }
+        c: { en: "The event of the bucket tells Snowpipe that a file has arrived. With Snowpipe Streaming, the application sends the rows itself, and the bucket is no longer needed." }
+        d: { en: "Snowpipe keeps the names of the files to avoid loading them twice. Without files, the client follows its progress in another way, with the offset tokens of a named channel." }
+    references:
+      - title: "Snowpipe"
+        url: https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro
+      - title: "The PIPE object"
+        url: https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-pipe-object
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-32-04
+    objective: "3.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The X-Small warehouse `TINY_WH` serves only one task. Every hour, the warehouse starts, the task works for 12 seconds, and the warehouse is suspended. Each run has data to process.
+
+        The team wants to keep the hourly runs, but pay for the compute that they really use. What should it do?
+    body:
+      options:
+        - { id: a, text: { en: "Set `AUTO_SUSPEND = 10` on the warehouse" } }
+        - { id: b, text: { en: "Add a `WHEN` condition on a stream to the task" } }
+        - { id: c, text: { en: "Remove the parameter `SCHEDULE` from the task" } }
+        - { id: d, text: { en: "Remove the parameter `WAREHOUSE` from the task" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each start of a warehouse is billed for at least 60 seconds, here for 12 seconds of work. Without the parameter `WAREHOUSE`, the task is serverless: Snowflake chooses the compute and bills the actual use. This model suits short tasks that leave a warehouse almost idle.
+      options:
+        a: { en: "A shorter delay doesn't remove the 60-second minimum that applies each time the warehouse starts." }
+        b: { en: "This condition skips the runs that have nothing to process. Here each run has data, so the warehouse would start as often as before." }
+        c: { en: "The schedule starts the task every hour, which the team wants to keep. Removing it doesn't change the way the compute is billed." }
+    references:
+      - title: "Introduction to tasks"
+        url: https://docs.snowflake.com/en/user-guide/tasks-intro
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-32-05
+    objective: "3.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A dynamic table has `TARGET_LAG = '10 minutes'` and `REFRESH_MODE = FULL`. Its source tables change all day. They have grown, and each refresh now takes 14 minutes on the warehouse of the dynamic table.
+
+        What happens to the scheduled refreshes?
+    body:
+      options:
+        - { id: a, text: { en: "They're canceled after ten minutes, then started again" } }
+        - { id: b, text: { en: "They run to their end, and the lag exceeds its target" } }
+        - { id: c, text: { en: "They overlap, so that one of them ends every ten minutes" } }
+        - { id: d, text: { en: "They become incremental until the target is met again" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The target lag is an objective, not a guarantee or a time limit. Snowflake lets the current refresh finish before it starts another one, so the content is regularly more than ten minutes behind its sources. The team can, for example, use a larger warehouse, simplify the query or accept a longer lag.
+      options:
+        a: { en: "The target lag guides the start of the refreshes. It isn't a timeout, and it doesn't stop a refresh that is running." }
+        c: { en: "Snowflake doesn't run two refreshes of the same dynamic table at the same time: the next one waits." }
+        d: { en: "The refresh mode is set when the table is created. A table in `FULL` mode doesn't switch by itself because its refreshes are slow." }
+    references:
+      - title: "Set the target lag for a dynamic table"
+        url: https://docs.snowflake.com/en/user-guide/dynamic-tables/target-lag
+      - title: "Dynamic table refresh modes"
+        url: https://docs.snowflake.com/en/user-guide/dynamic-tables/refresh-modes
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-32-06
+    objective: "3.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        `ORDERS_S` is a standard stream on the table `ORDERS`. Only this task mentions it:
+
+        ```sql
+        CREATE TASK refresh_totals
+          WAREHOUSE = etl_wh
+          SCHEDULE = '5 MINUTES'
+          WHEN SYSTEM$STREAM_HAS_DATA('ORDERS_S')
+        AS
+          INSERT OVERWRITE INTO sales_by_day
+          SELECT order_date, SUM(amount) FROM orders GROUP BY order_date;
+        ```
+
+        `ORDERS` hasn't changed since 18:00, but the task has run every five minutes all night. From now on, it must skip its runs when `ORDERS` hasn't changed.
+
+        Which change should the team make?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the schedule, so that the stream triggers the task" } }
+        - { id: b, text: { en: "Add to the task an `INSERT` that selects from `ORDERS_S`" } }
+        - { id: c, text: { en: "Add to the task a `SELECT COUNT(*)` that reads `ORDERS_S`" } }
+        - { id: d, text: { en: "Recreate `ORDERS_S` with the parameter `APPEND_ONLY = TRUE`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The task tests the stream, but its statement reads the table `ORDERS`. The changes made before 18:00 are therefore never consumed, and `SYSTEM$STREAM_HAS_DATA` keeps returning `TRUE`. A committed DML statement that reads the stream, such as this `INSERT`, moves the offset. Computing the totals from the stream with a `MERGE` would also consume it.
+      options:
+        a: { en: "A triggered task checks the stream again after each run. As long as the changes aren't consumed, it would run again and again, even more often than every five minutes." }
+        c: { en: "A `SELECT` alone reads the stream without moving its offset. The next check would find the same changes." }
+        d: { en: "The new stream starts empty, so the runs would stop at first. After the next inserted order, the condition would stay true again, because the task still doesn't consume the stream." }
+    references:
+      - title: "SYSTEM$STREAM_HAS_DATA"
+        url: https://docs.snowflake.com/en/sql-reference/functions/system_stream_has_data
+      - title: "Triggered tasks"
+        url: https://docs.snowflake.com/en/user-guide/tasks-triggered
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-32-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Only the pipe `ORDERS_PIPE`, with auto-ingest, loads the table `ORDERS`. The files stay in the stage for 30 days.
+
+        On 14 December at 14:00 UTC, an engineer pauses the pipe, checks that its queue is empty, then recreates it with `CREATE OR REPLACE PIPE` to fill one more column. The new pipe runs from 14:20. The files staged between 14:00 and 14:20 are missing from the table, and the engineer looks for a way to add them.
+
+        Which two statements would load files staged before 14:00 a second time? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`ALTER PIPE orders_pipe REFRESH;`" } }
+        - { id: b, text: { en: "`ALTER PIPE orders_pipe REFRESH MODIFIED_AFTER = '2026-12-14T14:00:00+00:00';`" } }
+        - { id: c, text: { en: "`ALTER PIPE orders_pipe SET PIPE_EXECUTION_PAUSED = FALSE;`" } }
+        - { id: d, text: { en: "`COPY INTO orders FROM @orders_stage;`, with the options of the pipe" } }
+        - { id: e, text: { en: "`SELECT SYSTEM$PIPE_FORCE_RESUME('orders_pipe');`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The record of the files loaded by Snowpipe belongs to the pipe, and it was lost when the pipe was recreated. A `REFRESH` without a limit queues the files of the last seven days, including those that the old pipe had loaded. A bulk `COPY INTO` checks the load metadata of the table, which doesn't contain the files loaded by a pipe: it would load again the files that are still in the stage.
+      options:
+        b: { en: "This statement queues only the files staged since the pause. The old pipe loaded none of them, so nothing is duplicated: it's a way to add the missing files." }
+        c: { en: "The new pipe is already running. This statement doesn't queue any file from the past, neither the old ones nor the missing ones." }
+        e: { en: "This function resumes a pipe that was paused for more than 14 days or that has changed owner. It doesn't search the stage for files." }
+    references:
+      - title: "Manage Snowpipe"
+        url: https://docs.snowflake.com/en/user-guide/data-load-snowpipe-manage
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-32-08
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A client sends the lines of a log file to the empty table `LOGS` through one named channel of Snowpipe Streaming. The offset token of each row is its line number.
+
+        The client stops after it has sent line 600. The last committed token is 500, and lines 501 to 600, not committed, are discarded. After the restart, the client opens the same channel again, but it uses its own backup of its position, which is older: it sends lines 401 to 1000. All these rows are valid and committed, and nobody else changes the table.
+
+        How many rows does `LOGS` contain?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: { en: "900" } }
+        - { id: b, text: { en: "1,000" } }
+        - { id: c, text: { en: "1,100" } }
+        - { id: d, text: { en: "1,200" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The table already holds lines 1 to 500. The client adds 600 rows, lines 401 to 1000, so lines 401 to 500 are there twice: 500 + 600 = 1,100. Snowflake stores the offset token, but doesn't use it to refuse rows already loaded. Exactly-once delivery depends on the client, which should have read the last committed token and started again at line 501.
+      options:
+        a: { en: "This would be the result if Snowflake refused every token already sent, 401 to 600. It doesn't compare the tokens to reject rows." }
+        b: { en: "This is the result of a restart at line 501. From line 401, it would require Snowflake to remove the duplicates, which it doesn't do." }
+        d: { en: "This would mean that lines 501 to 600 of the first attempt were also in the table. They weren't committed, and they were discarded." }
+    references:
+      - title: "Named Channels and exactly-once delivery"
+        url: https://docs.snowflake.com/en/user-guide/snowpipe-streaming/snowpipe-streaming-channels
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-32-09
+    objective: "3.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The standard stream `ORDERS_S`, on the table `ORDERS`, contains 20 new rows. Two sessions work at the same time, in this order:
+
+        ```sql
+        BEGIN;                                                -- session 1
+        INSERT INTO history SELECT id, amount FROM orders_s;  -- session 1
+        INSERT INTO orders SELECT * FROM five_new_orders;     -- session 2, autocommit
+        INSERT INTO audit SELECT id, amount FROM orders_s;    -- session 1
+        COMMIT;                                               -- session 1
+        SELECT COUNT(*) FROM orders_s;                        -- session 1
+        ```
+
+        `FIVE_NEW_ORDERS` contains five rows. How many rows does `AUDIT` receive, and which number does the last query return?
+    body:
+      options:
+        - { id: a, text: { en: "`AUDIT` receives 25 rows, and the query returns 0" } }
+        - { id: b, text: { en: "`AUDIT` receives 20 rows, and the query returns 0" } }
+        - { id: c, text: { en: "`AUDIT` receives 5 rows, and the query returns 0" } }
+        - { id: d, text: { en: "`AUDIT` receives 20 rows, and the query returns 5" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Inside an explicit transaction, every statement sees the same content of the stream: the changes up to the start of the transaction. `AUDIT` therefore receives the same 20 rows as `HISTORY`, without the five orders added meanwhile. The `COMMIT` moves the offset to the start of the transaction, not to the time of the commit, so these five orders are still to be read.
+      options:
+        a: { en: "The second `INSERT` would see 25 rows if it read the stream as it is at that moment. In a transaction, a stream gives a repeatable read, unlike a table." }
+        b: { en: "The first number is right. But the five orders were committed after the start of the transaction, so the stream hasn't given them to anyone yet." }
+        c: { en: "This would be the result with autocommit in session 1: the first `INSERT` would consume the 20 rows, and the second would find only the five new ones." }
+    references:
+      - title: "Introduction to streams"
+        url: https://docs.snowflake.com/en/user-guide/streams-intro
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-32-10
+    objective: "3.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A team creates three dynamic tables and a view:
+
+        ```sql
+        CREATE DYNAMIC TABLE paid_orders TARGET_LAG = DOWNSTREAM WAREHOUSE = etl_wh
+          AS SELECT * FROM orders WHERE status = 'paid';
+        CREATE DYNAMIC TABLE by_day TARGET_LAG = '1 hour' WAREHOUSE = etl_wh
+          AS SELECT order_date, SUM(amount) AS total FROM paid_orders GROUP BY order_date;
+        CREATE DYNAMIC TABLE by_shop TARGET_LAG = DOWNSTREAM WAREHOUSE = etl_wh
+          AS SELECT shop_id, SUM(amount) AS total FROM paid_orders GROUP BY shop_id;
+        CREATE VIEW shop_report AS SELECT * FROM by_shop WHERE total > 1000;
+        ```
+
+        `ORDERS` changes all day. Users query `BY_DAY` and `SHOP_REPORT`. Nobody refreshes a table by hand, and no other object reads these tables.
+
+        Which two statements describe what happens? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`PAID_ORDERS` is refreshed when `BY_DAY` needs fresh data" } }
+        - { id: b, text: { en: "`PAID_ORDERS` is refreshed after each change in `ORDERS`" } }
+        - { id: c, text: { en: "`BY_SHOP` is refreshed when a user queries `SHOP_REPORT`" } }
+        - { id: d, text: { en: "`BY_SHOP` keeps the totals computed at its creation" } }
+        - { id: e, text: { en: "`BY_DAY` has a target of one hour behind `PAID_ORDERS`, whatever the age of `PAID_ORDERS`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          With `DOWNSTREAM`, a dynamic table has no rhythm of its own: it's refreshed when a dynamic table that reads it needs it. `BY_DAY` reads `PAID_ORDERS` and has a lag of one hour, so it causes the refreshes of `PAID_ORDERS`. Only a standard view reads `BY_SHOP`, and a view isn't a dynamic table: `BY_SHOP` is filled at its creation, then never refreshed automatically, without any warning. A time value as its target lag would solve the problem.
+      options:
+        b: { en: "The changes of the source don't set the rhythm. `PAID_ORDERS` waits for the needs of the dynamic tables that read it, here `BY_DAY`." }
+        c: { en: "A query on the view only reads the content already stored in `BY_SHOP`. It doesn't start a refresh, so the users see old totals." }
+        e: { en: "The target lag is measured from the source tables at the start of the chain, here `ORDERS`, and not from the dynamic table just before." }
+    references:
+      - title: "Set the target lag for a dynamic table"
+        url: https://docs.snowflake.com/en/user-guide/dynamic-tables/target-lag
+      - title: "CREATE DYNAMIC TABLE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table
