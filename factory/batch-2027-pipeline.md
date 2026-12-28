@@ -498,3 +498,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-5b tests | options only 19/56 (34 %); blind check 56/56, none ambiguous |
 | Q-pmp-3b | 50 questions, 0 problem; both tests launched |
 | Q-pmp-3c | 50 questions, 0 problem; both tests launched |
+| QZ-snowpro-core-11 | 10 questions, 0 problem |
+| Q-pmp-3d | 37 questions, 0 problem; bank complete 720/720; both tests launched |
