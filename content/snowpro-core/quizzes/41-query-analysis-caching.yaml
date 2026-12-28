@@ -107,27 +107,35 @@ questions:
     type: single
     stem:
       en: |
-        The table `PARCELS` has 30,000 micro-partitions. It has been loaded day by day, and each `REF` starts with the day of the load, as in `20260504-PAR-0172`. The parcels of each customer, the weights and the ends of the references are spread over all the days. The table has no clustering key and no search optimization.
+        The same report ran on Monday and on Tuesday, with the same text, on the same warehouse. No other query was running. Its figures were:
 
-        Which condition should give the lowest number of partitions scanned?
+        | Figure | Monday | Tuesday |
+        | --- | --- | --- |
+        | Partitions scanned | 900 | 900 |
+        | Rows that enter the `Join` | 80 million | 80 million |
+        | Rows that leave the `Join` | 75 million | 75 million |
+        | Spilled to local storage | 0 | 48 GB |
+        | Execution time | 40 s | 190 s |
+
+        Which event between the two runs best explains the figures of Tuesday?
     body:
       options:
-        - { id: a, text: "`WHERE customer_id = 5512`" }
-        - { id: b, text: "`WHERE ref LIKE '%-PAR-0172'`" }
-        - { id: c, text: "`WHERE ref LIKE '20260504-%'`" }
-        - { id: d, text: "`WHERE weight_kg > 900`" }
+        - { id: a, text: { en: "A load added duplicate keys to a joined table" } }
+        - { id: b, text: { en: "A load mixed the order of the data in a table" } }
+        - { id: c, text: { en: "An administrator reduced the size of the warehouse" } }
+        - { id: d, text: { en: "An administrator suspended and resumed the warehouse" } }
     answer: { optionId: c }
     explanation:
       correct:
         en: |
-          Snowflake skips the micro-partitions whose range of values can't match the filter. This works when the filter follows the order in which the data is stored. Here, that order is the day, and the pattern fixes the start of `REF`, so only the micro-partitions of that day can match.
+          The report handled the same quantity of data on both days, but on Tuesday its intermediate results no longer fitted in memory. A smaller warehouse has less memory, so data that it held on Monday now spills to the local disks, and the report slows down.
       options:
-        a: { en: "This filter is precise, but the parcels of the customer are spread over all the days. It would prune well in a table stored in the order of the customers." }
-        b: { en: "The pattern starts with a wildcard, so the start of the value is unknown and the ranges of `REF` are of little help." }
-        d: { en: "Heavy parcels may be rare, but they are found on all the days, so most micro-partitions can contain one." }
+        a: { en: "Duplicate keys make the join return more rows. It returned 75 million rows on both days." }
+        b: { en: "Data in another order makes the filters less effective, so more partitions are scanned. The number stayed at 900." }
+        d: { en: "Suspension empties the cache of table data, so the report reads more from table storage. That can slow it down, but it doesn't take memory away from it and doesn't explain the spilling." }
     references:
-      - title: "Using query insights to improve performance"
-        url: https://docs.snowflake.com/en/user-guide/query-insights
+      - title: "Queries too large to fit in memory"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory
       - title: "Monitor query activity with Query History"
         url: https://docs.snowflake.com/en/user-guide/ui-snowsight-activity
 
