@@ -44,7 +44,7 @@ What decides the answer:
 
 > **Exam trap.** CODEOWNERS alone doesn't block a merge. To make the approval mandatory, a branch protection rule or a ruleset must require a review from code owners.
 
-**SECURITY.md** is the security policy: which versions are supported and how to report a vulnerability. Its aim is to have a flaw reported in the way you choose, and not in a public issue that everyone can read before the fix. You can create it from the security tab of the repository.
+**SECURITY.md** is the security policy: which versions are supported and how to report a vulnerability. Its aim is to have a flaw reported in the way you choose, and not in a public issue that everyone can read before the fix. You can create it from the **Security and quality** tab of the repository.
 
 <!-- section: create-repository | objectives: 2.1.3 -->
 ## Creating a repository
