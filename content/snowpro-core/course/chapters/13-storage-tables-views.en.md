@@ -77,7 +77,7 @@ CREATE TRANSIENT TABLE staging.raw.orders_load (id NUMBER, payload VARIANT)
 | Best for | Querying a data lake without loading it | Sharing one copy of a table with other engines | Many small reads and writes of single rows |
 | Keep in mind | Slower than a native table | Choose the catalog and the storage | Primary key required and enforced |
 
-**External tables** expose each row in a `VARIANT` column named `VALUE`, and you can define virtual columns on it. They read the formats that `COPY INTO` accepts, except XML. Partition them by folder path to avoid reading every file. New files appear after a refresh: automatic, through event notifications from the cloud provider, or manual, with `ALTER EXTERNAL TABLE ... REFRESH`. A materialized view on top speeds up repeated queries.
+**External tables** expose each row in a `VARIANT` column named `VALUE`, and you can define virtual columns on it. They read the formats that `COPY INTO` accepts, except XML. Partition them by folder path to avoid reading every file. New files appear after a refresh: automatic, through event notifications from the cloud provider, or manual, with `ALTER EXTERNAL TABLE ... REFRESH`. A materialized view on top speeds up repeated queries. Time Travel and cloning don't work on an external table.
 
 **Iceberg tables** ask two questions:
 
@@ -86,7 +86,7 @@ CREATE TRANSIENT TABLE staging.raw.orders_load (id NUMBER, payload VARIANT)
 | Who is the catalog? | **Snowflake**: full read and write, with maintenance by Snowflake. **External** (for example AWS Glue or a REST catalog), through a catalog integration: fewer features |
 | Where are the files? | An **external volume**, in cloud storage that you pay for directly, or **Snowflake storage**, only with Snowflake as the catalog |
 
-On an external volume, there is no Fail-safe: protecting the files is your job.
+On an external volume, there is no Fail-safe: protecting the files is your job. On Snowflake storage, a permanent Iceberg table has Fail-safe, billed by Snowflake.
 
 **Hybrid tables** use row locks instead of locking whole partitions, enforce primary, unique and foreign keys, and accept secondary indexes. They use your warehouses, and you can join them with standard tables in one query. In exchange, they have no Fail-safe, no streams, no clustering key, no materialized views and no data sharing, and they can't be transient or temporary.
 
@@ -128,7 +128,7 @@ Dates and timestamps inside a `VARIANT` are stored as text, which makes them slo
 | | Standard view | Secure view | Materialized view |
 | --- | --- | --- | --- |
 | Stores data | No | No | Yes: the result, kept up to date |
-| Definition visible to | Roles with privileges on the view | The owner role only | As for a standard view, unless it is secure |
+| Definition visible to | Roles with privileges on the view | The owner role, and the few roles that can read the Account Usage views | As for a standard view, unless it is secure |
 | Speed | The query runs each time | May be slower: some optimizations are off | Faster for repeated, costly queries |
 | Cost | Compute of the query | Same | Storage, plus serverless maintenance |
 | Edition | Standard | Standard | Enterprise |
