@@ -135,7 +135,7 @@ wget --output-document=mstunnel-setup https://aka.ms/microsofttunneldownload
 sudo ./mstunnel-setup
 ```
 
-Ouvrez TCP **et** UDP 443 en entrée, sans inspecter ni interrompre le trafic TLS. UDP porte le canal principal (DTLS) ; s'il est bloqué, les connexions se replient sur TCP et ralentissent.
+Ouvrez TCP **et** UDP 443 en entrée, sans inspecter ni interrompre le trafic TLS. UDP porte le canal principal (DTLS) ; s'il est bloqué, les connexions se replient sur TCP (TLS).
 
 Ensuite les appareils non inscrits :
 

@@ -20,7 +20,7 @@ None. Each explanation names the section of the Guide that decides the answer.
 
 ## Overlap
 
-- The stems of 12 of the 48 questions of batch 2a were compared; one question of this batch was replaced because it repeated `psmi-2a-report-to-sm`.
+- The stems of the 48 questions of batch 2a were read for comparison; one question of this batch was replaced because it repeated `psmi-2a-report-to-sm`.
 - Delegation is left to 2.2.2 (batch 2a). Batches 6a and 7a (impediments, managers, stakeholders) may test close situations.
 
 ## Deviations

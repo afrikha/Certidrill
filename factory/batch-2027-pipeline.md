@@ -37,3 +37,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-psm-i-1b | 31 questions, 0 problem |
 | C-md-102-1 | chapters 00, 11, 12, 13 EN + FR, 0 problem; no question on the LAPS rotation role |
 | C-terraform-004-2 | chapters 32, 41, 42, 43, 0 problem; run on 1.12.2; course complete |
+| Q-psm-i-2a | 48 questions, 0 problem |
+| C-md-102-4 | chapters 51, 52 EN + FR, 0 problem |
+| Q-psm-i-2b | 36 questions, 0 problem |
+| Q-psm-i-3a | 42 questions, 0 problem |
+| C-md-102-2 | chapters 21 to 24 EN + FR, 0 problem |

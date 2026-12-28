@@ -135,7 +135,7 @@ wget --output-document=mstunnel-setup https://aka.ms/microsofttunneldownload
 sudo ./mstunnel-setup
 ```
 
-Open TCP **and** UDP 443 inbound, and don't inspect or break the TLS traffic. UDP carries the main channel (DTLS); if it is blocked, connections fall back to TCP and get slower.
+Open TCP **and** UDP 443 inbound, and don't inspect or break the TLS traffic. UDP carries the main channel (DTLS); if it is blocked, connections fall back to TCP (TLS).
 
 Then the unenrolled devices:
 
