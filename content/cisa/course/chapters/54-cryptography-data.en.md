@@ -1,9 +1,9 @@
-Cryptography, data leakage controls and media sanitization answer one question: can someone who should not have the data read it, change it or recover it? The auditor does not choose algorithms or hold keys. The auditor checks that the mechanism matches the risk, that the keys deserve the trust placed in them, and that data is still protected when it leaves the systems that were designed to guard it.
+Cryptography, data leakage controls and media sanitization answer one question: can someone who should not have the data read it, change it or recover it? The auditor does not choose algorithms or hold keys, but checks that the mechanism matches the risk, that the keys deserve the trust placed in them, and that data is still protected when it leaves the systems that were designed to guard it.
 
 <!-- section: crypto-services | objectives: 5.4.1 -->
 ## Which mechanism gives which protection
 
-[SP 800-175B Rev. 1](https://csrc.nist.gov/pubs/sp/800/175/b/r1/final) separates the services that cryptography can support. Most mistakes come from expecting a service that the mechanism does not give.
+[SP 800-175B Rev. 1](https://csrc.nist.gov/pubs/sp/800/175/b/r1/final) separates the services that cryptography can support.
 
 | Mechanism | Keys | Confidentiality | Integrity | Authenticity of the source | Non-repudiation |
 | --- | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Remember the direction: to restrict reading, encrypt with the **recipient's publ
 <!-- section: crypto-in-practice | objectives: 5.4.1 -->
 ## Judging encryption in a real system
 
-Symmetric algorithms are much faster, but the shared secret must reach every party safely, and the number of keys grows quickly with the number of parties. Asymmetric algorithms solve the distribution problem but are slow. Most systems therefore combine them: a key pair authenticates the parties and establishes a symmetric key, which then protects the data. This **hybrid** approach is what happens when a browser opens a protected session.
+Symmetric algorithms are much faster, but the shared secret must reach every party safely. Asymmetric algorithms ease distribution but are slow. Most systems therefore combine them: a key pair authenticates a party and helps to establish a symmetric key, which then protects the data. A browser session protected by TLS follows this **hybrid** approach.
 
 "The data is encrypted" is a statement, not a conclusion. Ask against whom:
 
@@ -58,7 +58,7 @@ A sound algorithm fails when its keys are poorly managed. Stealing a key is usua
 | Revocation | Quick, with notice to those who rely on the key | Key of a departed employee still accepted |
 | Destruction | All copies, once no data depends on them | Old keys left on retired servers |
 
-**Separation of duties.** The person who administers the encrypted data should not also control its key, or encryption no longer protects against that person. For the most sensitive keys, **split knowledge** means that each person holds a share that reveals nothing alone, and **dual control** means that two people must act together. Both answer the same risk: a single person able to use or copy the key.
+**Separation of duties.** The person who administers the encrypted data should not also control its key, or encryption no longer protects against that person. For the most sensitive keys, **split knowledge** means that each person holds a share that reveals nothing alone, and **dual control** means that two people must act together.
 
 **Rotation in proportion.** The right period depends on the sensitivity, the volume, the environment, the number of copies and staff turnover. Shorter is generally safer, but frequent manual changes, badly controlled, can expose keys more than they protect them. Do not report "not changed every year" as a finding in itself. Compare with the approved policy and the risk.
 
@@ -75,14 +75,13 @@ A certificate binds a public key to an identity. A **certificate authority** sig
 | --- | --- | --- |
 | Expiry | Planned end of validity | Central inventory, named owner, alerts sent to more than one person, renewal well before the date |
 | Revocation | Early end: compromise, departure, change of name or of use | Request procedure, publication in a revocation list or by an online status service, and clients that really **check** it |
-| Renewal | New certificate, preferably with a new key pair | The certificate is installed and tested, on standby systems too |
 | Compromise of the authority | Every certificate that it issued becomes doubtful | Recovery plan, protected root key, control of the list of trusted roots |
 
-Two situations return often. First, a critical service stops because a certificate expired. Often nobody had a complete inventory, or the alerts went to a person who had changed jobs. Renewing the certificate corrects the symptom, while the audit finding concerns ownership and monitoring. [SP 1800-16](https://csrc.nist.gov/pubs/sp/1800/16/final) builds the whole process on a central inventory, filled by automated discovery because declarations by the teams miss certificates.
+Two situations are common. First, a critical service stops because a certificate expired. Often nobody had a complete inventory, or the alerts went to a person who had changed jobs. Renewal corrects the symptom. The finding concerns ownership and monitoring. [SP 1800-16](https://csrc.nist.gov/pubs/sp/1800/16/final) builds the whole process on a central inventory, filled by automated discovery because declarations by the teams miss certificates.
 
 Second, an administrator who could copy a server's private key leaves the organization. Closing the account does not cancel the copy. The key pair should be replaced and the old certificate revoked, unless automated management and recorded access show that the person never had access to the key.
 
-> **Exam trap.** Expired is not the same as revoked. An expired certificate may cause an outage, but does not show an attack. A certificate whose key was stolen can still be within its dates and look perfectly valid to a client that does not check revocation. The second is the greater concern.
+> **Exam trap.** Expired is not the same as revoked. An expired certificate may cause an outage, but does not show an attack. A certificate whose key was stolen can still be within its dates and look perfectly valid to a client that does not check revocation. That is the greater concern.
 
 <!-- section: data-leakage | objectives: 5.4.3 -->
 ## Preventing and detecting data leakage
@@ -101,8 +100,8 @@ The order of the audit questions matters:
 | --- | --- |
 | Encrypted or disguised content cannot be read | Inspection at the endpoint, traffic volume analysis |
 | Strict rules stop legitimate work | Tuning with the owners, an approved way to share files |
-| A person photographs or memorizes the data | Least privilege, fewer people with access, training |
-| Monitoring touches personal data of staff | Legal review, transparency, limited access to the alerts |
+| A person photographs or memorizes the data | Least privilege, training |
+| Monitoring touches personal data of staff | Legal review, limited access to the alerts |
 
 Reducing the data also helps: mask it in test environments and delete it at the end of its retention period.
 
@@ -126,11 +125,11 @@ The choice depends on the **confidentiality of the data**, the **type of media**
 - **Broken drives** cannot be overwritten, so destruction may be the only option.
 - **Cloud storage** gives no access to the physical media. Erasing the key (**cryptographic erase**) may be the only possibility, so it has to be planned before the data is stored there.
 - **Cryptographic erase** is fast, but requires strong encryption from the first sensitive data written, and control of **every** copy of the key, including backups and escrow.
-- **Forgotten equipment**: printers, copiers, phones and network devices also store data.
+- **Printers, copiers, phones and network devices** also store data.
 
-What evidence supports the control? A signed certificate for each item, with serial number, method, tool, date, and the people who performed and verified the work. But certificates cover only the items that were processed. Reconcile the asset register, the list of retired equipment and the certificates to find the media that **disappeared before** sanitization. When a contractor does the work, the organization remains accountable: look at the contract, the custody during transport and the checks made on the contractor.
+The evidence is a signed certificate for each item, with serial number, method, tool, date, and the people who performed and verified the work. But certificates cover only the items that were processed. Reconcile the asset register, the list of retired equipment and the certificates to find the media that **disappeared before** sanitization. When a contractor does the work, the organization remains accountable: review the contract, custody during transport and the checks made.
 
-Also confirm that retention duties and legal holds were checked before destruction. This step cannot be undone.
+Also confirm that retention duties and legal holds were checked before destruction.
 
 > **Exam trap.** A complete file of destruction certificates is attractive evidence, but it does not prove completeness. The greatest concern is retired equipment that appears on no certificate.
 
@@ -141,16 +140,14 @@ Also confirm that retention duties and legal holds were checked before destructi
 | --- | --- | --- |
 | Database encrypted, key in a file on the same server | Report the key storage as the main weakness | A longer key would be stolen in the same way |
 | One administrator manages both the backups and their keys | Separate the two roles, or require two people for the keys | More frequent rotation leaves the same person in control |
-| Outage caused by an expired certificate, now renewed | Examine the inventory and the ownership of certificates | The renewal corrected one case, not the cause |
 | Leased solid-state drives returned after a simple overwrite | Assess whether the method suits this media and data | Counting the certificates does not show that the data is gone |
-| Payment files altered between two systems | Recommend a signature or an authentication code | Encryption alone hides the content without reliably revealing a change |
+| Payment files altered in transit | Recommend a signature or an authentication code | Encryption alone hides the content without reliably revealing a change |
 
 <!-- section: key-points -->
 ## Key points
 
 - Encryption gives confidentiality, a hash alone detects accidental change, an authentication code adds integrity among key holders, and a signature supports non-repudiation.
-- Encrypt with the recipient's public key, sign with the sender's private key.
-- Ask which threat each layer of encryption stops. Disk encryption does not stop a signed-in user.
+- Ask which threat each layer of encryption stops.
 - The key deserves more attention than the algorithm: storage, separation of duties, planned change, tested recovery, quick revocation, destruction.
 - Back up encryption keys under control. Do not normally copy private signature keys.
 - Certificates need an inventory, an owner, alerts and clients that check revocation.

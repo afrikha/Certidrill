@@ -23,3 +23,4 @@ Read `factory/BRIEF.md` and `factory/BRIEF-EN-ONLY.md` first. Every rule applies
 14. `github.blog` redirects to `blog.github.com`: both addresses are accepted as references.
 15. Course tasks: list in your report, for each chapter, 2 to 4 pages that you opened, as `chapter id | title | full address`, one per line. They are added to `course.yaml` afterwards.
 16. Question tasks: before writing, read the doubts and contradictions in `factory/reports/C-<cert>-*.md`. No question may depend on a point listed there as unverified, contradictory or left out.
+17. CISA and CISM, technical facts without a NIST or OWASP page (transactions and concurrency, scheduling, deployment methods, incident and problem management, service levels, availability): `learn.microsoft.com` and `www.postgresql.org/docs/` are allowed references. Keep the stem neutral: no product name.

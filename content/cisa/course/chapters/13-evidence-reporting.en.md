@@ -11,7 +11,7 @@ Evidence is judged on three qualities:
 | Reliability | Can the source and the way it was obtained be trusted? | A list of privileged users typed by the administrator under review |
 | Sufficiency | Is there enough of it for the risk? | One screenshot to cover a year |
 
-Quality and quantity don't replace each other. Strong evidence reduces the need for more; a large pile of weak evidence stays weak.
+Strong evidence reduces the need for more; a large pile of weak evidence stays weak.
 
 The [PCAOB standard on audit evidence](https://pcaobus.org/oversight/standards/auditing-standards/details/AS1105) gives general rules for reliability that suit systems audits:
 
@@ -28,13 +28,13 @@ The [PCAOB standard on audit evidence](https://pcaobus.org/oversight/standards/a
 | Confirmation | Obtain a direct answer from an outside party | Independent | Depends on who answers; you must control the exchange |
 | Reperformance | Execute the control again yourself | Strongest for the operation of a control | Takes time; needs access and skill |
 
-For tests of controls, the PCAOB standards rank inquiry, observation, inspection and reperformance from weakest to strongest. [NIST SP 800-53A](https://csrc.nist.gov/pubs/sp/800/53/a/r5/final) groups the work into three methods, examine, interview and test, which are combined in the same way.
+For tests of controls, the PCAOB standards rank inquiry, observation, inspection and reperformance from weakest to strongest. [NIST SP 800-53A](https://csrc.nist.gov/pubs/sp/800/53/a/r5/final) uses three methods: examine, interview and test.
 
 Combine them on purpose. To test the monthly review of access rights: interview the reviewer (how is it done?), inspect three months of review records (was it done?), repeat one review from a list that you extracted yourself (does it find what it should?), and check in the system that the rights marked for removal have gone (was there a result?).
 
 A **screenshot or a report supplied by the auditee** can be accepted if you know how it was produced. Watch the extraction, or run it with a read-only account; note the query, the date and the number of records.
 
-When two pieces of evidence **contradict** each other, don't choose the more convenient one or the average. Do the extra work that explains the difference, and consider what it means for the rest of the audit.
+When two pieces of evidence **contradict** each other, don't choose the more convenient one. Do the extra work that explains the difference.
 
 > **Exam trap.** The question asks for the BEST evidence that terminated staff lose their access. The signed procedure proves an intention, and the manager's statement is a claim. The best option compares the list of leavers from the personnel system with the accounts that are active in the system today.
 
@@ -51,9 +51,9 @@ You don't have to sample. The choice comes from the objective:
 
 A sample must be able to **represent** the population: every item has a chance of being chosen. "The 25 tickets that the team found first" isn't a sample.
 
-| | Statistical | Nonstatistical (judgmental) |
+| | Statistical | Nonstatistical |
 | --- | --- | --- |
-| Selection | Random | At the auditor's judgment, without bias |
+| Selection | Random | Random or haphazard, without deliberate bias |
 | Sampling risk | Can be measured | Is estimated by judgment |
 | Good for | Large populations, results that must be defended in numbers | Small populations, strong knowledge of the area |
 
@@ -63,7 +63,7 @@ The type of question decides the type of result:
 
 - **Test of controls: how often?** The result is a rate of deviation, for example the share of changes without approval. This is *attribute* sampling.
 - **Test of details: how much?** The result is an amount or a quantity, for example the value of wrong invoices. This is *variables* sampling.
-- **Stratification** divides a mixed population into similar groups, such as invoices above and below a given amount, and samples each. It allows more work where the value or risk lies.
+- **Stratification** divides a mixed population into similar groups, such as invoices above and below a given amount, and samples each.
 
 What makes the sample larger?
 
@@ -76,7 +76,7 @@ What makes the sample larger?
 
 **Direction matters.** To find changes that nobody declared, start from what really happened (the system's own change log) and look for the ticket. If you start from the tickets, you only learn whether declared changes were handled well. The unrecorded item isn't in the list of records.
 
-**Reading the exceptions.** Suppose that you tolerate a deviation rate of 5 % and test 60 items. With none missing, relying on the control is reasonable. With two or more, the PCAOB standard's example concludes that the risk of a true rate above 5 % is too high, even though two out of 60 is only 3.3 %: the sample is an estimate, and you need a margin.
+**Reading the exceptions.** Suppose that you tolerate a deviation rate of 5 % and test 60 items. With none missing, relying on the control is reasonable. With two or more, the PCAOB standard's example allows the auditor to judge the risk of a true rate above 5 % too high, even though two out of 60 is only 3.3 %: the sample is an estimate, and you need a margin.
 
 For each exception:
 
@@ -89,12 +89,12 @@ A selected item that **can't be produced** isn't replaced by an easier one. Try 
 
 > **Exam trap.** One exception out of 25 is a deliberate override by a manager. The rate is low, but the nature is serious: intention matters more than frequency. Enlarging the sample isn't enough; consider the wider meaning and tell audit management.
 
-Two errors are possible with any sample. Concluding that a control works when it doesn't threatens the audit's **effectiveness**. Concluding that it fails when it works costs extra work, so it threatens **efficiency**. The first is the worse one. A larger sample reduces both, but not *nonsampling* risk: the wrong test, or an error that the auditor saw and didn't recognize.
+A sample can mislead in two ways. Concluding that a control works when it doesn't is the worse error: the problem is missed. Concluding that it fails when it works mostly costs extra testing. A larger sample reduces both, but not *nonsampling* risk: the wrong test, or an error that the auditor saw and didn't recognize.
 
 <!-- section: analytics | objectives: 1.3.3 -->
 ## Data analytics and continuous techniques
 
-Software can examine every transaction instead of 40. It is suited to duplicate payments, gaps in a sequence, accounts without an employee, conflicting access rights, entries made at night and recalculated interest.
+Software can examine every transaction instead of 40. It suits duplicate payments, gaps in a sequence, accounts without an employee and conflicting access rights.
 
 Before the first test, make sure that you hold **the right data, all of it, unaltered**:
 
@@ -105,7 +105,7 @@ Before the first test, make sure that you hold **the right data, all of it, unal
 | Accurate | Trace some records to the original in both directions; check formats, dates, signs and duplicates |
 | Protected | Read-only access, copy stored securely, personal data limited to what is needed |
 
-Without these checks, a clean result may mean only that the wrong records were left out. Work on a copy, never by altering production data, and document the steps so that someone else can repeat them.
+Without these checks, a clean result may mean only that the wrong records were left out. Document the steps so that someone else can repeat them.
 
 An anomaly is **a question, not a finding**. Two payments of the same amount may be two real deliveries. Investigate a list of exceptions before you quote its length in a report, and corroborate management's explanation.
 
@@ -146,9 +146,9 @@ The recommendation must treat the **cause**. "Close the nine accounts" repairs t
 | Management prefers another solution | Accept it if it treats the cause and the risk |
 | Management asks you to drop the finding | Refuse; escalate if the pressure continues |
 
-**Rate by consequence and likelihood**, taking account of compensating controls and of weaknesses that combine. Put the most serious first. An executive summary for the audit committee explains the risk in business terms; the technical detail is for those who must act.
+**Rate by consequence and likelihood**, taking account of compensating controls and of weaknesses that combine. Put the most serious first. The summary for the audit committee explains the risk in business terms.
 
-**Send it to the right level.** The report goes to those who can act and to those who oversee them. Serious matters aren't kept for the final report: when delay would increase the harm, communicate at once, in writing. If the person you would inform is involved, go to the next level. Limit distribution: a list of open vulnerabilities is useful to an attacker.
+**Send it to the right level.** The report goes to those who can act and to those who oversee them. Serious matters aren't kept for the final report: when delay would increase the harm, communicate at once, in writing. If the person you would inform is involved, go to the next level. Limit distribution: a list of open vulnerabilities helps an attacker.
 
 State the objective, scope, period, criteria, and any **limitation** met. If you couldn't obtain enough evidence, say that you can't conclude. Don't write that all is well, and don't write that the control failed.
 
@@ -163,9 +163,9 @@ Work papers prove that the audit was done and support what the report says. The 
 - for each test: objective, source of the population, how items were selected, which ones, result, conclusion;
 - the evidence, or a precise reference to it;
 - information that **contradicts** the conclusion, and how it was resolved;
-- disagreements in the team, the discussions with management and the traces of review.
+- disagreements, discussions with management and traces of review.
 
-What isn't written down is hard to defend: an oral explanation can clarify a document, not replace it. Protect the file, since it contains sensitive data, and keep it for the period set by law and policy. After it is closed, additions carry a date, a name and a reason, and nothing is deleted.
+An oral explanation can clarify a document, not replace it. Protect the file, which contains sensitive data, and keep it for the period set by law and policy. After it is closed, additions carry a date, a name and a reason, and nothing is deleted.
 
 **Review.** A more senior person checks, before the report is issued, that the work was done as planned, that the evidence supports the conclusions and that significant questions are settled. Supervision is closer when the risk is higher or the auditor less experienced.
 
@@ -176,7 +176,6 @@ What isn't written down is hard to defend: an oral explanation can clarify a doc
 | "Done" | Verify with evidence, in proportion to the risk: inspect, retest, reperform. A statement doesn't close a serious finding |
 | Done differently | Judge whether the solution treats the cause and reduces the risk |
 | Late | Ask for the reason, a new date and interim protection; report significant delays to the audit committee |
-| No longer relevant | Verify that the system or process has really gone |
 | "We accept the risk" | Check that the decision is documented, informed and made by someone with the authority to accept it |
 
 The last line decides many questions. Management may accept a risk; the auditor doesn't accept it in its place, and doesn't have to agree. If you believe that the accepted risk exceeds what the organization tolerates, discuss it with senior management; if the matter isn't resolved, bring it to the audit committee. [NIST SP 800-37](https://csrc.nist.gov/pubs/sp/800/37/r2/final) follows the same division of roles: a designated official accepts the risk, assessors reassess what has been corrected, and the original results aren't rewritten.
