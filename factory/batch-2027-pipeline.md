@@ -244,3 +244,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-cism-4b | 45 questions, 0 problem |
 | Q-cism-3a | 54 questions, 0 problem; queue interleaved by certification: batches of one exam written at the same time collide |
 | Q-cism-4a | 48 questions, 0 problem |
+| Q-cism-4d | 36 questions, 0 problem |
+| Q-cism-4c | 45 questions, 0 problem; CISM bank complete: 600 questions, 0 problem, 600/600 seen in simulation, no pair above 0.3 |
+| Q-gh-900-1a | 44 questions, 0 problem |
+| BV-cism-1, 2 | blind check launched |
