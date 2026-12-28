@@ -22,3 +22,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | A-terraform-004 | 8 domains, 38 objectives, 12 chapters, our weights, 70 % practice threshold |
 | C-psm-i-2, 3, 4 | 10 chapters, 0 problem; inferences beyond the Guide listed in the reports |
 | C-psm-i-1 | 4 chapters; course complete: 14 chapters, 54/54 objectives, 0 problem |
+| C-mla-c02-4 | chapter 43, 0 problem; 2,820 words (nine objectives) |
+| C-mla-c02-1 | 4 chapters (00, 11, 12, 13), 0 problem; unverified facts listed |
+| C-terraform-004-1 | 4 chapters (00, 11, 21, 31), 0 problem; HCL not run |
+| C-mla-c02-2 | 4 chapters (21, 22, 23, 31), 0 problem; one read-only `git status` against the rule |
+| C-mla-c02-3 | 4 chapters (32, 33, 41, 42), 0 problem; course complete: 13 chapters, code blocks parsed |

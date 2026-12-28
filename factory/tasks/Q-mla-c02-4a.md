@@ -26,3 +26,4 @@ Check: `CERT=mla-c02 npx tsx factory/validate.ts --prefix mlac02-4a-` → `0 pro
 - Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
 - Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
 - Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
+- Read the "points for question writers" and "contradictions" of the `factory/reports/C-mla-c02-*.md` reports first: no question may depend on a fact they mark as unverified or contradictory, unless you verify it yourself on a current AWS page. No commercial comparison of model brands.

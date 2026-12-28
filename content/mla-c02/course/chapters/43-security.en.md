@@ -1,9 +1,9 @@
-Security questions on this exam rarely ask "what is IAM". They describe a pipeline, a notebook, an endpoint or a generative AI application with one gap, and ask for the control that closes it with the least privilege and the least effort. This chapter follows an ML system from the pipeline that builds it to the prompt that reaches it: scanning, roles, artifacts, networks, credentials for foundation models (FMs), guardrails, audit evidence, and the errors these controls produce.
+Security questions describe a pipeline, a notebook, an endpoint or a generative AI application with one gap, and ask for the control that closes it. This chapter goes from the pipeline to the prompt: scanning, roles, artifacts, networks, credentials for foundation models (FMs), guardrails, audit and troubleshooting.
 
 <!-- section: secure-pipelines | objectives: 4.3.1 -->
 ## Scanning code and images in the pipeline
 
-An ML pipeline ships three things that can carry a vulnerability: your code, the open-source packages it installs, and the container image that runs it. **Amazon Inspector** covers all three.
+**Amazon Inspector** scans the code, the open-source packages and the container images of an ML pipeline.
 
 | Requirement | Answer |
 | --- | --- |
@@ -11,22 +11,18 @@ An ML pipeline ships three things that can carry a vulnerability: your code, the
 | Scan images in Amazon ECR for operating system **and** programming language package vulnerabilities, and again when a new CVE is published | ECR **enhanced scanning** (Amazon Inspector) with **continuous** scanning |
 | Check only operating system packages, on push or manually | ECR **basic scanning** |
 | Fail the build **before** the image is deployed | The `InspectorScan` action in AWS CodePipeline with severity thresholds, or the Inspector plugins for Jenkins, TeamCity and GitHub Actions |
-| Open a ticket or a notification when a finding appears | Amazon EventBridge rule on Amazon Inspector findings |
 
-The `InspectorScan` action has two modes, `SourceCodeScan` and `ECRImageScan`. It generates a software bill of materials (SBOM) and fails the action when the number of findings goes over `CriticalThreshold`, `HighThreshold`, `MediumThreshold` or `LowThreshold`. Placed between the build and deploy stages, it is a **gate**; ECR scanning alone only reports.
+The `InspectorScan` action has two modes, `SourceCodeScan` and `ECRImageScan`. It fails when the number of findings goes over a threshold (`CriticalThreshold`, `HighThreshold`...). Placed before the deploy stage, it is a **gate**; ECR scanning alone only reports.
 
-Complete the pipeline with these habits:
+Also:
 
-- Turn on ECR **tag immutability**, so that a scanned tag can't be overwritten with another image, and deploy by image digest.
+- Turn on ECR **tag immutability**, so that a scanned tag can't be overwritten.
 - Keep secrets out of buildspec files: CodeBuild shows plaintext environment variables in its console. Map them with `env/secrets-manager` or `env/parameter-store`.
-- Give the pipeline its own service role, and a separate role for each target account.
 
-> **Exam trap.** The exam guide names Amazon CodeGuru. **CodeGuru Reviewer** has accepted no new repository associations since November 7, 2025. For a new project, AWS points to Amazon Inspector Code Security or Amazon Q Developer code reviews.
+> **Exam trap.** The exam guide names Amazon CodeGuru. **CodeGuru Reviewer** has accepted no new repository associations since November 7, 2025. For a new project, choose Amazon Inspector Code Security.
 
 <!-- section: roles-and-policies | objectives: 4.3.3 -->
 ## IAM roles for people, jobs and applications
-
-Three kinds of identity meet in an ML system. Keep them apart.
 
 | Identity | Needs | Typical mistake |
 | --- | --- | --- |
@@ -34,7 +30,7 @@ Three kinds of identity meet in an ML system. Keep them apart.
 | **SageMaker AI execution role** (notebook, training, processing, model) | Trust policy for `sagemaker.amazonaws.com`; read input, write output, pull the image, write logs | `AmazonSageMakerFullAccess` left in production |
 | **Application** (Lambda function, container) | `sagemaker:InvokeEndpoint` on one endpoint, or `bedrock:InvokeModel` on one model | Sharing the training role |
 
-A user who starts a job hands a role to the service. This requires `iam:PassRole`, which must be limited to named roles: a user who can pass any role can run code with the permissions of the most powerful one.
+A user who starts a job hands a role to the service, which requires `iam:PassRole`. Limit it to named roles: a user who can pass any role can use the permissions of the most powerful one.
 
 ```json
 {
@@ -62,7 +58,7 @@ A user who starts a job hands a role to the service. This requires `iam:PassRole
 }
 ```
 
-SageMaker AI **condition keys** turn a security standard into a rule that users can't skip:
+SageMaker AI **condition keys** enforce a standard when the resource is created:
 
 | Condition key | Enforces |
 | --- | --- |
@@ -70,16 +66,15 @@ SageMaker AI **condition keys** turn a security standard into a rule that users 
 | `sagemaker:NetworkIsolation` | Containers have no network access |
 | `sagemaker:VolumeKmsKeyArn` | Storage volumes use the approved KMS key |
 | `sagemaker:DirectInternetAccess`, `sagemaker:RootAccess` | Notebook instances without internet or root access |
-| `sagemaker:InstanceTypes` | Approved instance types only |
 
-To reach least privilege for an existing role, run the workload with a broader policy, then use **IAM Access Analyzer policy generation**: it reads up to 90 days of CloudTrail events and drafts a policy with the actions really used. Add `iam:PassRole` by hand, because CloudTrail doesn't track it.
+To reach least privilege from a broad policy, use **IAM Access Analyzer policy generation**: it reads up to 90 days of CloudTrail events and drafts a policy with the actions really used. Add `iam:PassRole` by hand, because CloudTrail doesn't track it.
 
-> **Exam trap.** Amazon SageMaker **Role Manager** is closed to new customers. AWS documents the replacement: IAM roles, IAM Identity Center permission sets, IAM Access Analyzer, and role definitions in AWS CloudFormation or the AWS CDK.
+> **Exam trap.** Amazon SageMaker **Role Manager** is closed to new customers. The replacement: IAM roles defined in AWS CloudFormation or the AWS CDK, IAM Identity Center and IAM Access Analyzer.
 
 <!-- section: artifact-access | objectives: 4.3.2 -->
 ## Least privilege on ML artifacts
 
-Artifacts are the datasets, features, images, model files, model packages, prompts and logs. Whoever can write to a model artifact controls what production runs, so **write** access deserves as much attention as read access.
+Whoever can write to a model artifact controls what production runs, so **write** access matters as much as read access.
 
 | Artifact | Control |
 | --- | --- |
@@ -88,8 +83,6 @@ Artifacts are the datasets, features, images, model files, model packages, promp
 | Container images | ECR repository policy; pull-only for execution roles |
 | Model versions | Model Registry: the training role registers a version, another role **approves** it |
 | Everything encrypted with a KMS key | The key policy **and** the IAM policy decide who can decrypt |
-
-Scope the S3 and ECR statements of an execution role to one prefix and one repository. `ecr:GetAuthorizationToken` and the `logs` and `cloudwatch` actions stay on `*`.
 
 **Cross-account deployment** (train in one account, deploy in another) needs three resource policies, on the **model package group**, the **ECR repository** and the **S3 bucket**, plus a **customer managed KMS key** for the training output. The AWS managed key `aws/s3` can't be shared: its key policy can't be edited.
 
@@ -104,33 +97,23 @@ By default, SageMaker AI training and inference containers **can reach the inter
 | --- | --- |
 | The container reads a database or a file system in your VPC | `VpcConfig` (subnets and security group IDs) on the training job or the model |
 | The container must make **no** outbound call at all, not even to Amazon S3 | `EnableNetworkIsolation` = `True` |
-| No calls from the container, and S3 downloads through your VPC | Both together |
 | Studio without internet access | Domain in **VPC only** mode, private subnets, VPC endpoints |
 | Notebook instance without internet access | VPC, and direct internet access disabled |
 | An application in a private subnet calls an endpoint or an FM without the internet | Interface endpoint (AWS PrivateLink) for `sagemaker.runtime` or `bedrock-runtime` |
 
-With **network isolation**, SageMaker AI still downloads the data and uploads the model with the execution role, outside the container. The container itself gets no AWS credentials. It is required for AWS Marketplace algorithms and models.
+With **network isolation**, SageMaker AI still downloads the data and uploads the model with the execution role, outside the container. The container itself gets no AWS credentials. With a VPC configuration as well, the downloads go through your VPC. Isolation is required for AWS Marketplace algorithms and models.
 
 **Building the private VPC**
 
-- **Private subnets**, without a route to an internet gateway. Allow at least 2 private IP addresses for each training instance, or 5 with an Elastic Fabric Adapter (EFA).
+- **Private subnets**, with at least 2 free IP addresses for each training instance (5 with an Elastic Fabric Adapter).
 - **Gateway endpoint** for Amazon S3, associated with the route tables, with an endpoint policy limited to your buckets.
-- **Interface endpoints** for the other services: `sagemaker.api`, `sagemaker.runtime`, `sts`, `logs`, and `ecr.api` with `ecr.dkr` where your own compute pulls images. With private DNS enabled, the code doesn't change.
+- **Interface endpoints** for the other services: `sagemaker.api`, `sagemaker.runtime`, `sts`, `logs`. With private DNS enabled, the code doesn't change.
 - **NAT gateway** only when a job needs a resource with no VPC endpoint, such as a public package index.
 - **Security groups**: distributed training needs a rule that allows inbound traffic from **the same security group**. Studio in VPC only mode needs TCP 2049 (NFS) to Amazon EFS and TCP 8192–65535 inside the group.
 
-Amazon Bedrock has one interface endpoint per API family:
+Amazon Bedrock has one interface endpoint per API family: `bedrock-runtime` for inference, `bedrock` for the control plane, `bedrock-agent-runtime` to query knowledge bases, `bedrock-agent` to manage them. Amazon Bedrock AgentCore Runtime can also attach to your VPC, so that an agent reaches private databases and APIs.
 
-| Endpoint suffix | Calls |
-| --- | --- |
-| `bedrock-runtime` | `InvokeModel`, `Converse`, `ApplyGuardrail` |
-| `bedrock` | Control plane: guardrails, custom models, logging configuration |
-| `bedrock-agent-runtime` | `Retrieve` and `RetrieveAndGenerate` on knowledge bases |
-| `bedrock-agent` | Creation and synchronization of knowledge bases |
-
-Amazon Bedrock AgentCore Runtime can also attach to your VPC: network interfaces in your subnets, filtered by your security groups, let an agent reach private databases and APIs.
-
-Creating an interface endpoint doesn't close the public path. To accept only private calls, add `aws:SourceVpc` or `aws:SourceVpce` conditions to the IAM policies of the callers. The endpoint policy limits what can be done **through** the endpoint.
+Creating an interface endpoint doesn't close the public path. To accept only private calls, add `aws:SourceVpc` or `aws:SourceVpce` conditions to the IAM policies of the callers.
 
 > **Exam trap.** A security group is **stateful** and has allow rules only. To **deny** a range explicitly, use a network ACL, which is stateless: return traffic needs its own rule.
 
@@ -143,23 +126,20 @@ Creating an interface endpoint doesn't close the public path. To accept only pri
 | **Short-term Amazon Bedrock API key** | 12 hours or the length of the session, whichever is shorter | Tools or HTTP clients that need a bearer token, including in production |
 | **Long-term Amazon Bedrock API key** | Until the expiration that you configure | Exploration only |
 
-A **short-term key** inherits the permissions of the IAM principal that generated it and works only in the Region where it was generated. A **long-term key** creates an IAM user with attached policies: it is a static secret. Clients send either one in the `Authorization: Bearer` header or in the `AWS_BEARER_TOKEN_BEDROCK` environment variable. For long-running applications, the AWS token generator library returns a cached key or a new one before each request.
-
-Governance of keys:
+A **short-term key** inherits the permissions of the IAM principal that generated it and works only in the Region where it was generated. A **long-term key** creates an IAM user with attached policies: it is a static secret. Clients send either one in the `Authorization: Bearer` header or in the `AWS_BEARER_TOKEN_BEDROCK` environment variable.
 
 | Goal | Control |
 | --- | --- |
-| Forbid the creation of long-term keys | Deny `iam:CreateServiceSpecificCredential` |
-| Limit their age | Condition `iam:ServiceSpecificCredentialAgeDays` |
+| Forbid long-term keys, or limit their age | Deny `iam:CreateServiceSpecificCredential`, or add the condition `iam:ServiceSpecificCredentialAgeDays` |
 | Forbid the **use** of keys | Deny `bedrock:CallWithBearerToken` and `bedrock-mantle:CallWithBearerToken`; the `bearerTokenType` condition key separates `SHORT_TERM` from `LONG_TERM` |
 | Respond to a leaked long-term key | Deactivate, reset or delete it |
 | Respond to a leaked short-term key | Invalidate the session, or deny `CallWithBearerToken` to the identity that generated it |
 
-You can't prevent the generation of short-term keys, nor revoke one alone; you can only block their use.
+You can't prevent the generation of short-term keys; you can only block their use.
 
-**Who calls whom, for agents.** Inbound calls to AgentCore Runtime are authenticated with IAM (SigV4) or with OAuth 2.0 tokens (JWT) from your identity provider. For outbound calls to third-party tools, **AgentCore Identity** stores the OAuth clients and API keys, so the agent code holds no secret. For external users of a SageMaker AI endpoint, put Amazon API Gateway with an authorizer in front of it: callers of `InvokeEndpoint` need IAM credentials.
+**Other calls.** AgentCore Runtime authenticates its callers with IAM (SigV4) or OAuth 2.0 tokens. For calls from an agent to third-party tools, **AgentCore Identity** stores the OAuth clients and API keys, so the code holds no secret. `InvokeEndpoint` needs IAM credentials: for external users, put Amazon API Gateway with an authorizer in front of the SageMaker AI endpoint.
 
-> **Exam tip.** An application on Lambda, Amazon ECS or Amazon EC2 that calls Amazon Bedrock never needs an API key. "Most secure" or "no long-term credentials" means the IAM role of the compute resource.
+> **Exam tip.** For an application on Lambda, Amazon ECS or Amazon EC2, "no long-term credentials" means the IAM role of the compute resource, not an API key.
 
 <!-- section: guardrails-policies | objectives: 4.3.9 -->
 ## Safeguards with Amazon Bedrock Guardrails
@@ -179,11 +159,9 @@ A guardrail evaluates the prompt **and** the response. Match each policy to the 
 Points that decide questions:
 
 - **Block or mask.** Masking replaces the value with its type, such as `{EMAIL}`. It exists only for sensitive information filters. *Detect* mode takes no action and reports in the trace: use it to tune a guardrail before enforcement.
-- **Cost.** A blocked prompt is charged for the guardrail evaluation, not for the model inference.
 - **Any model.** The `ApplyGuardrail` API evaluates text without calling an FM. Use it for a model on a SageMaker AI endpoint, or to check a question before retrieval in a RAG application.
 - **Input tags.** With `InvokeModel`, the prompt attack filter works only on user text enclosed in guardrail input tags. With `Converse`, a `guardContent` block limits the evaluation to that block.
 - **Blind spots.** Sensitive information filters don't evaluate tool call arguments or tool results, and the prompt attack filter doesn't evaluate tool results. Check that text yourself, for example with `ApplyGuardrail`.
-- **Versions.** Publish a numbered version for production; the working draft changes with each edit.
 
 **Making a guardrail mandatory**
 
@@ -191,7 +169,7 @@ Points that decide questions:
 | --- | --- |
 | One role or application | IAM policy that denies `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` unless `bedrock:GuardrailIdentifier` has the expected value |
 | All calls of one account in a Region | Account-level enforcement of a guardrail version |
-| Many accounts | **Amazon Bedrock policy** in AWS Organizations that names a guardrail version of the management account |
+| Many accounts | **Amazon Bedrock policy** in AWS Organizations that names a guardrail version of the management account (without Automated Reasoning checks) |
 
 ```json
 {
@@ -217,7 +195,7 @@ Points that decide questions:
 
 The same permissions govern `Converse` and `ConverseStream`. Callers also need `bedrock:ApplyGuardrail` on the guardrail.
 
-> **Exam trap.** A sentence in the system prompt ("never reveal personal data") is not an enforced control: the model can ignore it. When a policy must hold for every response, choose a guardrail.
+> **Exam trap.** A sentence in the system prompt ("never reveal personal data") is not an enforced control: the model can ignore it. Choose a guardrail.
 
 <!-- section: sensitive-data | objectives: 4.3.9, 4.3.7 -->
 ## Protecting sensitive data at rest and in transit
@@ -226,15 +204,12 @@ The same permissions govern `Converse` and `ConverseStream`. Callers also need `
 | --- | --- |
 | Find personal data in S3 buckets before training or indexing | **Amazon Macie** |
 | Redact PII in text documents before training | **Amazon Comprehend** PII detection: an asynchronous job for redaction |
-| Mask PII in prompts and responses at run time | Guardrails sensitive information filters |
 | Encrypt model artifacts and job output with your own key | `OutputDataConfig.KmsKeyId` |
 | Encrypt the training volume with your own key | `ResourceConfig.VolumeKmsKeyId` |
 | Encrypt traffic **between training nodes** | `EnableInterContainerTrafficEncryption` |
 | Keep requests in one geography | A **geographic** cross-Region inference profile, not a global one |
 
-SageMaker AI encrypts artifacts and output by default; a customer managed key adds control of the key policy, sharing across accounts and an audit trail. Encryption between nodes needs UDP 500 and protocol ESP (50) inside the security group. It can lengthen distributed training and has no effect on a single instance.
-
-Amazon Bedrock doesn't share prompts or responses with model providers. Retention by AWS for abuse detection depends on the model; the data retention mode `none` blocks the models that require retention.
+SageMaker AI encrypts artifacts and output by default; a customer managed key adds control of the key policy and sharing across accounts. Encryption between nodes needs UDP 500 and protocol ESP (50) inside the security group. It can lengthen distributed training. Amazon Bedrock doesn't share prompts or responses with model providers.
 
 > **Exam trap.** A fine-tuned model can repeat its training data. Redact **before** training: masking responses afterward reduces the exposure, but the data stays in the model.
 
@@ -247,13 +222,10 @@ Amazon Bedrock doesn't share prompts or responses with model providers. Retentio
 | **Direct prompt injection, jailbreak** | A user overrides the instructions | Prompt attack filter, input validation, separate system prompt |
 | **Indirect prompt injection** | A retrieved page or tool result carries instructions | Treat retrieved text as untrusted, evaluate it, limit the tools of the agent |
 | **Excessive agency** | An agent performs an action that it shouldn't | Least privilege role, **Policy in AgentCore** on the gateway, human approval for sensitive actions |
-| **Sensitive information disclosure** | The answer reveals another user's data | Filter retrieval by user permissions, PII masking, session isolation |
-| **Insecure output handling** | Generated SQL or HTML is run as is | Validate and escape the output, read-only database role |
 | **Model theft or extraction** | Artifacts are copied, or the endpoint is queried at scale | IAM, KMS, private endpoints, API throttling, CloudTrail |
 | **Malicious model or package** | A serialized file or a library runs code when loaded | Trusted sources, private registry, scanning, network isolation |
-| **Cost abuse** | Unlimited calls consume tokens | Quotas and throttling per client, limit on output tokens, budgets and alarms |
 
-**Policy in AgentCore** intercepts the calls that pass through AgentCore Gateway and evaluates them against policies written in Cedar, outside the code of the agent. The decision is deterministic and can use the identity of the user and the input parameters, for example "refund only under 500". AgentCore Runtime gives each session its own microVM, but your backend must keep the link between a user and a session ID.
+**Policy in AgentCore** intercepts the calls that pass through AgentCore Gateway and evaluates them against policies written in Cedar, outside the code of the agent. The decision is deterministic and can use the identity of the user and the input parameters, for example "refund only under 500".
 
 > **Exam tip.** Under the shared responsibility model, AWS secures the infrastructure of Amazon Bedrock. Preventing prompt injection is the job of the **customer**, like SQL injection with Amazon RDS.
 
@@ -265,7 +237,6 @@ Amazon Bedrock doesn't share prompts or responses with model providers. Retentio
 | **Who** called which API, when, from where | **AWS CloudTrail** |
 | **What** was the configuration, and is it compliant | **AWS Config** |
 | What did users ask, and what did the model answer | Amazon Bedrock **model invocation logging** |
-| What did the container print; latency and errors | Amazon CloudWatch Logs and metrics |
 | Which network flows were accepted or rejected | **VPC Flow Logs** |
 
 **CloudTrail.** Event history keeps 90 days of management events; for longer retention, create a trail to Amazon S3, with log file validation to prove that nothing changed. The split between event types matters:
@@ -276,9 +247,9 @@ Amazon Bedrock doesn't share prompts or responses with model providers. Retentio
 | Bedrock `InvokeModel`, `Converse` and their streaming versions | `Retrieve`, `RetrieveAndGenerate` (`AWS::Bedrock::KnowledgeBase`) |
 | | `ApplyGuardrail` (`AWS::Bedrock::Guardrail`) |
 
-**Model invocation logging** is **disabled by default**. You enable it in each Region, toward CloudWatch Logs or an S3 bucket in the same account and Region. It covers the `bedrock-runtime` endpoint and stores full prompts and responses. Content blocked by a guardrail appears there in **plain text**, so encrypt the logs and restrict access to them.
+**Model invocation logging** is **disabled by default**. You enable it in each Region, toward CloudWatch Logs or Amazon S3 in the same account and Region. It stores full prompts and responses, and content blocked by a guardrail appears in **plain text**: encrypt the logs and restrict access to them.
 
-**AWS Config** managed rules check ML resources continuously:
+**AWS Config** managed rules check ML resources:
 
 - `sagemaker-notebook-no-direct-internet-access`, `sagemaker-notebook-instance-root-access-check`
 - `sagemaker-domain-in-vpc`, `sagemaker-model-in-vpc`, `sagemaker-model-isolation-enabled`
@@ -287,14 +258,14 @@ Amazon Bedrock doesn't share prompts or responses with model providers. Retentio
 
 A noncompliant resource can trigger **remediation** through an AWS Systems Manager Automation document. **Conformance packs** group rules: AWS provides sample templates for SageMaker AI and for Amazon Bedrock.
 
-When several Studio users share an execution role, CloudTrail shows only the role. Give each user profile its own role, or, in Studio Classic, turn on `sourceIdentity` propagation.
+When several Studio users share an execution role, CloudTrail shows only the role: give each user profile its own.
 
 > **Exam trap.** AWS Config **detects** after creation. To **prevent** a noncompliant job, use IAM condition keys or a service control policy (SCP). CloudTrail Lake is closed to new customers: query a trail in Amazon S3 with Amazon Athena.
 
 <!-- section: troubleshoot-security | objectives: 4.3.5 -->
 ## Troubleshooting security issues
 
-Start from the error message: it names the **principal**, the **action** and often the **policy type**. Then look for the event in CloudTrail (`errorCode`, `sourceIPAddress`, `userIdentity`). An explicit deny always wins, wherever it is.
+Read the error message (principal, action), then the event in CloudTrail. An explicit deny always wins, wherever it is.
 
 | Symptom | Probable cause | Fix |
 | --- | --- | --- |
@@ -302,25 +273,22 @@ Start from the error message: it names the **principal**, the **action** and oft
 | The job starts, then fails to read Amazon S3 with AccessDenied | The **execution role** lacks S3 or KMS permissions, or a bucket or endpoint policy denies | Add `s3:GetObject`, `s3:ListBucket`, `kms:Decrypt`; review the resource policies |
 | The job in a VPC **times out** on Amazon S3 | No gateway endpoint, or its route table isn't associated with the subnet | Add the endpoint and the association |
 | Code in the container can't call any API | Network isolation is on | Use the input channels, or turn it off with a VPC configuration |
-| Distributed training hangs at startup | The security group doesn't allow traffic from itself | Add the self-referencing rule |
-| `pip install` fails in a private subnet | No route to the package index | AWS CodeArtifact, packages in the image, or a NAT gateway |
+| Distributed training nodes can't reach each other | The security group doesn't allow traffic from itself | Add the self-referencing rule |
 | Bedrock AccessDenied with an inference profile only | The policy names the profile but not the FM in each destination Region | Allow both ARNs |
 | First call to a third-party model is denied | Missing `aws-marketplace` subscription permissions, or subscription in progress | Grant `aws-marketplace:Subscribe` and `aws-marketplace:ViewSubscriptions`, retry after some minutes |
 | Calls fail after a VPC endpoint is added | The policy tests `aws:SourceIp`, which is absent from requests through a VPC endpoint | Test `aws:SourceVpc` or `aws:SourceVpce` |
 | Bedrock calls fail after a guardrail is enforced | The caller lacks `bedrock:ApplyGuardrail`, or omits the guardrail in the request | Grant the action, or pass the guardrail ID and version |
 
-Two reflexes save time. **AccessDenied** is a question of permissions; a **timeout** is a question of network (route, security group, DNS). And always ask **which identity** made the failing call: the user, the execution role or the application.
+**AccessDenied** is a question of permissions; a **timeout** is a question of network (route, security group, DNS). Always ask **which identity** made the failing call: the user, the execution role or the application.
 
-> **Exam tip.** To find out whether a security group or a network ACL drops the traffic, read the `REJECT` records of VPC Flow Logs. CloudTrail doesn't show packets.
+> **Exam tip.** To check whether security groups or network ACLs drop the traffic, read the `REJECT` records of VPC Flow Logs. CloudTrail doesn't show packets.
 
 <!-- section: key-points -->
 ## Key points
 
-- Amazon Inspector scans code, dependencies and images; the `InspectorScan` action blocks a pipeline. CodeGuru Reviewer is not an option for new repositories.
+- Amazon Inspector scans code, dependencies and images; the `InspectorScan` action blocks a pipeline.
 - The execution role does the work, the user needs `iam:PassRole`, and condition keys enforce VPC, isolation and encryption.
-- Cross-account deployment: model package group, ECR and S3 policies, and a customer managed KMS key.
 - `VpcConfig` gives access to your VPC; network isolation removes all access. Amazon S3 uses a gateway endpoint, SageMaker AI and Bedrock use interface endpoints.
 - IAM role first, short-term Bedrock API key when a bearer token is needed, long-term key for exploration only.
 - Guardrails: one policy per risk, masking for PII only, `ApplyGuardrail` for any model, IAM or AWS Organizations to make it mandatory.
 - CloudTrail says who, AWS Config says whether it is compliant, model invocation logging says what was asked; `InvokeEndpoint` is a data event.
-- AccessDenied means permissions, a timeout means network.
