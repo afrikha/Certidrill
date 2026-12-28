@@ -392,3 +392,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh200-3a tests | options only 27/33 (82 %, accepted after reading: every wrong option is a real setting); blind check 44/44 |
 | QZ-cism-12 | 10 questions, 0 problem |
 | Q-pmp-1c | 50 questions, 0 problem; both tests launched |
+| QZ-gh-300-24 | 10 questions, 0 problem |
