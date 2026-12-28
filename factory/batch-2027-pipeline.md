@@ -474,3 +474,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-snowpro-core-4b | 43 questions, 0 problem; both tests launched |
 | QZ-gh-200-31 | 10 questions, 0 problem |
 | snowprocore-4b tests | options only 10/33 (30 %); blind check 41/43, both misses settled for the key by the docs (dynamic tables supported; scale factor for the whole warehouse) |
+| Q-pmp-2e | 54 questions, 0 problem; both tests launched |
