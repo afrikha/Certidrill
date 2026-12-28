@@ -413,7 +413,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     docsName: "Public project management guides",
     // PMI's site refuses automated access, and its guides are not free: the sources are open guides on the same subjects
     // (GAO cost, schedule and agile guides, NASA, the European Commission's PM², Praxis, the Scrum and Kanban guides).
-    docsHosts: ["www.gao.gov", "www.nasa.gov", "nodis3.gsfc.nasa.gov", "ntrs.nasa.gov", "pm2.europa.eu", "op.europa.eu", "www.praxisframework.org", "scrumguides.org", "kanbanguides.org", "agilemanifesto.org", "www.acquisition.gov", "csrc.nist.gov"],
+    docsHosts: ["www.gao.gov", "www.nasa.gov", "nodis3.gsfc.nasa.gov", "ntrs.nasa.gov", "pm2.europa.eu", "op.europa.eu", "www.praxisframework.org", "scrumguides.org", "kanbanguides.org", "agilemanifesto.org", "www.acquisition.gov", "csrc.nist.gov", "nvlpubs.nist.gov", "www.nist.gov"],
     // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
     localizeDocsUrl: (url) => url,
     docsPage: (url) => url,

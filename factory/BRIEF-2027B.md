@@ -16,3 +16,5 @@ Read `factory/BRIEF.md` and `factory/BRIEF-EN-ONLY.md` first. Every rule applies
 7. **References**: 1–2 pages that you fetched, on the allowed hosts, close to the point tested.
 8. Preview features are never the right answer unless the official outline names them; say "preview" in the stem then.
 9. Temporary files only in your own directory under `/tmp/claude-0/s/941968283309/scratchpad/work/<task id>/`, deleted at the end.
+10. **Known on 2026-12-28.** These hosts refused automated access (HTTP 403) and must not be tried again: `www.gao.gov`, `ithandbook.ffiec.gov`, `www.cisa.gov`. `eur-lex.europa.eu` answers with an empty page: write no EU article number or deadline. NIST (`csrc.nist.gov`, `nvlpubs.nist.gov`) is open: SP 800-61 Rev. 2 and SP 800-18 Rev. 1 are withdrawn, use Rev. 3 and Rev. 2. The draft NIST AI RMF 2.0 of December 2026 is not a source; version 1.0 is.
+11. Long documents: download the file once into your work directory, search it, delete it at the end.

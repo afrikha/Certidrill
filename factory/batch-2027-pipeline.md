@@ -196,3 +196,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 
 | Run | Result |
 |---|---|
+| A-cism | 4 domains, 66 objectives, 16 chapters, 600 questions planned; official task list not read |
+| C-cism-1 to 4 | launched |
+| A-pmp | 3 domains, 75 objectives, 18 chapters, 720 questions planned; official outline not read |
