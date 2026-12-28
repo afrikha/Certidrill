@@ -199,3 +199,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | A-cism | 4 domains, 66 objectives, 16 chapters, 600 questions planned; official task list not read |
 | C-cism-1 to 4 | launched |
 | A-pmp | 3 domains, 75 objectives, 18 chapters, 720 questions planned; official outline not read |
+| A-gh-300 | 6 domains, 58 objectives, 14 chapters, 520 questions planned |
+| A-cisa | 5 domains, 75 objectives, 18 chapters, 600 questions planned; PCAOB standards added as sources for auditing |
+| A-snowpro-core | 5 domains, 89 objectives, 16 chapters, 600 questions planned; weights and format from third parties |
+| A-gh-200 | 5 domains, 62 objectives, 15 chapters, 600 questions planned |

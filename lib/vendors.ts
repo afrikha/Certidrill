@@ -397,8 +397,8 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     name: "ISACA",
     docsName: "NIST, GAO, ENISA",
     // ISACA forbids automated access to its site, and its manuals are not free: the sources are public standards and guides
-    // on the same subjects (NIST, CISA the agency, GAO audit standards, FFIEC, ENISA, NCSC, OWASP, MITRE, FIRST, EU law).
-    docsHosts: ["csrc.nist.gov", "nvlpubs.nist.gov", "www.nist.gov", "www.cisa.gov", "www.gao.gov", "ithandbook.ffiec.gov", "www.enisa.europa.eu", "www.ncsc.gov.uk", "owasp.org", "cheatsheetseries.owasp.org", "attack.mitre.org", "www.first.org", "www.rfc-editor.org", "eur-lex.europa.eu"],
+    // on the same subjects (NIST, CISA the agency, GAO and PCAOB audit standards, FFIEC, ENISA, NCSC, OWASP, MITRE, FIRST, EU law).
+    docsHosts: ["csrc.nist.gov", "nvlpubs.nist.gov", "www.nist.gov", "www.cisa.gov", "www.gao.gov", "ithandbook.ffiec.gov", "www.enisa.europa.eu", "www.ncsc.gov.uk", "owasp.org", "cheatsheetseries.owasp.org", "attack.mitre.org", "www.first.org", "www.rfc-editor.org", "eur-lex.europa.eu", "pcaobus.org", "top10.owasp.org", "asvs.owasp.org", "pages.nist.gov"],
     // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
     localizeDocsUrl: (url) => url,
     docsPage: (url) => url,
