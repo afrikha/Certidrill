@@ -148,7 +148,7 @@ Without quotes, names are stored and compared in **uppercase**: `Orders`, `order
 | Connect a BI tool or an application | A **driver**: JDBC, ODBC, Python, Node.js, Go, .NET, PHP |
 | Create and manage objects from Python code | Snowflake Python APIs |
 | Send SQL over HTTPS without installing a driver | **SQL API** (REST) |
-| Diagnose the network connection of a client | SnowCD |
+| Diagnose the network connection of a client | `snow connection test` in Snowflake CLI (it replaces SnowCD, which has reached end of life) |
 
 Points that decide questions:
 
