@@ -457,3 +457,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-200-14 | 10 questions, 0 problem |
 | Q-cisa-4b | 54 questions, 0 problem; both tests launched |
 | pmp-2c tests | options only 6/45 (13 %); blind check 54/54, 1 ambiguous, stem completed |
+| cisa-4b tests | options only 21/54 (39 %); blind check 54/54, none ambiguous |
