@@ -465,3 +465,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-200-21 | 10 questions, 0 problem |
 | Q-snowpro-core-3b | 52 questions, 0 problem; both tests launched |
 | Q-pmp-2d | 54 questions, 0 problem; both tests launched |
+| QZ-gh-200-22 | 10 questions, 0 problem |
