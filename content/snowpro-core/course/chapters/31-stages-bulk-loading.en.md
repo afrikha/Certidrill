@@ -165,7 +165,7 @@ An aborted load doesn't appear in `COPY_HISTORY`, because no file was ingested: 
 <!-- section: load-metadata | objectives: 3.1.6 -->
 ## Which files are loaded again
 
-The target table keeps metadata on every file loaded into it: name, size, ETag, number of rows, last load time and errors. This metadata expires after **64 days**. It is why running the same `COPY` twice doesn't duplicate rows.
+The target table keeps metadata on every file loaded into it: name, size, ETag, number of rows, last load time and errors. This metadata expires after **64 days**. It is why running the same `COPY` twice doesn't duplicate rows. `TRUNCATE TABLE` removes this metadata together with the rows, so the same files can be loaded again. `DELETE` removes the rows and keeps the metadata: the files are still skipped.
 
 | Situation | Default behavior |
 | --- | --- |
