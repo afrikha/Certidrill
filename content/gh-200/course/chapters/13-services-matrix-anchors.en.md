@@ -225,7 +225,7 @@ The name in `runs-on` is a promise of a different nature depending on its form:
 | `ubuntu-latest`, `windows-latest`, `macos-latest` | Moves to a newer image when GitHub decides | Tools or versions change without a commit |
 | `ubuntu-24.04`, `windows-2025`... | Stays on that system version; its tools are still updated regularly | Fails once the image is retired |
 
-`-latest` means the latest stable image that GitHub offers, not the latest version of the operating system. The change is gradual: during a few weeks, two runs of the same workflow can use different images.
+`-latest` means the latest stable image that GitHub offers, not the latest version of the operating system. The change reaches the workflows gradually, over a few weeks: one run of a workflow can use the old image, and the next one the new image.
 
 Two examples named by the outline:
 
