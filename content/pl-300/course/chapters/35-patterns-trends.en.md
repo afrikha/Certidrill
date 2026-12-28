@@ -20,7 +20,8 @@ It isn't available in these situations:
 
 | Area | Not supported |
 | --- | --- |
-| Model | DirectQuery, live connection, models that use row-level security |
+| Model | DirectQuery, live connection, models that use row-level or object-level security |
+| Axis | Categorical X-axis, unless its sort column is scalar, such as a month number |
 | Filters | Top N filters, include/exclude filters, measure filters |
 | Measures | Non-numeric measures, "Show value as" calculations |
 | Distribution | Reports distributed as an app, embedded reports |

@@ -170,3 +170,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-pl-300-32, 33 | 2 quizzes, 0 problem; ch. 32 and 33 to complete |
 | Recheck before publication | PL-300: Q&A switch required by Copilot (ch. 32), to check again after February 2027 |
 | K-md-102-cs4 | 2 cases, 11 questions, 0 problem |
+| QZ-pl-300-34, 35 | 2 quizzes, 0 problem; ch. 34 and 35 to complete |

@@ -64,7 +64,7 @@ The **tenant settings** of the administrator win over the report setting.
 | --- | --- |
 | **Data with current layout** | Keeps the look of the table or matrix, in Excel |
 | **Summarized data** | Same data, as a flat table |
-| **Underlying data** | Rows without the aggregation; may require **Build** permission on the semantic model |
+| **Underlying data** | Rows without the aggregation; requires **Build** permission on the semantic model |
 
 With DirectQuery, an export is limited to 16 MB of uncompressed data. Underlying data isn't available if the visual shows items with no data, or if the tables have no unique key. Row-level security always applies to the export.
 

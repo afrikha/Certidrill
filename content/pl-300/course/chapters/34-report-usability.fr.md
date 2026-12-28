@@ -64,7 +64,7 @@ Les **paramètres du locataire** fixés par l'administrateur l'emportent sur le 
 | --- | --- |
 | **Données avec la disposition actuelle** | Garde l'aspect de la table ou de la matrice, dans Excel |
 | **Données résumées** | Mêmes données, sous forme de table plate |
-| **Données sous-jacentes** | Lignes sans l'agrégation ; peut exiger l'autorisation **Build** (création) sur le modèle sémantique |
+| **Données sous-jacentes** | Lignes sans l'agrégation ; exige l'autorisation **Build** (création) sur le modèle sémantique |
 
 Avec DirectQuery, une exportation est limitée à 16 Mo de données non compressées. Les données sous-jacentes ne sont pas disponibles si le visuel affiche les éléments sans données, ou si les tables n'ont pas de clé unique. La sécurité au niveau des lignes s'applique toujours à l'exportation.
 

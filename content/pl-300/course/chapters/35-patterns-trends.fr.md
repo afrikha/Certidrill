@@ -20,7 +20,8 @@ Elle n'est pas disponible dans ces situations :
 
 | Domaine | Non pris en charge |
 | --- | --- |
-| Modèle | DirectQuery, connexion active (live connection), modèles qui utilisent la sécurité au niveau des lignes |
+| Modèle | DirectQuery, connexion active (live connection), modèles qui utilisent la sécurité au niveau des lignes ou au niveau des objets |
+| Axe | Axe X catégoriel, sauf si sa colonne de tri est scalaire, comme un numéro de mois |
 | Filtres | Filtres N premiers (Top N), filtres d'inclusion ou d'exclusion, filtres de mesures |
 | Mesures | Mesures non numériques, calculs « Afficher la valeur comme » |
 | Distribution | Rapports distribués dans une application, rapports incorporés |
