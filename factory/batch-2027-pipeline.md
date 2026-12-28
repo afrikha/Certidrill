@@ -83,3 +83,12 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-terraform-004-6a | 37 questions, 0 problem |
 | F-mla-c02 | 16 questions replaced, chapters and references completed |
 | BLIND-mla-c02-lot1 | launched (Sonnet) |
+| BLIND-mla-c02-lot1 | 137 answers |
+| Q-terraform-004-8a | 34 questions, 0 problem |
+| BLIND-mla-c02-lot2 | 137 answers |
+| Q-terraform-004-7a | 43 questions, 0 problem |
+| BLIND-mla-c02-lot3 | 137 answers, 1 ambiguous |
+| Q-terraform-004-8b | 33 questions, 0 problem |
+| BLIND-mla-c02-lot4 | 137 answers |
+| BLIND-mla-c02-lot5 | 135 answers |
+| Blind check, MLA-C02 bank | 681/683 confirmed; 2 gaps + 1 ambiguous settled with the AWS pages: keys right |
