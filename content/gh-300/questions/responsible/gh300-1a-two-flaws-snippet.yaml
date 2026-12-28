@@ -1,42 +1,43 @@
 id: gh300-1a-two-flaws-snippet
 objective: "1.1.1"
 type: multi
-difficulty: 2
+difficulty: 3
 status: draft
 stem:
   en: |
-    Copilot generates this function for an internal tool. The value of `email` comes from a web form.
+    Copilot generates this function for an internal website. The value of `name` comes from the address of the page.
 
     ```python
-    def get_account(email):
-        conn = connect(host="db1", user="app", password="Winter-2026")
-        cur = conn.cursor()
-        cur.execute(f"SELECT id, plan FROM accounts WHERE email = '{email}'")
-        return cur.fetchone()
+    def download(request, name):
+        token = request.headers["Authorization"]
+        user = find_user_by_token(token)
+        log.info("user=%s token=%s file=%s", user.id, token, name)
+        with open("/srv/reports/" + name, "rb") as f:
+            return f.read()
     ```
 
-    Which two security weaknesses does the code contain? (Choose two.)
+    Which two security weaknesses does this code contain? (Choose two.)
 
     NOTE: Each correct selection is worth one point.
 body:
   choose: 2
   options:
-    - { id: a, text: { en: "The value of `email` is executed as a shell command." } }
-    - { id: b, text: { en: "The function returns the password of the account." } }
-    - { id: c, text: { en: "The address of the user is written to a log file." } }
-    - { id: d, text: { en: "A credential is written in the source code." } }
-    - { id: e, text: { en: "The query is open to SQL injection." } }
-answer: { optionIds: [d, e] }
+    - { id: a, text: { en: "A password is written in the source code." } }
+    - { id: b, text: { en: "A user's text is inserted into an SQL query." } }
+    - { id: c, text: { en: "A user's credential is written to the log." } }
+    - { id: d, text: { en: "A file from a user is run as a program." } }
+    - { id: e, text: { en: "A user's text decides which file is read." } }
+answer: { optionIds: [c, e] }
 explanation:
   correct:
     en: |
-      The password of the database is in clear text in the code, where anyone with access to the repository can read it. The form value is inserted directly into the SQL text, so a crafted address can change the query. Generated code can contain both patterns, because they are common in existing code.
+      The token gives access to the user's account, and anyone who can read the log can now use it. The name is joined to the path without a check, so a value such as `../../etc/passwd` can reach a file outside the folder. Generated code can contain such patterns even when it runs correctly.
   options:
-    a: { en: "The function runs an SQL query. It never calls a shell." }
-    b: { en: "The query selects only `id` and `plan`, so no password is returned." }
-    c: { en: "The function doesn't write to any log." }
+    a: { en: "This is a frequent weakness, but the code reads the token from the request and contains no fixed secret." }
+    b: { en: "This is a frequent weakness, but the function builds a file path, not a query." }
+    d: { en: "The function opens a file and returns its content. It doesn't run it." }
 references:
-  - title: "Finding existing vulnerabilities in code"
-    url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/analyze-security/find-vulnerabilities
+  - title: "Python queries for CodeQL analysis"
+    url: https://docs.github.com/en/code-security/reference/code-scanning/codeql/codeql-queries/python-built-in-queries
   - title: "Application card: GitHub Copilot inline suggestions"
     url: https://docs.github.com/en/copilot/responsible-use/inline-suggestions

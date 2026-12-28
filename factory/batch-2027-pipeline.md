@@ -270,3 +270,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-200-1c | 48 questions, 0 problem |
 | Q-gh-900-5a | 36 questions, 0 problem |
 | Q-gh-200-2a | 44 questions, 0 problem; two questions on the YAML merge key to settle |
+| RW-gh-300-1a | 39 of 48 rewritten, 0 problem; both tests launched |
+| Q-gh-200-2b | 40 questions, 0 problem |
+| RW-gh-300-1a options-only test | 12/36 found without the stem (29/36 before): method validated, 11 CISM rewrites queued, RW-cism-1a launched |
