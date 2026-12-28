@@ -385,3 +385,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | snowprocore-1c tests | options only 16/38 (42 %); blind check 49/49, 1 doubt settled for the key by Snowflake Docs |
 | Q-cisa-1b | 48 questions, 0 problem; both tests launched |
 | gh200-2c tests | options only 11/22 (50 %); blind check 30/30 |
+| pmp-1b tests | options only 19/41 (46 %); blind check 49/50, 1 question clarified |
+| QZ-gh-300-23 | 10 questions, 0 problem |
+| cisa-1b tests | options only 11/48 (23 %); blind check 48/48 |

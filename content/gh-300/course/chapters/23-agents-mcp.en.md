@@ -39,7 +39,7 @@ The **Model Context Protocol (MCP)** is an open standard that connects AI applic
 | Copilot CLI | Its own local configuration; the GitHub MCP server is built in |
 | Copilot cloud agent and Copilot code review | Repository **Settings > Copilot > MCP servers**, JSON with an `mcpServers` object, written by a repository administrator |
 
-Define a server in only one of the two VS Code locations: duplicates can conflict. You use the tools in **agent mode**; the tools icon lists the servers and lets you switch tools off.
+This is the form that GitHub documents, and the one to know for the exam. Recent versions of VS Code run Copilot in a new way and share servers through a file named `.mcp.json` at the root of the project; they can convert the old file. Define a server in only one of the two VS Code locations: duplicates can conflict. You use the tools in **agent mode**; the tools icon lists the servers and lets you switch tools off.
 
 A shared VS Code file can look like this:
 
@@ -143,18 +143,20 @@ A **subagent** receives one task from the main agent, works in its **own context
 | Read long logs or many documents and summarize them | Steps that each depend on the previous one |
 | Review a change from two independent angles, in parallel | Work where you want to discuss each decision |
 
-In VS Code, enable the `runSubagent` tool, then let Copilot delegate on its own or ask for it:
+Let Copilot delegate on its own, or ask for it in plain language:
 
 ```text
 Use a subagent to find every place where session tokens are validated.
 Don't change any file. Return the file paths and a short summary.
 ```
 
+GitHub's documentation names a tool to enable first in VS Code, `runSubagent`. It belongs to the older *Local* sessions, which VS Code is removing by February 2027. Copilot sessions use their own tool, with nothing to enable.
+
 Write a complete request: goal, files, whether edits are allowed, expected answer. In an IDE, a subagent doesn't stop to ask questions, and it may not know the rest of the conversation.
 
 Limits to remember:
 
-- In an IDE, a subagent by default uses the main session's tools and model, and **can't create other subagents**.
+- In an IDE, GitHub documents that a subagent by default uses the main session's tools and model, and **can't create other subagents**. This describes the older Local sessions.
 - In **Copilot CLI**, nesting is allowed: the documented default depth is 6 levels. At the limit, the innermost agent can't start another one.
 - Subagents aren't available in Visual Studio.
 - A smaller main context doesn't mean a smaller bill: each subagent makes its own model requests.
@@ -180,4 +182,4 @@ Copilot CLI and the GitHub Copilot app add `/fleet`: the main agent splits the w
 - In the cloud, allowed MCP tools run without approval: list only what the task needs.
 - An issue assigned to Copilot becomes a pull request; later issue comments aren't read.
 - The requester's approval of a Copilot pull request doesn't count, and workflows wait for a person.
-- Subagents have their own context, return a result, and cost their own requests. Nesting is possible in Copilot CLI, not by default in an IDE.
+- Subagents have their own context, return a result, and cost their own requests. Nesting is possible in Copilot CLI; in an IDE, GitHub documents that it isn't by default.

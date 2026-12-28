@@ -3,7 +3,7 @@
 | Chapter | Point | Status |
 |---|---|---|
 | gh-300 / 31 | Route of the requests with an own key (user or company) | fixed on 2026-12-28 |
-| gh-300 / 23 | Subagents in IDEs (`runSubagent`, no nesting) and shared MCP file belong to the Local harness, which VS Code declares deprecated | to do |
+| gh-300 / 23 | Subagents in IDEs (`runSubagent`, no nesting) and shared MCP file belong to the Local harness, which VS Code declares deprecated | fixed on 2026-12-28, recheck in February 2027 |
 | gh-900 / 41 | Assigning an issue to Copilot is in public preview ("Using Copilot in the cloud on GitHub") | fixed on 2026-12-28 |
 | gh-900 / 22 | Cleaning the history after a leaked secret: revoke first, rewriting usually unnecessary | fixed on 2026-12-28 |
 | gh-300 bank | Five questions on prompt files in VS Code (batch 2c), Local sessions only until February 2027 | recheck in February 2027 |
