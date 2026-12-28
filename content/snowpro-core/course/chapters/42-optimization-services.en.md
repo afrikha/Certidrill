@@ -76,7 +76,7 @@ The **search optimization service** (Enterprise edition or higher) builds a *sea
 It helps with:
 
 - equality and `IN` filters on a column with many distinct values (an ID, an email, an IP address), about 100,000 distinct values or more;
-- substring and regular expression searches (`LIKE`, `RLIKE`), and text search functions;
+- substring and regular expression searches (`LIKE`, `RLIKE`), when the text to find has at least five characters in a row, and text search functions;
 - fields inside `VARIANT` columns, and some geospatial predicates;
 - several different filter columns, where a single clustering key can't serve them all.
 
@@ -134,7 +134,7 @@ A **materialized view** (Enterprise edition or higher) stores the result of a qu
 - **Used automatically.** The optimizer can rewrite a query on the base table to read the view. No query needs changing.
 - **Billed twice.** Storage for the result, and serverless credits for maintenance: more if the base table changes often.
 - **One table only.** No join, no other view, no window function, `HAVING`, `ORDER BY`, `LIMIT` or user-defined function, and a limited set of aggregates.
-- **Fragile on schema change.** Dropping or altering a column it uses suspends the view, which must be recreated. A column added to the base table isn't added to the view.
+- **Fragile on schema change.** Dropping or altering a column of the base table suspends the view, even when the view doesn't use that column. In most cases, the view must then be recreated. A column added to the base table isn't added to the view.
 
 A materialized view can have its own clustering key. That is the workaround when a table needs to be ordered in two ways: one key on the table, another on the view.
 
