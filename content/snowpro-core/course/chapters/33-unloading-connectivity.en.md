@@ -68,7 +68,7 @@ HEADER = TRUE;
 Rules that questions rely on:
 
 - `SINGLE = TRUE` gives up parallelism, and `MAX_FILE_SIZE` still applies: raise it, or a large export doesn't fit in the single file.
-- `PARTITION BY` can't be combined with `SINGLE = TRUE` or `OVERWRITE = TRUE`. Rows whose expression is NULL go to a `_NULL_` folder. Partition by date or by another value with few distinct results, not by a unique identifier.
+- `PARTITION BY` can't be combined with `SINGLE = TRUE` or `OVERWRITE = TRUE`, and neither can `INCLUDE_QUERY_ID`, which is always on with `PARTITION BY`: a repeated export adds files instead of replacing them. Rows whose expression is NULL go to a `_NULL_` folder. Partition by date or by another value with few distinct results, not by a unique identifier.
 - To tell NULL from an empty string in CSV, enclose the fields with `FIELD_OPTIONALLY_ENCLOSED_BY`, or set `EMPTY_FIELD_AS_NULL = FALSE` and choose a text with `NULL_IF`.
 - `VALIDATION_MODE = RETURN_ROWS` shows the rows without writing any file. It is the only value accepted for an unload.
 - A query that returns no row creates no file.
@@ -116,7 +116,7 @@ An **integration** is an account-level object that describes a trusted link with
 
 Two pairs are often confused:
 
-- **API or external access?** With an external function, the code runs **outside** Snowflake, behind a proxy service described by an API integration. With external access, the code runs **inside** Snowflake, in a UDF or stored procedure, and an external access integration lets its handler open connections to the destinations listed in an egress network rule. Credentials come from a `SECRET` object.
+- **API or external access?** With an external function, the code runs **outside** Snowflake, behind a proxy service described by an API integration. With external access, the code runs **inside** Snowflake, in a UDF or stored procedure, and an external access integration lets its handler open connections to the destinations listed in an egress network rule. Credentials come from a `SECRET` object. The role that creates the function needs `USAGE` on the integration and `READ` on the secret.
 - **Storage or notification?** For auto-ingest from Azure or Google Cloud, both are used: storage to read the files, notification to learn that they exist. On AWS, S3 event messages go to an SQS queue managed by Snowflake, so no notification integration is needed for auto-ingest.
 
 ```sql
