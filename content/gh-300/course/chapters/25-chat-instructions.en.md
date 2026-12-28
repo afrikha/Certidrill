@@ -95,11 +95,13 @@ excludeAgent: "code-review"
 | --- | --- | --- | --- | --- |
 | Chat on GitHub.com | Yes | No | No | Yes |
 | Cloud agent and code review on GitHub.com | Yes | Yes | Yes | Yes |
-| Chat in VS Code | Yes | Yes | Yes | No |
-| Chat in Visual Studio | Yes | Yes | No | No |
+| Chat in VS Code | Yes | Yes | Yes | No (see below) |
+| Chat in Visual Studio | Yes | Yes | No | No (see below) |
 | Copilot CLI | Yes | Yes | Yes | No |
 
-> **Exam trap.** An owner writes organization instructions and a developer sees no effect in the IDE. This is expected: they don't reach local clients. For the IDE, put the rule in the repository.
+> **Exam trap.** An owner writes organization instructions and a developer sees no effect in the IDE. GitHub's documentation says that they aren't supported in local sessions. To be sure that the rule reaches the IDE and Copilot CLI, put it in the repository.
+
+For editors, the documentation isn't unanimous. Microsoft Learn says that Visual Studio applies organization instructions automatically, and the VS Code documentation says that some kinds of session can read them. Check the **References** of an answer to see which files were used.
 
 > **Exam trap.** In VS Code, custom instructions guide chat and agents, **not the inline suggestions** that appear as you type.
 
@@ -198,5 +200,5 @@ Prompt files work in VS Code, Visual Studio, JetBrains IDEs and Xcode (the last 
 - A rate limit passes with time; used-up credits need more usage or another plan.
 - Repository-wide: `.github/copilot-instructions.md`. Path-specific: `.github/instructions/*.instructions.md` with `applyTo`.
 - Instructions are combined. On GitHub.com: personal, then repository, then organization.
-- Organization instructions don't reach IDEs; instructions don't affect inline suggestions in VS Code.
+- Don't count on organization instructions in local sessions: put the rule in the repository; instructions don't affect inline suggestions in VS Code.
 - Instructions apply automatically, prompt files run on request.
