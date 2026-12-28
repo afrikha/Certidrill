@@ -161,3 +161,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-md-102-4a | 48 questions, 0 problem; MD-102 bank written (12 batches) |
 | K-md-102-cs1 | 3 cases, 16 questions, 0 problem; 2 bank questions to replace (sent to F-md-102) |
 | K-md-102-sr2 | 5 series, 15 questions, 0 problem; compare with cs3 and cs4 at the end |
+| K-md-102-sr1 | 6 series, 18 questions, 0 problem |
