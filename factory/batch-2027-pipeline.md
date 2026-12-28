@@ -395,4 +395,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-300-24 | 10 questions, 0 problem |
 | Q-snowpro-core-1d | 42 questions, 0 problem; both tests launched |
 | QZ-cism-13 | 10 questions, 0 problem |
-| pmp-1c tests | scored |
+| pmp-1c tests | options only 17/41 (41 %); blind check 50/50 |
+| Q-cisa-2a | 56 questions, 0 problem; both tests launched |
