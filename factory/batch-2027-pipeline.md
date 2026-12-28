@@ -248,3 +248,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-cism-4c | 45 questions, 0 problem; CISM bank complete: 600 questions, 0 problem, 600/600 seen in simulation, no pair above 0.3 |
 | Q-gh-900-1a | 44 questions, 0 problem |
 | BV-cism-1, 2 | blind check launched |
+| Q-gh-900-1b, 1c | 44 + 43 questions, 0 problem; basics domain complete (131) |
+| BV-cism-1 | 150 answers received |
+| BV-cism | 599/600 confirmed, 1 ambiguous; reviewers opened only their own file |
+| Q-gh-900-2a, 2b | 31 + 28 questions, 0 problem |
