@@ -348,3 +348,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-900-61 | 10 questions, 0 problem |
 | Q-snowpro-core-1a | 48 questions, 0 problem |
 | gh300-3 tests | options only 40/51 (78 %, accepted: product knowledge); blind check 68/68 |
+| Q-gh-200-5b | 40 questions, 0 problem; bank complete (601), 0 shortfall in 10 simulated exams |
