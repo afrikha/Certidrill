@@ -155,29 +155,27 @@ questions:
     objective: "3.1.7"
     difficulty: 3
     status: draft
-    type: multi
+    type: single
     stem:
       en: |
-        A news company serves an LLM on a SageMaker AI real-time endpoint with multi-GPU instances and automatic scaling. During traffic peaks, a new instance needs 14 minutes before it serves requests. The logs show two long phases: the weights are downloaded to disk, loaded into host memory, and split between the GPUs, and then the model is compiled for the GPU. The company must shorten both phases. The quality of the answers must not change, and the company doesn't want to pay for more permanent instances.
+        A news company serves an LLM on a SageMaker AI real-time endpoint with multi-GPU instances and automatic scaling. During traffic peaks, a new instance needs 14 minutes before it serves requests. The logs show that the time is spent on three steps: the weights are downloaded to disk, loaded into host memory, and then split between the GPUs. The container doesn't compile the model when it starts. The quality of the answers must not change, and the number of instances outside the peaks must stay the same.
 
-        Which combination of optimizations will meet these requirements? (Choose two.)
+        Which optimization will shorten the scale-out?
     body:
-      choose: 2
       options:
-        - { id: a, text: { en: "Quantize the weights to a 4-bit format before the deployment." } }
-        - { id: b, text: { en: "Compile the model ahead of time for the instance type of the endpoint." } }
-        - { id: c, text: { en: "Add a small draft model for speculative decoding on each instance." } }
-        - { id: d, text: { en: "Raise the minimum capacity of the endpoint to the number used at peak." } }
-        - { id: e, text: { en: "Prepare the model with fast model loading so that weights stream to the GPUs." } }
-    answer: { optionIds: [b, e] }
+        - { id: a, text: { en: "Quantize the weights to a 4-bit format, and deploy the smaller model." } }
+        - { id: b, text: { en: "Prepare the model with fast model loading, and deploy the prepared model." } }
+        - { id: c, text: { en: "Compile the model ahead of time for the GPUs, and deploy the compiled model." } }
+        - { id: d, text: { en: "Add a small draft model for speculative decoding, and deploy both models." } }
+    answer: { optionId: b }
     explanation:
       correct:
         en: |
-          Fast model loading shards the model in advance and streams the weights from Amazon S3 directly to the GPUs, which removes the disk, host memory, and sharding steps. Ahead-of-time compilation removes the just-in-time compilation on each new instance. Neither technique lowers the accuracy of the model.
+          Fast model loading shards the model in advance and stores the weights in chunks of equal size. A new instance then streams the weights from Amazon S3 directly to the GPUs, which removes the disk, host memory, and sharding steps. The weights keep their precision, so the answers don't lose quality.
       options:
-        a: { en: "Smaller weights load faster, but quantization can lower the accuracy, and the compilation phase would remain." }
-        c: { en: "Speculative decoding speeds up the generation of tokens after the model is ready. It doesn't shorten the start of an instance." }
-        d: { en: "More permanent instances hide the slow start, but the company would pay for them outside the peaks." }
+        a: { en: "Smaller weights would load faster, but a 4-bit format can make the model less accurate, and the three steps would remain." }
+        c: { en: "Ahead-of-time compilation shortens a start that is slowed by just-in-time compilation. The logs show that this isn't the cause here." }
+        d: { en: "Speculative decoding speeds up the generation of tokens when the model is ready. A second model to load doesn't shorten the start." }
     references:
       - title: Inference optimization for Amazon SageMaker AI models
         url: https://docs.aws.amazon.com/sagemaker/latest/dg/model-optimize.html
