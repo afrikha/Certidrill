@@ -362,3 +362,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-1a tests | options only 18/41 (44 %); blind check 49/50, 1 ambiguous, 2 questions clarified |
 | gh200-1a tests | options only 31/37 (84 %, accepted: real syntax to know); blind check 49/49 |
 | gh200-1b tests | blind check 49/49 |
+| cisa-1a tests | options only 34/60 (57 %, accepted); blind check 60/60 |
