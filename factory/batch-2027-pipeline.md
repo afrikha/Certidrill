@@ -115,3 +115,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | BLIND-terraform-004-lot3 | 122 answers |
 | BLIND-terraform-004-lot4, lot5 | 244 answers, 1 gap |
 | Blind check, Terraform bank | 608/610 confirmed; 2 gaps reproduced with Terraform 1.12.2: keys right |
+| Q-pl-300-2b | 54 questions, 0 problem |
+| Q-pl-300-2c | 35 questions, 0 problem; F-pl-300: harmonize « filtre croisé » / « filtrage croisé », « Trim » |
+| Q-pl-300-3a | 50 questions, 0 problem; two points missing from chapter 31 |
