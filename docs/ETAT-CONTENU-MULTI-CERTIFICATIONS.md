@@ -37,6 +37,8 @@ Tout le contenu est en `status: draft` et toutes les certifications en `active: 
 | sc-500 | 15 | 33591 | 614 | 11 | 11 |
 | sc-900 | 15 | 17792 | 472 | 0 | 0 |
 
+PL-300 et MD-102, ajoutées le 28/12/2026, sont décrites dans `SPECS-CERTIFICATIONS-2027.md` et ne sont pas comptées ici.
+
 Total : 304 chapitres, ~633 000 mots anglais (autant en français), 12989 questions. Les banques non-fondamentales comptent ~615 questions dont ~55 dans les études de cas et ~33 dans les séries Oui/Non ; les fondamentaux ~470 (sans étude de cas ni série).
 
 ## 2. Contrôles passés
