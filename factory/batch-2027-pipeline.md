@@ -347,4 +347,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh300-6 tests | options only 23/51 (45 %); blind check 68/68 |
 | QZ-gh-900-61 | 10 questions, 0 problem |
 | Q-snowpro-core-1a | 48 questions, 0 problem |
-| gh300-3 tests | scored |
+| gh300-3 tests | options only 40/51 (78 %, accepted: product knowledge); blind check 68/68 |
