@@ -438,3 +438,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-snowpro-core-2c | 36 questions, 0 problem; both tests launched |
 | snowprocore-2c tests | options only 12/28 (43 %); blind check 35/36, settled for the key by the docs, 2 ambiguous: 1 settled (alerts and tags), 1 stem clarified |
 | QZ-cism-43 | 10 questions, 0 problem |
+| QZ-cism-42 | 10 questions, 0 problem |
