@@ -504,3 +504,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-3c tests | options only 15/41 (37 %); blind check 50/50, none ambiguous |
 | pmp-3d tests | options only 15/31 (48 %); blind check 37/37, 2 ambiguous, both clarified |
 | QZ-gh-200-51 | 10 questions, 0 problem |
+| QZ-cisa-11 | 10 questions, 0 problem |
+| QZ-gh-200-52 | 10 questions, 0 problem; quizzes complete 14/14; both tests launched |

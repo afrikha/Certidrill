@@ -1,0 +1,395 @@
+chapter: 52-supply-chain-cost
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-52-01
+    objective: "5.1.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A customer has downloaded your installer. The workflow that built it created a provenance attestation and an SBOM attestation, and the customer has verified both. A vulnerability has just been announced in an open source library.
+
+        Where can the customer see whether the installer contains this library?
+    body:
+      options:
+        - { id: a, text: { en: "In the content of the provenance attestation" } }
+        - { id: b, text: { en: "In the content of the SBOM attestation" } }
+        - { id: c, text: { en: "In the digest recorded by both attestations" } }
+        - { id: d, text: { en: "In the certificate that signs both attestations" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A software bill of materials (SBOM) lists the components of a program. The SBOM attestation links this signed list to the installer, so the customer can look for the library and its version in it.
+      options:
+        a: { en: "The provenance says where and how the file was built: workflow, repository, commit, event. It would answer the question \"which commit does this installer come from?\"." }
+        c: { en: "The digest identifies the file. It shows that the customer has the file that was attested, but says nothing about its components." }
+        d: { en: "The certificate identifies the workflow that signed. It would help to check who produced the installer, not what it contains." }
+    references:
+      - title: Artifact attestations
+        url: https://docs.github.com/en/actions/concepts/security/artifact-attestations
+      - title: Using artifact attestations to establish provenance for builds
+        url: https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-52-02
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        You take over a repository that has twenty workflows and no open pull request. You want the list of the actions that these workflows use today, with their versions, before you judge each action.
+
+        Which GitHub feature shows this list?
+    body:
+      options:
+        - { id: a, text: { en: "Dependency review" } }
+        - { id: b, text: { en: "The GitHub Advisory Database" } }
+        - { id: c, text: { en: "Dependabot version updates" } }
+        - { id: d, text: { en: "The dependency graph" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The dependency graph reads the files of `.github/workflows` and records each action or reusable workflow called with `uses` as a dependency. It shows the present state of the repository, without waiting for a change.
+      options:
+        a: { en: "Dependency review shows the dependencies that a pull request adds, removes or updates. It would be the right place to examine a proposed change, but no pull request is open." }
+        b: { en: "This database lists the known vulnerabilities of actions and packages. It is useful in the next step, to judge each action, but it doesn't know which ones your repository uses." }
+        c: { en: "Dependabot opens pull requests for the actions that have a newer version. The actions that are up to date wouldn't appear." }
+    references:
+      - title: Dependency graph
+        url: https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-graph
+      - title: Dependency graph supported package ecosystems
+        url: https://docs.github.com/en/code-security/reference/supply-chain-security/dependency-graph-supported-package-ecosystems
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-52-03
+    objective: "5.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An organization has one repository, which is private. Its plan includes 2 GB of artifact storage, and each month it pays for the storage above this allowance. The repository contains:
+
+        | Content | Size |
+        | --- | --- |
+        | Private npm packages, in GitHub Packages | 5 GB |
+        | Dependency caches, with the default limit | 8 GB |
+        | Logs of workflow runs | 3 GB |
+        | Artifacts | 0.4 GB |
+
+        Which content must the team reduce to stop this charge?
+    body:
+      options:
+        - { id: a, text: { en: "The npm packages" } }
+        - { id: b, text: { en: "The dependency caches" } }
+        - { id: c, text: { en: "The logs of the runs" } }
+        - { id: d, text: { en: "The artifacts" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Artifacts and GitHub Packages share the same storage allowance. Together they use 5.4 GB of the 2 GB included, and almost all of it comes from the packages. Without a reduction of the packages, the total stays above the allowance.
+      options:
+        b: { en: "Caches have their own allowance of 10 GB for each repository. With 8 GB, they cost nothing. They would matter if the team had raised the limit and gone beyond 10 GB." }
+        c: { en: "Log files and job summaries don't count towards the artifact storage allowance, whatever their size." }
+        d: { en: "Artifacts do count, but if the team deleted all of them, the packages alone would still use 5 GB." }
+    references:
+      - title: GitHub Actions billing
+        url: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+      - title: GitHub Packages billing
+        url: https://docs.github.com/en/billing/concepts/product-billing/github-packages
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-52-04
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In this workflow, `test` lasts 25 minutes and `deploy` lasts 3 minutes:
+
+        ```yaml
+        on:
+          push:
+            branches: [main]
+        concurrency:
+          group: production
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./test.sh
+          deploy:
+            needs: test
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./deploy.sh
+        ```
+
+        A commit reaches `main` every ten minutes, and some commits are never tested, because their run is canceled while it waits. Every commit must be tested. Two deployments must never run together, but a version may be skipped.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `cancel-in-progress: true` to the `concurrency` block" } }
+        - { id: b, text: { en: "Add `${{ github.sha }}` to the name of the group" } }
+        - { id: c, text: { en: "Move the `concurrency` block to the job `deploy`" } }
+        - { id: d, text: { en: "Remove `needs: test` from the job `deploy`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          At the workflow level, the group holds the whole run: one run works, one waits, and a newer run replaces the one that waits, before its tests. On the job `deploy`, the group limits the deployments only. The tests of all the commits can then run in parallel, and a deployment that waits may be replaced by a newer one, which the team accepts.
+      options:
+        a: { en: "The current run would also be stopped, so even fewer commits would be tested, and a deployment could be interrupted. This setting suits tests of which only the last result matters." }
+        b: { en: "Each commit would have its own group. All the commits would be tested, but two deployments could run at the same time." }
+        d: { en: "The two jobs would start together, so the run would be shorter, but the group would still cancel waiting runs. A version could also be deployed before the end of its tests." }
+    references:
+      - title: Control the concurrency of workflows and jobs
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-52-05
+    objective: "5.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        For three months, an organization has allowed all actions, but required them to be pinned to a full-length commit SHA. Yesterday, a developer added an action of an unknown publisher, with its full SHA, and this action sent source code to an outside server.
+
+        The security team has already examined the publishers that the teams need. GitHub must refuse the others in all the repositories, without a human check. What should an owner do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the default permissions of the `GITHUB_TOKEN` to read-only" } }
+        - { id: b, text: { en: "Select the policy that allows the organization's actions and a list of patterns" } }
+        - { id: c, text: { en: "Make the security team the code owner of `.github/workflows` in the repositories" } }
+        - { id: d, text: { en: "Add the action of OpenSSF Scorecard to the workflows of the repositories" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The SHA requirement freezes the code of an action, but says nothing about who wrote it. The policy with a selection adds the missing part: only the organization's actions and those of the publishers in the list can run. The two settings work together.
+      options:
+        a: { en: "This limits what a job can change in the repository. A read-only token still lets an action read the source code and send it elsewhere, and the unknown publisher would still be accepted." }
+        c: { en: "With a rule that requires their approval, the code owners would examine each change of a workflow. This is a good control when a human decision is wanted, but here the refusal must be automatic." }
+        d: { en: "Scorecard reports risky practices, such as actions that aren't pinned. It gives results to read, and doesn't prevent an action from running." }
+    references:
+      - title: Disabling or limiting GitHub Actions for your organization
+        url: https://docs.github.com/en/organizations/managing-organization-settings/disabling-or-limiting-github-actions-for-your-organization
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-52-06
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a private repository, a test job on a GitHub-hosted Linux runner needs 2 minutes of preparation, then 36 minutes of tests. A matrix will divide the tests into equal parts. Each job of the matrix does the whole preparation, and all the jobs start at the same time.
+
+        The result must arrive in 10 minutes at most. Among the solutions that respect this limit, the team wants the one for which GitHub bills the fewest minutes.
+
+        How many parts should the matrix have?
+    shuffle: false
+    body:
+      options:
+        - { id: a, text: "4" }
+        - { id: b, text: "5" }
+        - { id: c, text: "6" }
+        - { id: d, text: "9" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          GitHub rounds the duration of each job up to the next minute. With 6 parts, each job lasts 2 + 6 = 8 minutes, so 6 × 8 = 48 minutes are billed. With 5 parts, each job lasts 9.2 minutes and is billed 10, which makes 50 minutes. More parts can therefore cost less, when the durations fall on a whole minute.
+      options:
+        a: { en: "4 parts bill the fewest minutes, 4 × 11 = 44, but the result arrives after 11 minutes. This would be the answer with a limit of 11 minutes or more." }
+        b: { en: "5 jobs of 9.2 minutes use 46 minutes of machine time, which looks better than 48. After the rounding of each job to 10 minutes, 50 minutes are billed." }
+        d: { en: "9 jobs of 2 + 4 = 6 minutes give the result sooner, but the preparation is repeated nine times: 9 × 6 = 54 minutes are billed." }
+    references:
+      - title: Actions runner pricing
+        url: https://docs.github.com/en/billing/reference/actions-runner-pricing
+      - title: GitHub Actions billing
+        url: https://docs.github.com/en/billing/concepts/product-billing/github-actions
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-52-07
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A repository has the default cache settings and these five caches, 9.5 GB in total. It is now December 28, 10:00.
+
+        | Cache | Size | Created on | Last used on |
+        | --- | --- | --- | --- |
+        | `gradle` | 3 GB | December 1 | December 28, 09:00 |
+        | `fixtures` | 1 GB | December 19 | December 23 |
+        | `npm` | 2 GB | December 3 | December 27 |
+        | `browsers` | 1.5 GB | December 20 | December 25 |
+        | `models` | 2 GB | December 5 | December 28, 07:00 |
+
+        A run now saves a new cache of 2.2 GB. Which two caches does GitHub remove? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`gradle`" }
+        - { id: b, text: "`fixtures`" }
+        - { id: c, text: "`npm`" }
+        - { id: d, text: "`browsers`" }
+        - { id: e, text: "`models`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The new cache is saved, and the total reaches 11.7 GB. The default limit is 10 GB, so GitHub removes caches from the oldest last access to the most recent, until the total is below the limit. Without `fixtures`, 10.7 GB remain, which is still too much. Without `browsers` too, 9.2 GB remain, and the removal stops.
+      options:
+        a: { en: "`gradle` is the oldest and largest cache, but it was used an hour ago. Neither the creation date nor the size decides the order." }
+        c: { en: "Removing `npm` alone would free enough space, but GitHub doesn't look for the best size. `npm` comes third in the order of last access, and the total is already below 10 GB before its turn." }
+        e: { en: "`models` was used this morning, so it is one of the last caches that GitHub would remove." }
+    references:
+      - title: Dependency caching reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-52-08
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        To save minutes, a team has added conditions to three workflows that start on `pull_request`. The branch `main` requires the check of each one:
+
+        | Required check | Filter of the trigger | Condition of the job |
+        | --- | --- | --- |
+        | `unit` | `paths: ['src/**', 'docs/api/**']` | None |
+        | `lint` | `paths-ignore: ['docs/**']` | None |
+        | `e2e` | None | Runs only if the pull request has the label `e2e` |
+
+        Five pull requests to `main` have no label, and all the jobs that run succeed. Which two pull requests can't be merged? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The one that changes `README.md`" } }
+        - { id: b, text: { en: "The one that changes `src/app.js`" } }
+        - { id: c, text: { en: "The one that changes `src/app.js` and `docs/guide.md`" } }
+        - { id: d, text: { en: "The one that changes `docs/api/index.md`" } }
+        - { id: e, text: { en: "The one that changes `src/docs/notes.md`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A workflow skipped by a path filter leaves its check pending, and a pending required check blocks the merge. `README.md` matches no pattern of `unit`, so this workflow doesn't start. `docs/api/index.md` starts `unit`, but all the changed files are ignored by `lint`, which doesn't start. The check `e2e` blocks nobody: its workflow starts, and a job skipped by its condition reports success.
+      options:
+        b: { en: "This file starts `unit` and `lint`, which succeed. The job of `e2e` is skipped by its condition, which counts as a success." }
+        c: { en: "`paths-ignore` skips a workflow only if all the changed files match. `src/app.js` doesn't, so `lint` starts, and `unit` starts too." }
+        e: { en: "`docs/**` designates the folder `docs` at the root. This file is in `src`, so it starts both `unit` and `lint`." }
+    references:
+      - title: Troubleshooting required status checks
+        url: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-52-09
+    objective: "5.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On December 8, an attacker controlled the repository of the action `tools-org/scan`. At 10:00, the attacker moved the tags `v3` and `v3.1.0` to a malicious commit. At 16:00, the publisher moved them back to the right commit.
+
+        Five workflows, without a lockfile, each ran once:
+
+        | Workflow | Reference to `tools-org/scan` | Run |
+        | --- | --- | --- |
+        | `audit` | `@v3` | December 8, 17:30 |
+        | `build` | `@v3.1.0` | December 8, 11:40 |
+        | `deploy` | `@<full SHA>`, copied from `v3.1.0` in November | December 8, 12:10 |
+        | `docs` | `@<full SHA>`, copied from `v3` on December 8 at 18:00 | December 9, 01:00 |
+        | `nightly` | `@<full SHA>`, copied from `v3` on December 8 at 13:00 | December 9, 02:00 |
+
+        Which two workflows executed the malicious commit? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`audit`" }
+        - { id: b, text: "`build`" }
+        - { id: c, text: "`deploy`" }
+        - { id: d, text: "`docs`" }
+        - { id: e, text: "`nightly`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A tag gives the commit that it designates at the time of the run, even a complete version such as `v3.1.0`: `build` ran during the attack. A SHA always gives the same commit, good or bad. The one of `nightly` was copied while `v3` pointed to the malicious commit, so the correction of the tags changed nothing for this workflow. This is why the code behind a SHA must be read before it is pinned.
+      options:
+        a: { en: "`v3` was moved, but this run started after the publisher had moved it back. The same workflow would have been affected between 10:00 and 16:00." }
+        c: { en: "The SHA was copied in November, before the attack. Moving the tag `v3.1.0` has no effect on this reference, even for a run in the middle of the attack." }
+        d: { en: "At 18:00, `v3` designated the right commit again, so the SHA copied at that time is a good one. The same copy made between 10:00 and 16:00 would have kept the malicious code." }
+    references:
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+      - title: Using pre-written building blocks in your workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-52-10
+    objective: "5.1.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In `example-org/shop`, the workflow `release.yml` starts on each push to any branch. Its only job builds `app.exe`, then creates its provenance attestation. Two builds of the same commit give different files.
+
+        Before a deployment, a script runs this command on the file that it receives:
+
+        ```bash
+        gh attestation verify "$FILE" --repo example-org/shop
+        ```
+
+        No attestation has been deleted. Which two files does the command accept? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A file built by `release.yml` on an experimental branch that was never merged" } }
+        - { id: b, text: { en: "A file built by `release.yml` on `main`, to which a release manager added a code signature" } }
+        - { id: c, text: { en: "A file built on a laptop from the commit of the last release on `main`" } }
+        - { id: d, text: { en: "A file built and attested by `release.yml` in the fork `dev-user/shop`" } }
+        - { id: e, text: { en: "A file built by `release.yml` on `main`, then renamed, that contains a known vulnerability" } }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          The command calculates the digest of the file, looks for an attestation of this digest, and checks that it comes from a workflow of `example-org/shop`. It doesn't check the branch, unless an option such as `--source-ref` asks for it, so the experimental file is accepted. A new name doesn't change the digest, and an attestation proves an origin, not the absence of vulnerabilities.
+      options:
+        b: { en: "The code signature changes the content of the file, so its digest is no longer the attested one. The attestation should be created after the last change." }
+        c: { en: "The commit is the right one, but this build gives another file, with a digest that no workflow has attested." }
+        d: { en: "The attestation is valid, but it belongs to `dev-user/shop`. `--repo` accepts only the files that come from `example-org/shop`." }
+    references:
+      - title: gh attestation verify
+        url: https://cli.github.com/manual/gh_attestation_verify
+      - title: Artifact attestations
+        url: https://docs.github.com/en/actions/concepts/security/artifact-attestations

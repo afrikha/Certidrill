@@ -11,7 +11,7 @@ A runner is the machine that executes a job. Exam questions describe a constrain
 | Runner groups | No | Yes | Yes |
 | Static IP addresses | No | Yes: Linux and Windows, GitHub Enterprise Cloud | Your own network |
 | Azure private network | No | Yes: Linux and Windows | Your own network |
-| Charge | Free in public repositories, included usage then per minute in private ones | Per minute, **also in public repositories**, only while jobs run | No charge for the runner software; you pay for the machines |
+| Charge | Free in public repositories, included usage then per minute in private ones | Per minute, **also in public repositories**, only while jobs run; in private ones, the included usage of GitHub Team and Enterprise Cloud is used first | No charge for the runner software; you pay for the machines |
 | Maximum time of a job | 6 hours | 6 hours | 5 days |
 
 Standard runners are chosen with a label:

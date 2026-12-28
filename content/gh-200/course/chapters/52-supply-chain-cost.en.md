@@ -247,7 +247,7 @@ jobs:
 
 **Parallelism has a price.** Four parallel jobs of 10 minutes use the same 40 minutes as one long job, plus four times the preparation. The duration of **each job** is rounded up to the next minute, so many jobs of a few seconds are wasteful. The number of simultaneous jobs also depends on the plan: beyond it, jobs wait in the queue.
 
-**Who pays?** Standard hosted runners are free for public repositories. Private repositories consume the plan's included usage. Larger runners are always billed, even for a public repository. Minutes on self-hosted runners aren't billed by GitHub, but the machines and their maintenance are yours.
+**Who pays?** Standard hosted runners are free for public repositories. Private repositories consume the plan's included usage. Larger runners are never free, even for a public repository: they need a valid payment method, and only their use in private repositories can draw from the included usage of GitHub Team or Enterprise Cloud. Minutes on self-hosted runners aren't billed by GitHub, but the machines and their maintenance are yours.
 
 > **Exam trap.** A workflow skipped by a `paths` filter leaves its checks in the *Pending* state. If one of them is **required**, the pull request can't be merged. Start the workflow every time and put the condition on the job instead: a job skipped by `if` reports success.
 
