@@ -154,7 +154,7 @@ curl -L -X PUT \
 | Fork pull requests, private repositories | Whether they run workflows, and whether they receive a write token, secrets, or need an approval |
 | Self-hosted runners at repository level | Allowed for all, selected or no repositories |
 | Standard GitHub-hosted runners | Can be disabled, so that jobs must target a runner group |
-| Retention | 90 days by default; 1 to 90 days in public repositories, 1 to 400 in private and internal ones; new data only |
+| Retention | 90 days by default; 1 to 90 days in public repositories, 1 to 400 in private and internal ones; new data only. Covers artifacts and logs and, since October 1, 2026, also workflow runs, checks and commit statuses |
 
 Some details decide the answer:
 
