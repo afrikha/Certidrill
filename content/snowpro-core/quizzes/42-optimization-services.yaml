@@ -1,0 +1,347 @@
+chapter: 42-optimization-services
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-42-01
+    objective: "4.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The month-end reports of a company scan five large tables, in two databases. An administrator wants to turn on query acceleration for them.
+
+        On what is this service enabled?
+    body:
+      options:
+        - { id: a, text: { en: "The tables that the reports read" } }
+        - { id: b, text: { en: "The warehouse that runs the reports" } }
+        - { id: c, text: { en: "The databases that hold the tables" } }
+        - { id: d, text: { en: "The user who runs the reports" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Query acceleration is a property of a warehouse, set with `ENABLE_QUERY_ACCELERATION`. Any eligible query of this warehouse can then use the service, whatever tables it reads.
+      options:
+        a: { en: "This is how search optimization works: it's added to a table, or to some of its columns." }
+        c: { en: "A database holds the data, but it has no setting for this service. One statement on the warehouse covers both databases." }
+        d: { en: "A user can have a default warehouse. The service is enabled on that warehouse, not on the user." }
+    references:
+      - title: "Using the Query Acceleration Service (QAS)"
+        url: https://docs.snowflake.com/en/user-guide/query-acceleration-service
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-42-02
+    objective: "4.2.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The materialized view `SALES_BY_REGION` adds up the amounts of the table `SALES`. At 10:00, a job inserts rows into `SALES`. At 10:01, the background service hasn't updated the view yet, and a user queries it.
+
+        What does the user get?
+    body:
+      options:
+        - { id: a, text: { en: "The totals as they were at the last update" } }
+        - { id: b, text: { en: "An error, until the update is complete" } }
+        - { id: c, text: { en: "The totals, once the user has refreshed the view" } }
+        - { id: d, text: { en: "The totals, with the new rows included" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The result of a materialized view is always current. When its maintenance is late, Snowflake can use the part of the view that is up to date and take the rest from the base table. The query may be slower, but its result is right.
+      options:
+        a: { en: "This can happen with a dynamic table, which is allowed to trail its sources by its target lag." }
+        b: { en: "A view that is suspended can't be queried. This one is active, and its maintenance is only a little late." }
+        c: { en: "Users don't have to refresh a materialized view. Its maintenance is automatic, and queries don't have to wait for it." }
+    references:
+      - title: "Working with Materialized Views"
+        url: https://docs.snowflake.com/en/user-guide/views-materialized
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The table `SCANS` takes 8 TB. All its columns have a type that search optimization supports, and no value appears twice in a column. The owner is about to add search optimization to the whole table.
+
+        How much additional storage should the owner plan for the search access path?
+    body:
+      options:
+        - { id: a, text: { en: "About 1 TB" } }
+        - { id: b, text: { en: "About 2 TB" } }
+        - { id: c, text: { en: "Up to 8 TB" } }
+        - { id: d, text: { en: "Up to 16 TB" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The size of the search access path grows with the number of columns covered and of distinct values. When all the columns are covered and all their values are unique, it can be as large as the table. Before the change, `SYSTEM$ESTIMATE_SEARCH_OPTIMIZATION_COSTS` gives an estimate for the real table.
+      options:
+        a: { en: "This is an eighth of the table, less than what is usual. It could suit a table where only a few columns are covered." }
+        b: { en: "A quarter of the table is the typical size. Here, every value of every column is unique, which is the extreme case." }
+        d: { en: "This is twice the table. Even in the extreme case, the documented size is about that of the table." }
+    references:
+      - title: "Search optimization cost estimation and management"
+        url: https://docs.snowflake.com/en/user-guide/search-optimization/cost-estimation
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The table `CLAIMS` takes 18 TB, in no useful order. Its queries use these columns:
+
+        | Column | Distinct values | Use in the queries |
+        | --- | --- | --- |
+        | `COUNTRY` | 30 | Displayed in the results |
+        | `PRICE_BAND` | 40 | `GROUP BY` in a few reports |
+        | `CLAIM_TYPE` | 700 | Selective filter in most queries |
+        | `BRANCH_ID` | 9,000 | Join in most queries |
+
+        The clustering key will contain two columns. Which clause should the team choose?
+    body:
+      options:
+        - { id: a, text: { en: "`CLUSTER BY (claim_type, branch_id)`" } }
+        - { id: b, text: { en: "`CLUSTER BY (price_band, claim_type)`" } }
+        - { id: c, text: { en: "`CLUSTER BY (country, branch_id)`" } }
+        - { id: d, text: { en: "`CLUSTER BY (price_band, branch_id)`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The columns of the most used selective filters come first in the choice, then those of frequent joins. That gives `CLAIM_TYPE` and `BRANCH_ID`. Both have enough values to skip micro-partitions, and they are listed from the lowest to the highest number of values.
+      options:
+        b: { en: "`CLAIM_TYPE` is a good choice, but a column of `GROUP BY` usually helps less than a column of frequent joins." }
+        c: { en: "`BRANCH_ID` is useful for the joins, but no query filters, joins or sorts on `COUNTRY`. The best filter is missing." }
+        d: { en: "This leaves out the selective filter of most queries. It would suit reports that group by price band and join on the branch." }
+    references:
+      - title: "Clustering Keys & Clustered Tables"
+        url: https://docs.snowflake.com/en/user-guide/tables-clustering-keys
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-42-05
+    objective: "4.2.2"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The table `SALES` has a clustering key. An administrator runs `ALTER TABLE sales SUSPEND RECLUSTER;`. For a month, loads go on, and each one brings rows for all the values of the key.
+
+        Which two statements are true during this month? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The loads wait until reclustering is resumed" } }
+        - { id: b, text: { en: "Automatic Clustering uses no credits for `SALES`" } }
+        - { id: c, text: { en: "Filters on the key no longer skip any micro-partition" } }
+        - { id: d, text: { en: "The average depth on the key stays the same" } }
+        - { id: e, text: { en: "The definition of `SALES` still contains its key" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The suspension stops the maintenance of the table, and therefore its credits. It doesn't remove the key: `RESUME RECLUSTER` is enough to start the service again. The work that has built up then has to be done, so a pause often postpones a cost.
+      options:
+        a: { en: "Automatic Clustering never blocks changes to the table, whether it's active or suspended." }
+        c: { en: "Snowflake still keeps the minimum and maximum of each micro-partition. Filters skip fewer of them as the order degrades, but they still work." }
+        d: { en: "The new rows overlap the existing micro-partitions, and nothing puts them in order. The depth tends to rise." }
+    references:
+      - title: "Automatic Clustering"
+        url: https://docs.snowflake.com/en/user-guide/tables-auto-reclustering
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-42-06
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An account will stay on Standard edition. Its table `SALES`, of 30 TB, is loaded once a night, in no particular order. There are two complaints:
+
+        - queries on a range of `SOLD_ON` keep 2 % of the rows, but read almost all the micro-partitions;
+        - a costly query that joins `SALES` and `STORES` to get totals by region is repeated all day. Its result can be one hour old.
+
+        Which two solutions should the team use? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A clustering key on `SOLD_ON`" } }
+        - { id: b, text: { en: "Search optimization on `SOLD_ON`" } }
+        - { id: c, text: { en: "Query acceleration on the warehouse" } }
+        - { id: d, text: { en: "A dynamic table with the totals" } }
+        - { id: e, text: { en: "A materialized view with the totals" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Clustering keys and dynamic tables exist in all editions. The key groups the rows by date, so a range skips most micro-partitions, and one load a night keeps its maintenance moderate. The dynamic table stores the result of the join, with a target lag of one hour.
+      options:
+        b: { en: "It needs Enterprise. It's also at its best for searches that return a few rows, not 2 % of 30 TB." }
+        c: { en: "It needs Enterprise. There, it could share out these scans, but the queries would still read almost the whole table." }
+        e: { en: "It needs Enterprise. Even there, a materialized view reads a single table, so its definition can't contain this join." }
+    references:
+      - title: "Snowflake editions"
+        url: https://docs.snowflake.com/en/user-guide/intro-editions
+      - title: "Optimizing storage for performance"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-storage
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-42-07
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        A Gen1 multi-cluster warehouse of size Large has a maximum of two clusters. A Large uses 8 credits per hour for each cluster. Query acceleration is enabled on this warehouse.
+
+        The clusters and query acceleration together must never use more than 32 credits in an hour. What is the highest value that `QUERY_ACCELERATION_MAX_SCALE_FACTOR` can have?
+    body:
+      options:
+        - { id: a, text: { en: "1" } }
+        - { id: b, text: { en: "2" } }
+        - { id: c, text: { en: "3" } }
+        - { id: d, text: { en: "4" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Two clusters use up to 16 credits per hour, which leaves 16 for query acceleration. The factor multiplies the rate of the size, 8 credits, for the warehouse as a whole. With a factor of 2, the limit is 16 credits, and the total is 32.
+      options:
+        a: { en: "The total would stop at 24 credits. This would be the answer if the factor applied to each cluster, which isn't the case." }
+        c: { en: "Acceleration could reach 24 credits, for a total of 40. This would fit a warehouse with a single cluster." }
+        d: { en: "Acceleration alone could reach 32 credits. This forgets the 16 credits of the clusters." }
+    references:
+      - title: "Using the Query Acceleration Service (QAS)"
+        url: https://docs.snowflake.com/en/user-guide/query-acceleration-service
+      - title: "Overview of warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The table `PARTS_LOG`, of 40 TB, has a clustering key, and search optimization on its column `SERIAL_NO`. The team will replace the key, and almost all the rows will be rewritten. Searches may be slow until this work is over.
+
+        Which plan best limits what search optimization costs during the change?
+    body:
+      options:
+        - id: a
+          text: { en: "Change the key, then remove search optimization and add it again after the reclustering" }
+        - id: b
+          text: { en: "Suspend reclustering, change the key, then resume reclustering a week later" }
+        - id: c
+          text: { en: "Remove search optimization, change the key, then add it again after the reclustering" }
+        - id: d
+          text: { en: "Reduce the warehouse of the searches, change the key, then restore its size after the reclustering" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each rewritten micro-partition has to be recorded again in the search access path. Without the property, there is no path to maintain while the 40 TB are rewritten. It's then built once, on the new micro-partitions. The price is slower searches in the meantime, which the team accepts.
+      options:
+        a: { en: "The path would be maintained during the whole reclustering, then built again from the start. The team would pay for both." }
+        b: { en: "A pause moves the work to another day: the same rows are rewritten, and the path follows them. In addition, a change of key resumes Automatic Clustering." }
+        d: { en: "This lowers the cost of the searches themselves. The path is maintained by serverless compute, whatever the size of the warehouse." }
+    references:
+      - title: "Search optimization cost estimation and management"
+        url: https://docs.snowflake.com/en/user-guide/search-optimization/cost-estimation
+      - title: "Automatic Clustering"
+        url: https://docs.snowflake.com/en/user-guide/tables-auto-reclustering
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-42-09
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an Enterprise account, `ORDERS` takes 25 TB and has the clustering key `(order_date)`, which the finance reports need. A sales application now reads five columns of `ORDERS` for ranges of `CUSTOMER_NO`, over the whole history. Each range covers about 1 % of the rows, but the query reads almost all the micro-partitions.
+
+        The queries of the application name `ORDERS` and can't be modified. They must see the latest rows. The team accepts an extra cost.
+
+        What should the team do?
+    body:
+      options:
+        - id: a
+          text: { en: "Create a dynamic table with the five columns, clustered by `CUSTOMER_NO`" }
+        - id: b
+          text: { en: "Replace the clustering key of `ORDERS` with the column `CUSTOMER_NO`" }
+        - id: c
+          text: { en: "Add search optimization to `ORDERS`, on `EQUALITY(customer_no)`" }
+        - id: d
+          text: { en: "Create a materialized view with the five columns, clustered by `CUSTOMER_NO`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A table has only one clustering key, but a materialized view on this table can have its own. The optimizer can rewrite the queries on `ORDERS` to read the view, without a change in the application, and the result is always current. The view adds storage, maintenance and clustering costs, which the team accepts.
+      options:
+        a: { en: "It could have this key, but it can trail `ORDERS` by its target lag, and the application would have to name it. It would suit a result that needs a join." }
+        b: { en: "The application would skip most micro-partitions, but the finance reports would lose the order by date that they need." }
+        c: { en: "This method covers equality and `IN`, not a range. It would suit an application that looks for one customer at a time." }
+    references:
+      - title: "Working with Materialized Views"
+        url: https://docs.snowflake.com/en/user-guide/views-materialized
+      - title: "Optimizing storage for performance"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-storage
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-42-10
+    objective: "4.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An application merges a few rows into the table `VISITS`, of 25 TB, every minute. Users accept data that is one hour old. Last month, the serverless services used these credits:
+
+        | Service | Credits | Situation |
+        | --- | --- | --- |
+        | Search optimization | 420 | Set on all 80 columns; users search by `PATIENT_NO` only |
+        | Materialized view | 260 | Read once a week; its query takes 15 seconds on the table |
+        | Automatic Clustering | 140 | Key on `VISIT_DATE`, the filter of all the daily reports |
+        | Query acceleration | 3 | Used by the month-end reports |
+
+        Which three changes save the most, without slowing down the daily reports and the searches? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Limit search optimization to `EQUALITY(patient_no)`" } }
+        - { id: b, text: { en: "Drop the clustering key of the table" } }
+        - { id: c, text: { en: "Replace the materialized view with a standard view" } }
+        - { id: d, text: { en: "Lower the scale factor of query acceleration" } }
+        - { id: e, text: { en: "Merge the rows once an hour, in larger batches" } }
+        - { id: f, text: { en: "Lower the quota of the account's resource monitor" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          One column costs much less to maintain than 80. A result that is read once a week and takes 15 seconds doesn't justify 260 credits of maintenance. Larger, less frequent batches reduce the work of the services that follow the changes of the table, and data one hour old is accepted.
+      options:
+        b: { en: "It would end the 140 credits, but the daily reports filter on this key and would read many more micro-partitions." }
+        d: { en: "Query acceleration used 3 credits, so there is almost nothing to save. This would matter if the service were a large part of the bill." }
+        f: { en: "A resource monitor controls warehouses only. It neither counts nor stops the credits of these services. A budget can follow them." }
+    references:
+      - title: "Search optimization cost estimation and management"
+        url: https://docs.snowflake.com/en/user-guide/search-optimization/cost-estimation
+      - title: "Working with Materialized Views"
+        url: https://docs.snowflake.com/en/user-guide/views-materialized
