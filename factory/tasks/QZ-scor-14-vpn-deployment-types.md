@@ -13,4 +13,3 @@ Write `content/scor/quizzes/14-vpn-deployment-types.yaml`: 10 questions, ids `sc
 Check: `npx tsx factory/check-quiz.ts scor 14-vpn-deployment-types` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity, subnetting arithmetic) and re-run the check.
 
 Write only the quiz file and `factory/reports/QZ-scor-14-vpn-deployment-types.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

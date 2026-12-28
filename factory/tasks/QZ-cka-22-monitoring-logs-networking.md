@@ -13,4 +13,3 @@ Write `content/cka/quizzes/22-monitoring-logs-networking.yaml`: 10 questions, id
 Checks: `npx tsx factory/check-quiz.ts cka 22-monitoring-logs-networking` → `0 problem(s)` and no warning; `npx tsx factory/check-exercise.ts cka cka-qz-22-` → `0 problem(s)`. Then reread as a candidate (increasing difficulty, giveaways, a correct alternative that a check would reject) and re-run both checks.
 
 Write only the quiz file and `factory/reports/QZ-cka-22-monitoring-logs-networking.md` (doubts, unverified facts, any place where the chapter or a bank exercise is wrong). Final report: 2 lines.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

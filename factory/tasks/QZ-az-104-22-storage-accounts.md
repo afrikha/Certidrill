@@ -9,4 +9,3 @@ Write `content/az-104/quizzes/22-storage-accounts.yaml`: 10 questions, ids `az10
 - Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the real AZ-104 exam, at least two formats other than `single`.
 
 Check: `npx tsx factory/check-quiz.ts az-104 22-storage-accounts` → `0 problem(s)` and no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

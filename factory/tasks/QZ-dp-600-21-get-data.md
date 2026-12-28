@@ -9,4 +9,3 @@ Write `content/dp-600/quizzes/21-get-data.yaml`: 10 questions, ids `dp600-qz-21-
 - Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the hardest questions of the real DP-600 exam (at its own level: fundamentals stay fundamentals), at least two formats other than `single`.
 
 Check: `npx tsx factory/check-quiz.ts dp-600 21-get-data` → `0 problem(s)` and no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

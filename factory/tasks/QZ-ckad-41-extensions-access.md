@@ -13,4 +13,3 @@ Write `content/ckad/quizzes/41-extensions-access.yaml`: 10 questions, ids `ckad-
 Checks: `npx tsx factory/check-quiz.ts ckad 41-extensions-access` → `0 problem(s)` and no warning; `npx tsx factory/check-exercise.ts ckad ckad-qz-41-` → `0 problem(s)`. Then reread as a candidate (increasing difficulty, giveaways, a correct alternative that a check would reject) and re-run both checks.
 
 Write only the quiz file and `factory/reports/QZ-ckad-41-extensions-access.md` (doubts, unverified facts, any place where the chapter or a bank exercise is wrong). Final report: 2 lines.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

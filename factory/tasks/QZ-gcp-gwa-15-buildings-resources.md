@@ -11,4 +11,3 @@ Write `content/gcp-gwa/quizzes/15-buildings-resources.yaml`: 10 questions, ids `
 - Facts current on 2026-11-30, verified with WebFetch on the official docs; references only to pages you fetched; never a Preview or deprecated product as the correct answer unless the objective names it (then state the stage).
 
 Check: `npx tsx factory/check-quiz.ts gcp-gwa 15-buildings-resources` → 0 problem(s), no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

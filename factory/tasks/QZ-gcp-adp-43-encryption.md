@@ -11,4 +11,3 @@ Write `content/gcp-adp/quizzes/43-encryption.yaml`: 10 questions, ids `gcpadp-qz
 - Facts current on 2026-11-30, verified with WebFetch on the official docs; references only to pages you fetched; never a Preview or deprecated product as the correct answer unless the objective names it (then state the stage).
 
 Check: `npx tsx factory/check-quiz.ts gcp-adp 43-encryption` → 0 problem(s), no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

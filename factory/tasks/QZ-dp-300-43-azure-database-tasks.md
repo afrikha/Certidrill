@@ -9,4 +9,3 @@ Write `content/dp-300/quizzes/43-azure-database-tasks.yaml`: 10 questions, ids `
 - Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the hardest questions of the real DP-300 exam (at its own level: fundamentals stay fundamentals), at least two formats other than `single`.
 
 Check: `npx tsx factory/check-quiz.ts dp-300 43-azure-database-tasks` → `0 problem(s)` and no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

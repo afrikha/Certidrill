@@ -9,4 +9,3 @@ Write `content/dp-900/quizzes/42-real-time-analytics.yaml`: 10 questions, ids `d
 - Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the hardest questions of the real DP-900 exam (at its own level: fundamentals stay fundamentals), at least two formats other than `single`.
 
 Check: `npx tsx factory/check-quiz.ts dp-900 42-real-time-analytics` → `0 problem(s)` and no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

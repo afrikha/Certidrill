@@ -9,4 +9,3 @@ Write `content/az-120/quizzes/32-disaster-recovery.yaml`: 10 questions, ids `az1
 - Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the hardest questions of the real AZ-120 exam (at its own level: fundamentals stay fundamentals), at least two formats other than `single`.
 
 Check: `npx tsx factory/check-quiz.ts az-120 32-disaster-recovery` → `0 problem(s)` and no warning.
-- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.
