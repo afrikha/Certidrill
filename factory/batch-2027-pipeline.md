@@ -426,3 +426,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-3a tests | options only 17/37 (46 %); blind check 37/37 |
 | Q-snowpro-core-2b | 42 questions, 0 problem; both tests launched |
 | QZ-gh-300-31 | 10 questions, 0 problem |
+| QZ-cism-35 | 10 questions, 0 problem |
