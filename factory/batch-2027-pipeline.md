@@ -118,3 +118,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-pl-300-2b | 54 questions, 0 problem |
 | Q-pl-300-2c | 35 questions, 0 problem; F-pl-300: harmonize « filtre croisé » / « filtrage croisé », « Trim » |
 | Q-pl-300-3a | 50 questions, 0 problem; two points missing from chapter 31 |
+| Q-pl-300-3b | 50 questions, 0 problem |
+| Q-pl-300-3c | 43 questions, 0 problem |
