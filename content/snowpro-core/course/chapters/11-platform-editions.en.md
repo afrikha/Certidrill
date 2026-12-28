@@ -55,7 +55,7 @@ Practice on needs:
 
 An organization administrator changes the edition with `ALTER ACCOUNT ... SET EDITION`. To downgrade, first remove what the lower edition doesn't have, for example every masking policy before going to Standard. Moving to VPS goes through Snowflake Support.
 
-> **Exam trap.** Replicating a database or a share works in every edition. **Failover**, failback and client redirect need Business Critical. Likewise, automatic clustering is in Standard, but search optimization, materialized views and query acceleration need Enterprise.
+> **Exam trap.** Replicating a database or a share works in every edition. Replicating other account objects (users, roles, warehouses), **failover**, failback and client redirect need Business Critical. Likewise, automatic clustering is in Standard, but search optimization, materialized views and query acceleration need Enterprise.
 
 One exception to that ladder: VPS accounts have no access to the Marketplace or public listings.
 
@@ -74,7 +74,7 @@ Snowflake updates itself, without downtime and without action from you:
 | Patch release | As needed | Fixes only; all accounts on the same day |
 | Behavior change bundle | Monthly, except November and December | Changes that can alter existing results, named `YYYY_NN` |
 
-The stages of a full release depend on the edition: first the Enterprise (or higher) accounts that asked for **early access**, then Standard accounts, then the other Enterprise and higher accounts. At least 48 hours usually separate the first stage from the last, so a company can test a release on a development account before production receives it.
+The stages of a full release depend on the edition: first the Enterprise (or higher) accounts that asked for **early access**, then Standard accounts, then the other Enterprise and higher accounts, in two stages (*late access* and *final stable access*). At least 48 hours usually separate the first stage from the last, so a company can test a release on a development account before production receives it.
 
 A behavior change bundle has two periods of about four weeks each:
 

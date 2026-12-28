@@ -500,3 +500,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-pmp-3c | 50 questions, 0 problem; both tests launched |
 | QZ-snowpro-core-11 | 10 questions, 0 problem |
 | Q-pmp-3d | 37 questions, 0 problem; bank complete 720/720; both tests launched |
+| pmp-3b tests | options only 15/41 (37 %); blind check 50/50, none ambiguous |
+| pmp-3c tests | options only 15/41 (37 %); blind check 50/50, none ambiguous |
