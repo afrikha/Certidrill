@@ -336,3 +336,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-gh-300-4 | 20 rewritten, 0 problem; both tests launched again on 4a and 4b |
 | RW-cism-4c | 45 rewritten, 0 problem; difficulty 10/23/12; both tests launched; every CISM batch is rewritten |
 | Q-gh-200-4c | 36 questions, 0 problem |
+| gh300-4 tests (2) | options only 24/51 (47 %, was 75 %); blind check 67/68, 1 ambiguous, stem clarified |
