@@ -8,3 +8,5 @@
 | gh-900 / 22 | Cleaning the history after a leaked secret: revoke first, rewriting usually unnecessary | fixed on 2026-12-28 |
 | gh-300 bank | Five questions on prompt files in VS Code (batch 2c), Local sessions only until February 2027 | recheck in February 2027 |
 | cism bank | References of the rewritten questions: check that each one still supports the point tested (batch 2a did not reopen its sources) | to do after the rewrite |
+| gh-300 / 42 | Optional additions: side questions (`/btw`) in Copilot CLI, rewind is permanent (`/fork` keeps a copy), changing the model invalidates the cache (report QZ-gh-300-42) | to do with the final course pass |
+| gh-300 / 41 | Optional additions: custom instructions don't apply to inline suggestions in VS Code; base branch of a cloud agent task (report QZ-gh-300-41) | to do with the final course pass |
