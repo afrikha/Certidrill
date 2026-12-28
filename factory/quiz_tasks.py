@@ -1,4 +1,4 @@
-"""End-of-chapter quiz tasks for the AWS, Kubernetes (KCNA, KCSA), Microsoft, HashiCorp and Scrum.org certifications.
+"""End-of-chapter quiz tasks for the AWS, Kubernetes (KCNA, KCSA), Microsoft, HashiCorp, Scrum.org, GitHub, Snowflake, ISACA and PMI certifications.
 Usage: python3 factory/quiz_tasks.py <cert> [<cert> ...]   -> writes factory/tasks/QZ-<cert>-<chapter>.md, prints the ids."""
 import sys, json, re, yaml
 
@@ -11,6 +11,10 @@ VENDORS = {
     "hashicorp": ("`factory/BRIEF-ORIGINAL.md`, ", "developer.hashicorp.com (v1.12.x pages)", [
         f"Every behaviour, output or message used as an answer is observed with Terraform 1.12.2 (`export CHECKPOINT_DISABLE=1; {TF}/bin/terraform`), in your own new directory under `{TF}/`, never in the repository; account-free providers only for `plan` and `apply`, no credential.",
         "No question on: overriding hard mandatory Sentinel policies, options added to `apply` with a saved plan, `apply -input=false`."]),
+    "github": ("`factory/BRIEF-2027B.md`, ", "docs.github.com first, then the hosts of BRIEF-2027B", []),
+    "snowflake": ("`factory/BRIEF-2027B.md`, ", "docs.snowflake.com only", []),
+    "isaca": ("`factory/BRIEF-2027B.md`, ", "the public sources of BRIEF-2027B (never fetch isaca.org)", ["Judgement questions: argue for the second-best answer before you keep a question; if a professional could defend it, rewrite."]),
+    "pmi": ("`factory/BRIEF-2027B.md`, ", "the public sources of BRIEF-2027B (never fetch pmi.org)", ["Judgement questions: argue for the second-best answer before you keep a question; if a professional could defend it, rewrite."]),
     "scrum": ("`factory/BRIEF-ORIGINAL.md`, ", "https://scrumguides.org/scrum-guide.html only (never fetch scrum.org)", [
         "The right answer follows from a sentence of the Scrum Guide that the explanation names. Read the \"beyond the Guide\" lists of `factory/reports/C-psm-i-*.md`: no question on those points.",
         "The mock-exam bank already covers the Guide closely: compare every stem with it, and prefer situations that combine two rules."]),

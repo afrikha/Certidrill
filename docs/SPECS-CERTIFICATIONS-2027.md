@@ -49,15 +49,17 @@ Dix examens simulés par certification. Ces contrôles ne remplacent pas la rele
 - **HashiCorp** : l'usage du nom pour désigner l'examen est admis par sa politique de marques.
 - **Scrum.org** : sa politique restreint l'usage commercial de ses marques. Une confirmation écrite est conseillée avant la vente. Son site interdit l'extraction automatique : la seule source du contenu est le Scrum Guide (CC BY-SA 4.0).
 
-## 6. Certifications en attente
+## 6. Sept certifications lancées le 28/12/2026 sans accord écrit
 
-Rien n'est écrit pour elles.
+Le propriétaire a demandé de les produire (« je prends mes responsabilités »). Contenu original, en anglais, en brouillon et inactif.
 
-| Certification | Ce qui manque |
-| --- | --- |
-| GitHub Foundations, Actions, Copilot | Accord écrit de GitHub sur l'usage de ses marques |
-| CISM, CISA | Accord écrit de l'ISACA |
-| SnowPro Core | Guide d'examen (derrière un formulaire) et règles de marque, à fournir en PDF |
-| PMP | Programme de l'examen et règles de marque, à fournir en PDF |
+| Certification | Sources du contenu | À confirmer |
+| --- | --- | --- |
+| GitHub Foundations (`gh-900`), Actions (`gh-200`), Copilot (`gh-300`) | Guides d'étude sur Microsoft Learn, docs.github.com | Accord écrit de GitHub, dont la politique de marques l'exige |
+| SnowPro Core (`snowpro-core`) | docs.snowflake.com | Guide officiel : domaines, poids, nombre de questions et durée viennent de tiers. Règles de marque non lues |
+| CISM (`cism`), CISA (`cisa`) | Normes et guides publics (NIST, GAO, FFIEC, ENISA...) | Permission de l'ISACA pour l'usage de ses marques. Liste officielle des tâches non lue |
+| PMP (`pmp`) | Guides publics (GAO, NASA, PM², Praxis, Scrum, Kanban) | Programme officiel non lu ; règles de marque connues par extraits seulement |
 
-Les sites isaca.org, scrum.org, pmi.org, snowflake.com, comptia.org, isc2.org et databricks.com restreignent la lecture automatique : aucun agent ne les ouvre.
+isaca.org interdit l'accès automatique et pmi.org l'a refusé : aucun agent ne les ouvre. Même règle pour scrum.org, comptia.org, isc2.org, databricks.com et les sites de Snowflake autres que sa documentation.
+
+**Mentions légales et CGV** : GitHub, Snowflake, l'ISACA et le PMI sont à ajouter, avec HashiCorp, Scrum.org et Cisco, avant d'activer ces certifications.
