@@ -85,7 +85,7 @@ The split depends on the service model, on the provider's implementation and on 
 | Element | IaaS | PaaS | SaaS |
 | --- | --- | --- | --- |
 | Buildings, hardware, virtualization | Provider | Provider | Provider |
-| Operating system | Customer | Provider, mostly | Provider |
+| Operating system | Customer, unless the provider manages it as an option | Provider, mostly | Provider |
 | Application | Customer | Customer | Provider |
 | Settings of the service in use | Customer | Customer | Customer |
 | Users, access rights | Customer | Customer | Customer |
