@@ -357,3 +357,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-gh-300-2a | launched |
 | Q-pmp-1a | 50 questions, 0 problem; both tests launched |
 | gh300-2c tests | options only 22/32 (69 %, accepted: product knowledge); blind check 41/42, settled for the key by GitHub Docs |
+| QZ-gh-900-62 | 10 questions, 0 problem |
+| Q-cisa-1a | 60 questions, 0 problem; both tests launched |

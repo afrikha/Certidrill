@@ -90,7 +90,7 @@ By default, people with the Admin role on the repository can bypass a branch pro
 | Who can read it | Administrators | Anyone who can read the repository |
 | Several repositories at once | No | Yes, at organization level on paid plans |
 
-Both can exist side by side: their requirements add up. A push ruleset can also refuse files by path, extension or size.
+Both can exist side by side: their requirements add up. In private and internal repositories, a push ruleset can also refuse files by path, extension or size.
 
 > **Exam trap.** On GitHub Free, protected branches and rulesets work only in **public** repositories. A private repository needs GitHub Pro, GitHub Team or GitHub Enterprise Cloud.
 
