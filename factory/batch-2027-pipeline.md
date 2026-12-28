@@ -141,3 +141,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | BLIND-pl-300-lot1, lot2 | launched (Sonnet) |
 | Q-md-102-1c | 36 questions, 0 problem |
 | Q-md-102-1a | 42 questions, 0 problem |
+| BLIND-pl-300-lot2 | 123 answers received |
+| BLIND-pl-300-lot2 | 122/123; gap settled with the Learn page on anomaly detection (forecast lines do not work with it): key right |
+| BLIND-pl-300-lot3 | 123 answers received |
+| BLIND-pl-300-lot1, lot3, lot4 | 118/122, 121/123, 123/123; 6 gaps to settle |
+| Blind check, PL-300 lots 1-4 | 484/491; 7 gaps settled with Learn: keys right, one stem made more precise (2c-gr-monthly-date-key) |
