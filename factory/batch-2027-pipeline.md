@@ -365,3 +365,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-1a tests | options only 34/60 (57 %, accepted); blind check 60/60 |
 | DR-cism-incident | 12 rewritten, 2 references replaced, 4 close pairs left |
 | QZ-gh-900-71 | 10 questions, 0 problem; 12 quizzes complete |
+| gh200-1c tests | options only 33/36 (92 %): 13 questions to rewrite (RW-gh-200-1c); blind check 48/48 |
