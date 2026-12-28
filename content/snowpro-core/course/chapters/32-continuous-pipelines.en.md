@@ -51,7 +51,7 @@ File size still matters: 100 to 250 MB compressed remains the target. When the s
 
 Snowpipe Streaming writes **rows** straight into tables. Nothing is staged. An application sends them through an SDK (Java, Python and others), through a REST API or through the Kafka connector, and they can be queried within seconds.
 
-- Rows go through a **channel**. In a named channel, rows keep their order, and the application stores an **offset token** with them. After a failure it reads the last committed token and resumes from there, which gives exactly-once delivery.
+- Rows go through a **channel**. In a named channel, rows keep their order, and the application stores an **offset token** with them. After a failure it reads the last committed token and resumes from there, which gives exactly-once delivery. Snowflake doesn't use the token to refuse rows: a client that resumes too early creates duplicates.
 - A `PIPE` object sits on the server side in the high-performance architecture. It validates the rows and can transform them on the way in with `COPY` syntax.
 - It is serverless, billed on the volume ingested.
 
@@ -87,7 +87,7 @@ Three columns are added to those of the source:
 
 Because the result is a net difference, a row inserted and then deleted between two reads doesn't appear, and a row inserted and then updated appears as one plain `INSERT`.
 
-**The offset moves only when the stream is used in a DML statement that is committed**: `INSERT`, `MERGE`, `CREATE TABLE ... AS SELECT` or `COPY INTO` a location. A simple `SELECT` doesn't consume anything. Inside an explicit transaction, every statement sees the same content of the stream, so you can feed several tables and then commit. Independent consumers each need **their own stream** on the source.
+**The offset moves only when the stream is used in a DML statement that is committed**: `INSERT`, `MERGE`, `CREATE TABLE ... AS SELECT` or `COPY INTO` a location. A simple `SELECT` doesn't consume anything. Inside an explicit transaction, every statement sees the same content of the stream, so you can feed several tables and then commit. The offset moves to the **start** of the transaction: changes committed meanwhile stay in the stream. Independent consumers each need **their own stream** on the source.
 
 | Type | Captures | Sources |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ With a schedule and a `WHEN` condition, a run whose stream is empty is **skipped
 
 To change a graph, suspend the root first. `SYSTEM$TASK_DEPENDENTS_ENABLE` resumes the root and all its children in one call.
 
-**Follow-up.** `TASK_HISTORY` lists runs and errors. By default a task is suspended after 10 failed runs in a row (`SUSPEND_TASK_AFTER_NUM_FAILURES`). `EXECUTE TASK ... RETRY LAST` restarts a failed graph from the tasks that failed.
+**Follow-up.** `TASK_HISTORY` lists runs and errors. By default a task is suspended after 10 failed runs in a row (`SUSPEND_TASK_AFTER_NUM_FAILURES`). `EXECUTE TASK ... RETRY LAST` restarts a failed graph from the tasks that failed. A suspended child task is skipped, and the graph continues without it.
 
 > **Exam trap.** A new task that never runs, with no error in its history, is most often still suspended. The second suspect is a missing `EXECUTE TASK` privilege.
 
@@ -158,7 +158,7 @@ AS
 ```
 
 - **`TARGET_LAG`** is the maximum staleness you aim for, not a refresh schedule and not a guarantee. The minimum is 60 seconds.
-- **`TARGET_LAG = DOWNSTREAM`** refreshes the table only when dynamic tables that read it need it. Put it on the intermediate steps, and a time value on the last table. If nothing reads the table, it's never refreshed automatically.
+- **`TARGET_LAG = DOWNSTREAM`** refreshes the table only when dynamic tables that read it need it. Put it on the intermediate steps, and a time value on the last table. If no other dynamic table reads it, it's never refreshed automatically: a view or a user's query doesn't count.
 - In a chain, Snowflake works out the order of the refreshes and keeps the tables consistent with one another. A table can't be fresher than the ones it reads.
 - **Refresh mode**: an *incremental* refresh processes only the changes, a *full* refresh runs the whole query again. Some constructs, such as `EXCEPT` or exact percentiles, force a full refresh. The `refresh_mode` and `refresh_mode_reason` columns of `SHOW DYNAMIC TABLES` tell which one applies and why.
 - Refreshes use the warehouse you name, so a very short lag keeps it running. `ALTER DYNAMIC TABLE ... SUSPEND` stops the refreshes; `REFRESH` runs one immediately.
