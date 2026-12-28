@@ -148,3 +148,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Blind check, PL-300 lots 1-4 | 484/491; 7 gaps settled with Learn: keys right, one stem made more precise (2c-gr-monthly-date-key) |
 | BLIND-pl-300-lot5 | 119/120 |
 | Blind check, PL-300 complete | 603/611 confirmed; the 8 gaps settled with Learn: keys right |
+| Q-md-102-2a | 54 questions, 0 problem |
+| SITE-2027 | site data written; psm-i related links wait for a decision |
+| To do in F-md-102 | course ch. 21-22: Windows 10 option of the feature update policy no longer on the page; restore at first sign-in also for hybrid joined devices (24H2 26100.7922+, 25H2 26200.7922+); 26H2: backup on by default. Course references. French terms |
