@@ -181,3 +181,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Blind check, PL-300 quizzes | 136/140; 4 gaps settled with Learn: keys right; 33-10 made unambiguous. PL-300 content finished |
 | BLIND-md-102-lot3 | 118/123; 5 gaps settled with Learn, keys right |
 | BLIND-md-102-lot4 | 117/123; 6 gaps settled with Learn, keys right |
+| BLIND-md-102-lot5 | 120/124; 2 gaps and 2 doubts settled with Learn, keys right. Bank finished: 596/613 |
