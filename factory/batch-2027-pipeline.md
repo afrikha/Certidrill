@@ -453,3 +453,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-4a tests | options only 22/54 (41 %); blind check 54/54, 2 ambiguous, both stems corrected |
 | snowprocore-3a tests | options only 22/43 (51 %); blind check 56/56, 2 ambiguous settled for the key by the docs (COPY_HISTORY: completed loads only) |
 | QZ-gh-300-52 | 10 questions, 0 problem |
+| Q-pmp-2c | 54 questions, 0 problem; both tests launched |
