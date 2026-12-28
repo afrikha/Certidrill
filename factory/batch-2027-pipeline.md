@@ -46,3 +46,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-psm-i-4a | 32 questions, 0 problem |
 | Q-psm-i-4b | 31 questions, 0 problem |
 | C-md-102-3 | chapters 31, 32, 41, 42 EN + FR, 0 problem; course complete |
+| Q-psm-i-5a | 42 questions, 0 problem |
+| Q-psm-i-6a | 42 questions, 0 problem |

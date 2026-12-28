@@ -1,0 +1,17 @@
+# Task QZ-md-102-12-intune-enrollment — end-of-chapter quiz, Managing and Securing Microsoft 365 Endpoints by using Intune, chapter `12-intune-enrollment`
+
+Read `factory/BRIEF.md` (role QUESTIONS), `factory/BRIEF-QUIZ.md`, `tools/questions/WRITING_GUIDE.md`, `lib/questions/schema.ts`, the profile `factory/profiles/md-102.md` (level, formats, current names, retired services), the chapter `content/md-102/course/chapters/12-intune-enrollment.en.md` (Enroll devices to Microsoft Intune) and `content/md-102/objectives.yaml`. Model of a quiz file: `content/az-104/quizzes/12-rbac.yaml` (format only).
+
+Write `content/md-102/quizzes/12-intune-enrollment.yaml`: 10 questions, ids `md102-qz-12-01` to `md102-qz-12-10`, English and French (`{ en, fr }` on every localized field).
+
+- Chapter objectives (each tested at least once): 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6.
+- Read first and do NOT repeat the mock-exam questions of these objectives (grep the codes in `content/md-102/questions/`, all subfolders): a different decision, a different trap, different wording.
+- Types: the blueprint formats (single, multi, yesno_statements, dropdown, dragdrop, ordering, hotarea); positions 6–10 use at least two of multi, yesno_statements, dropdown, dragdrop, ordering, hotarea.
+- Positions 1–5: difficulty 1→2, consolidation of what the chapter teaches. Positions 6–10: difficulty 3, as hard as the hardest real exam questions, 10 = hardest.
+- Facts current on 2026-12-28, verified with WebFetch on learn.microsoft.com; references only to pages you fetched; never a retired, closed-to-new-customers or preview feature as the correct answer.
+- French terminology: the French chapter and the "French terms" of `factory/reports/C-md-102-*.md`.
+- Read the doubts and contradictions of `factory/reports/C-md-102-*.md`: no question may depend on them.
+
+Check: `npx tsx factory/check-quiz.ts md-102 12-intune-enrollment` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity, French) and re-run the check.
+
+Write only the quiz file and `factory/reports/QZ-md-102-12-intune-enrollment.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
