@@ -462,3 +462,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-cisa-4c | 48 questions, 0 problem; both tests launched |
 | QZ-gh-300-61 | 10 questions, 0 problem; quizzes complete 13/13 |
 | cisa-4c tests | options only 26/48 (54 %); blind check 48/48, none ambiguous |
+| QZ-gh-200-21 | 10 questions, 0 problem |

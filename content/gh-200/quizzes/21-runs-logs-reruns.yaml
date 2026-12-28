@@ -1,0 +1,408 @@
+chapter: 21-runs-logs-reruns
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-21-01
+    objective: "2.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Your team sends the address of a failed run to a partner. The repository is public. The partner, who has no GitHub account, can read the code of the repository, but not the log of the run.
+
+        What is the minimum that the partner needs to read this log?
+    body:
+      options:
+        - { id: a, text: { en: "An account with the Read role on the repository" } }
+        - { id: b, text: { en: "An account without any role on the repository" } }
+        - { id: c, text: { en: "An account with the Triage role on the repository" } }
+        - { id: d, text: { en: "An account with the Write role on the repository" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          GitHub shows the information about workflow runs only to people who are signed in, even in a public repository. Reading a log also requires read access, but everyone has it on a public repository. Signing in with any account is therefore enough.
+      options:
+        a: { en: "The Read role would be needed in a private repository. This one is public, so read access is already given." }
+        c: { en: "Triage is for people who manage issues and pull requests. It adds nothing that is needed to read a log." }
+        d: { en: "Write access is needed to delete logs or artifacts, not to read them." }
+    references:
+      - title: Using workflow run logs
+        url: https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-21-02
+    objective: "2.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow has two jobs. `build` works for four minutes, then uploads the artifact `site`. `deploy` begins with `actions/download-artifact`, with `name: site`. In each run, `deploy` fails after a few seconds, because no artifact has this name yet.
+
+        What should you add to the job `deploy`?
+    body:
+      options:
+        - { id: a, text: "`permissions: { actions: read }`" }
+        - { id: b, text: "`if: ${{ always() }}`" }
+        - { id: c, text: "`concurrency: build`" }
+        - { id: d, text: "`needs: build`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The jobs of a run start in parallel by default. With `needs: build`, `deploy` waits until `build` has succeeded, so the artifact exists when the download starts. Within one run, the action needs nothing more than the name.
+      options:
+        a: { en: "This permission is needed to read an artifact of another run. Here, both jobs belong to the same run." }
+        b: { en: "`always()` lets a job start whatever the result of the jobs it depends on. Without `needs`, `deploy` depends on no job and still starts at once." }
+        c: { en: "A concurrency group prevents two jobs or runs of the same group from being active together. `build` isn't in this group, so `deploy` wouldn't wait for it." }
+    references:
+      - title: Store and share data with workflow artifacts
+        url: https://docs.github.com/en/actions/tutorials/store-and-share-data
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-21-03
+    objective: "2.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A message says that run number 318 of the workflow `release.yml` has failed. The command `gh run view 318 --log` finds no run. You list the runs of this workflow with `gh run list --json`, and you find the entry whose `number` is 318.
+
+        Which field of this entry should you give to `gh run view`?
+    body:
+      options:
+        - { id: a, text: "`databaseId`" }
+        - { id: b, text: "`workflowDatabaseId`" }
+        - { id: c, text: "`headSha`" }
+        - { id: d, text: "`attempt`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The run number counts the runs of one workflow, so several workflows can have a run 318. `gh run view` expects the run ID, which is unique in the repository. In the JSON output of GitHub CLI, this ID is the field `databaseId`.
+      options:
+        b: { en: "This is the ID of the workflow `release.yml`. All its runs share the same value." }
+        c: { en: "This is the commit of the run. It can filter a list with `gh run list --commit`, but several runs can have the same commit." }
+        d: { en: "This is the number of the attempt. It is useful with `--attempt`, in addition to the run ID." }
+    references:
+      - title: gh run list
+        url: https://cli.github.com/manual/gh_run_list
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-21-04
+    objective: "2.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A step of a test job uploads large memory dumps. The team wants this step to run when step debug logging is on, and to be skipped in the other runs. Some members turn on debug logging with the repository variable `ACTIONS_STEP_DEBUG`, others with the option offered when they rerun a job.
+
+        Which condition should you set on the step?
+    body:
+      options:
+        - { id: a, text: "`if: vars.ACTIONS_STEP_DEBUG == 'true'`" }
+        - { id: b, text: "`if: github.run_attempt > 1`" }
+        - { id: c, text: "`if: runner.debug == '1'`" }
+        - { id: d, text: "`if: failure()`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `runner.debug` is set only when debug logging is enabled, and its value is then `1`. It doesn't depend on the way in which debug logging was enabled, so the condition covers the variable and the option of a rerun.
+      options:
+        a: { en: "This condition covers only the members who use the variable. The option of a rerun doesn't create or change a repository variable." }
+        b: { en: "This condition is true for each rerun, with or without debug logging, and false for a first attempt with the variable." }
+        d: { en: "This condition would suit dumps that are wanted after a failure. It says nothing about debug logging." }
+    references:
+      - title: Enabling debug logging
+        url: https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-21-05
+    objective: "2.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow starts on each push to `main`, and has no other trigger. Its only job checks out the commit of the run, builds the site and deploys it. Monday's run deployed a good version. Today's run, for a newer commit, succeeded but deployed a version with a serious defect.
+
+        Any change to `main` needs an approval that will arrive tomorrow. Monday's version must be online again within the hour. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Open Monday's run and select **Re-run all jobs**." } }
+        - { id: b, text: { en: "Open today's run and select **Re-run all jobs**." } }
+        - { id: c, text: { en: "Open a pull request that reverts today's commit." } }
+        - { id: d, text: { en: "Open the workflow and select **Run workflow** on `main`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A rerun uses the commit and the ref of the original event. Rerunning Monday's run builds and deploys Monday's commit again, without any change to `main`. The run is a few days old, well within the limit of 30 days.
+      options:
+        b: { en: "A rerun of today's run uses today's commit, so it deploys the defect again." }
+        c: { en: "The revert is the lasting correction, and it should follow. Its approval arrives tomorrow, too late for the deadline." }
+        d: { en: "This button exists only for a workflow with the `workflow_dispatch` trigger. On `main`, it would also use the newest commit, which has the defect." }
+    references:
+      - title: Re-running workflows and jobs
+        url: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-21-06
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The workflow `CI` has the triggers `on: [push, pull_request]`. Pull request 88 comes from a branch of the same repository.
+
+        ```text
+        10:00  push to the branch of 88    runs: push, pull_request
+        11:00  two other pull requests are merged into the base branch
+        11:30  push to the branch of 88    runs: push
+        ```
+
+        `CI` hasn't changed, and GitHub Actions has no incident. What should the author of pull request 88 do to get the missing run?
+    body:
+      options:
+        - { id: a, text: { en: "Push a commit whose message has no skip instruction." } }
+        - { id: b, text: { en: "Add the type `synchronize` to the event `pull_request`." } }
+        - { id: c, text: { en: "Ask a maintainer to approve the workflows of the pull request." } }
+        - { id: d, text: { en: "Merge the base branch into the branch, and resolve the conflicts." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A `pull_request` run uses a test merge of the branch with its base. When the pull request has a merge conflict, GitHub starts no `pull_request` run, while `push` runs continue. The base branch changed at 11:00, between the push that started both runs and the one that started a single run. No other cause fits these facts.
+      options:
+        a: { en: "A skip instruction in the commit message would have stopped the `push` run too. That run exists, so the message isn't the cause." }
+        b: { en: "Without `types`, `pull_request` already covers `synchronize`, the activity of a new commit. The push of 10:00 shows that it works." }
+        c: { en: "Approval mainly concerns pull requests from the forks of outside contributors. This branch is in the same repository, and its first run needed no approval." }
+    references:
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+      - title: Skipping workflow runs
+        url: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-21-07
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A workflow contains these jobs, and no `env` or `defaults` at the top level:
+
+        ```yaml
+        jobs:
+          web:
+            runs-on: ubuntu-latest
+            defaults:
+              run:
+                working-directory: web
+            env:
+              TARGET: web
+              STRICT: "no"
+            steps: &checks
+              - uses: actions/checkout@v6
+              - run: ./lint.sh
+                env:
+                  STRICT: "yes"
+              - run: ./test.sh
+          api:
+            runs-on: ubuntu-latest
+            env:
+              TARGET: api
+              STRICT: "no"
+            steps: *checks
+        ```
+
+        Which two statements describe the job `api`? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`test.sh` receives `STRICT` with the value `yes`." } }
+        - { id: b, text: { en: "`lint.sh` receives `STRICT` with the value `yes`." } }
+        - { id: c, text: { en: "`lint.sh` is searched for in the folder `web`." } }
+        - { id: d, text: { en: "`test.sh` receives `TARGET` with the value `web`." } }
+        - { id: e, text: { en: "`test.sh` is searched for at the root of the repository." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The alias repeats the node that has the anchor: the list of steps, with everything written inside it. The `env` of the step `lint.sh` is in this list, so it follows, and it wins over the `env` of the job. `defaults` is a key of the job `web`, outside the list. The job `api` has no default folder, so its scripts are started from the root of the repository.
+      options:
+        a: { en: "The `env` with `yes` belongs to the step `lint.sh` only. For `test.sh`, the value of the job applies: `no`." }
+        c: { en: "This is true in the job `web`. Its `defaults` block is beside `steps`, not inside it, so the alias doesn't bring it to `api`." }
+        d: { en: "`TARGET` is defined on each job, not in the shared steps. In `api`, its value is `api`." }
+    references:
+      - title: Reusing workflow configurations
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-21-08
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow builds an installer every night on `ubuntu-latest`. It failed on Thursday. The installer is packed by the action `example-org/pack@v3`. You compare the logs of three runs:
+
+        ```text
+                          Monday       Wednesday    Thursday
+        commit            4be12f0      4be12f0      4be12f0
+        runner image      20261207.1   20261214.2   20261214.2
+        code of pack@v3   9c1d...      9c1d...      e07a...
+        npm packages      412, locked  412, locked  412, locked
+        result            success      success      failure
+        ```
+
+        Tonight's build must succeed, and nobody has time to study the tools before then. What should you change?
+    body:
+      options:
+        - { id: a, text: { en: "Replace `ubuntu-latest` with the label of a numbered version of Ubuntu." } }
+        - { id: b, text: { en: "Replace `@v3` with the full commit SHA that Thursday's run used." } }
+        - { id: c, text: { en: "Replace `@v3` with the full commit SHA that Wednesday's run used." } }
+        - { id: d, text: { en: "Replace the version ranges of `package.json` with exact versions." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Compare the failure with the last success. Between Wednesday and Thursday, one line changes: the code behind the tag `v3` of the action. The full SHA of Wednesday's run brings back the code that worked, and it can't move. The new code can be studied later.
+      options:
+        a: { en: "This would be the lead if the image had changed with the failure. It changed between Monday and Wednesday, and Wednesday's run succeeded on the new image." }
+        b: { en: "A full SHA stops the reference from moving, but this one fixes the workflow on the code that fails." }
+        d: { en: "This would help if the installed packages differed between the runs. They are locked and identical in the three runs." }
+    references:
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+      - title: Using workflow run logs
+        url: https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-21-09
+    objective: "2.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A matrix with `fail-fast: false` has three axes. Its jobs are named `${{ matrix.os }} / ${{ matrix.node }} / ${{ matrix.tz }}`. After the first attempt of a run, a developer pushes the commit "Fix dates on Windows" to the same branch. You then select **Re-run failed jobs** in this run, not in the run of the new push:
+
+        ```text
+                                    attempt 1   attempt 2
+        ubuntu-24.04 / 22 / UTC     success
+        ubuntu-24.04 / 22 / Paris   success
+        ubuntu-24.04 / 24 / UTC     success
+        ubuntu-24.04 / 24 / Paris   failure     failure
+        windows-2025 / 22 / UTC     failure     success
+        windows-2025 / 22 / Paris   success
+        windows-2025 / 24 / UTC     success
+        windows-2025 / 24 / Paris   failure     failure
+        ```
+
+        Which two conclusions do these results support? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`windows-2025 / 22 / UTC` gave two different results for the same commit." } }
+        - { id: b, text: { en: "`windows-2025 / 22 / UTC` was corrected by the commit of the developer." } }
+        - { id: c, text: { en: "The lasting failure appears with Node.js 24, in both time zones." } }
+        - { id: d, text: { en: "The lasting failure appears when Node.js 24 and `Paris` are combined." } }
+        - { id: e, text: { en: "The lasting failure appears with the time zone `Paris`, in both versions." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A rerun keeps the commit of the original event, so both attempts tested the same code. The success of `windows-2025 / 22 / UTC` in attempt 2 therefore points to an unstable result, not to a correction. The two variants that fail twice share Node.js 24 and `Paris`, on both systems. Each of these values succeeds without the other, so the cause is their combination.
+      options:
+        b: { en: "The commit was pushed after the run had started, and a rerun doesn't include it. Only the run of the new push tests it." }
+        c: { en: "The two variants with Node.js 24 and `UTC` succeeded, on Ubuntu and on Windows." }
+        e: { en: "The two variants with Node.js 22 and `Paris` succeeded, on Ubuntu and on Windows." }
+    references:
+      - title: Re-running workflows and jobs
+        url: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs
+      - title: Running variations of jobs in a workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-21-10
+    objective: "2.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        `build.yml` runs on each push to any branch. It uploads the artifacts `site` and `report`, then runs the tests. A server publishes the site with this script:
+
+        ```bash
+        gh run download -n site -D public
+        ./publish.sh public
+        ```
+
+        Sometimes, it publishes the site of a feature branch. It must publish the site of the latest run on `main` whose tests passed. `publish.sh` reads `public/index.html`, and `index.html` is at the root of the artifact `site`.
+
+        Which two commands should replace the first line? (Choose two.) Each correct answer presents part of the solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: |
+            ```bash
+            ID=$(gh run list --workflow build.yml --branch main --status completed \
+              --limit 1 --json databaseId --jq '.[0].databaseId')
+            ```
+        - id: b
+          text: |
+            ```bash
+            ID=$(gh run list --workflow build.yml --branch main --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId')
+            ```
+        - id: c
+          text: |
+            ```bash
+            ID=$(gh run list --workflow build.yml --event push --status success \
+              --limit 1 --json databaseId --jq '.[0].databaseId')
+            ```
+        - id: d
+          text: |
+            ```bash
+            gh run download "$ID" -n site -D public
+            ```
+        - id: e
+          text: |
+            ```bash
+            gh run download "$ID" -D public
+            ```
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Without a run ID, `gh run download` looks for the artifact across the runs of the repository, whatever their branch. The first command must therefore choose the run: branch `main` and conclusion `success`. The second one must name the artifact, because a single named artifact is extracted directly in the target folder, where `publish.sh` expects `index.html`.
+      options:
+        a: { en: "`completed` includes the runs that failed. The upload comes before the tests, so a failed run also has an artifact `site`, which must not be published." }
+        c: { en: "Each run of `build.yml` comes from a push, so this filter keeps the feature branches. Only `--branch main` excludes them." }
+        e: { en: "Without `-n`, the command downloads both artifacts, each in a folder with its name. The page would be in `public/site/index.html`." }
+    references:
+      - title: gh run download
+        url: https://cli.github.com/manual/gh_run_download
+      - title: gh run list
+        url: https://cli.github.com/manual/gh_run_list
