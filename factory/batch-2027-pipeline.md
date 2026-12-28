@@ -290,3 +290,8 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-1a | 54 rewritten, 0 problem; difficulty 2/28/24, too few easy questions; both tests launched |
 | Q-gh-900-7a | 36 questions, 0 problem; GitHub Foundations bank complete |
 | RW-cism-2a tests | options only 17/48; blind check 47/48 |
+| Q-gh-200-3a | 44 questions, 0 problem |
+| RW-cism-3b | 54 rewritten, 0 problem; difficulty 5/27/22; both tests launched |
+| BV-gh-900-1 | answers received |
+| BV-gh-900-1, 2 | 294/294 confirmed, 0 ambiguous |
+| RW-cism-1a tests | options only 16/54; blind check 54/54 |

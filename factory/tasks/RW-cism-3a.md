@@ -4,7 +4,7 @@ Repository: `/home/user/Certidrill`. Read `factory/BRIEF.md`, `factory/BRIEF-EN-
 
 **The defect.** A reviewer who saw only the options, without the stem, found 97 % of the answers of this bank. The wrong options are too visibly wrong: a caricature, an extreme, a silly reason after "because", or an action nobody serious would take. The right one is always the wise one.
 
-**Your work: rewrite every question of the batch.** The facts and the keys are correct and were checked; keep the objective, the id, the file name, the difficulty (raise it if it changes) and `status: draft`.
+**Your work: rewrite every question of the batch.** The facts and the keys are correct and were checked; keep the objective, the id, the file name, the difficulty (adjust it if it changes, but keep the mix of the profile over the batch: about 20 % easy, 50 % medium, 30 % hard) and `status: draft`.
 1. For each question, name the deciding fact. If the stem has none, add one or two facts so that the best action depends on them.
 2. Rewrite the three wrong options as good professional actions that would be right in another situation, and that this stem rules out. Rewrite the right option too if its tone stands out.
 3. In at least a third of the batch, change the situation so that the usual "wise" sentence (assess first, present the options to the owner, find the cause, link to the business, a middle way) is a wrong option, and the right answer is a more direct action. The stem must justify it clearly.
