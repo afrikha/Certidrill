@@ -450,3 +450,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-200-13 | 10 questions, 0 problem |
 | Q-cisa-4a | 54 questions, 0 problem; both tests launched |
 | Q-snowpro-core-3a | 56 questions, 0 problem; both tests launched |
+| cisa-4a tests | options only 22/54 (41 %); blind check 54/54, 2 ambiguous, both stems corrected |
