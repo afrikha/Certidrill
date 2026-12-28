@@ -309,3 +309,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-900-11 q10 | five merge cases run in Git: key confirmed |
 | Q-gh-300-4a | 40 questions, 0 problem |
 | QZ-gh-900-21 | 10 questions, 0 problem |
+| RW-cism-3c | 54 rewritten, 0 problem; difficulty 13/25/16; both tests launched |
+| QZ-gh-900-12 | 10 questions, 0 problem |
