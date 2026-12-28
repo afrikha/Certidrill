@@ -144,7 +144,7 @@ Agent mode chooses the files, applies the edits and proposes terminal commands. 
 | Can chat use it to answer? | No. The file isn't listed in the references of the answer |
 | Can agent mode read it with Copilot's tools? | No, and identifiable paths in commands are checked too |
 | Can you still open, edit and commit it? | Yes. Exclusion affects Copilot, not Git or the editor |
-| How do you recognize it? | The Copilot icon has a diagonal line, and its tooltip names the setting that applies |
+| How do you recognize it? | The Copilot icon has a diagonal line, and its tooltip names the setting that applies (in Visual Studio, the same line can also mean that Copilot is disabled) |
 
 A quick test: open a file that isn't excluded and check that suggestions appear. Then make the same edit in the excluded file: none should appear. This order proves that Copilot works and that the exclusion is the cause.
 

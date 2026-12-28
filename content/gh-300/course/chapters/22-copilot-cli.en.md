@@ -26,7 +26,7 @@ It replaces an older product with a similar name:
 <!-- section: install-authenticate | objectives: 2.2.2 -->
 ## Installing, authenticating and updating
 
-Prerequisites: a Copilot plan, a supported system, and on Windows, PowerShell. Two special cases need no plan: your own model provider, and an eligible Microsoft Entra account (preview). Choose one installation method:
+Prerequisites: a Copilot plan, a supported system, and on Windows, PowerShell. Two special cases need no plan: your own model provider (without a GitHub sign-in, `/delegate` and the GitHub MCP server are then unavailable), and an eligible Microsoft Entra account (preview). Choose one installation method:
 
 ```bash
 # npm, all platforms: needs Node.js 22 or later
@@ -73,7 +73,7 @@ A personal access token must be **fine-grained**, owned by your **personal accou
 | Plan | Studies the code, asks questions, writes a plan; direct edits to project files are blocked | The change is large or the request is ambiguous |
 | Autopilot | Continues step after step until the task is done | The task is well defined and the permissions are controlled |
 
-Modes and permissions are separate. Autopilot decides whether Copilot **continues** alone; permissions decide what it may **do**. The option `--allow-all` removes approvals but doesn't start autopilot, and `--no-ask-user` only stops clarifying questions.
+Modes and permissions are separate. Autopilot decides whether Copilot **continues** alone; permissions decide what it may **do**. The option `--allow-all` removes approvals but doesn't start autopilot, and `--no-ask-user` only stops clarifying questions. In autopilot with manual approval, a request that needs an approval is denied, not displayed.
 
 The commands to recognize:
 
@@ -127,7 +127,7 @@ By default, file access is limited to the current folder, its subfolders and the
 
 Between manual approval and full permission, `/permissions assisted` lets a model approve the requests that it judges safe and asks you about the others. For strong isolation, use a sandbox: `/sandbox enable` restricts the commands on your machine, and `copilot --cloud` runs the session in an environment hosted by GitHub.
 
-> **Exam trap.** `--allow-tool` and `--available-tools` aren't synonyms. The first removes the approval prompt; the other tools remain available and can still ask. The second removes all the other tools.
+> **Exam trap.** `--allow-tool` and `--available-tools` aren't synonyms. The first removes the approval prompt; the other tools remain available and can still ask. The second removes all the other tools, and `--allow-tool` can't bring back a tool that it leaves out.
 
 <!-- section: interactive-session | objectives: 2.2.4 -->
 ## Running an interactive session

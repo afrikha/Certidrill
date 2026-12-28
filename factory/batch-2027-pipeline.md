@@ -375,3 +375,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | snowprocore-1b tests | options only 19/36 (53 %); blind check 46/47, both doubts settled for the key by Snowflake Docs |
 | gh200-2a tests | options only 26/33 (79 %, accepted: real syntax); blind check 44/44, cmd example corrected (echo keeps ERRORLEVEL) |
 | QZ-gh-300-22 | 10 questions, 0 problem |
+| gh300-2a tests (2) | options only 27/41 (66 %, was 93 %); blind check 55/55 |
+| QZ-gh-300-21 | 10 questions, 0 problem |
+| RW-gh-200-1c | 13 rewritten, 0 problem; both tests launched again on the whole batch |
