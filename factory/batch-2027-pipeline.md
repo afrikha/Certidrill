@@ -508,3 +508,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-200-52 | 10 questions, 0 problem; quizzes complete 14/14; both tests launched |
 | QZ-snowpro-core-12 | 10 questions, 0 problem |
 | QZ-pmp-11 | 10 questions, 0 problem |
+| quiz-gh-200 tests | options only 65/93 (70 %), above the 65 % target; blind check 139/140; gh200-qz-41-10 key confirmed by GitHub Docs (the repository setting overrides the organization and enterprise ones) |
+| QZ-cisa-12 | 10 questions, 0 problem |
