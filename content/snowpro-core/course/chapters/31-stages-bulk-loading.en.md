@@ -177,7 +177,7 @@ The target table keeps metadata on every file loaded into it: name, size, ETag, 
 
 Two options change this:
 
-- **`LOAD_UNCERTAIN_FILES = TRUE`** loads the files whose status is unknown and still skips those known to be loaded. Use it for an old backlog.
+- **`LOAD_UNCERTAIN_FILES = TRUE`** loads the files whose status is unknown and still skips those known to be loaded. Use it for an old backlog, after checking which files are missing: a file loaded more than 64 days ago is no longer known, so it can be loaded a second time.
 - **`FORCE = TRUE`** ignores the metadata and loads everything, so it can create duplicates. Use it for a deliberate reload.
 
 Removing files after a successful load, with `PURGE` or `REMOVE`, avoids the question and speeds up the next `COPY`, which has fewer files to check.
@@ -225,5 +225,5 @@ For CSV, also set `ERROR_ON_COLUMN_COUNT_MISMATCH = FALSE`. By default one `COPY
 - Files of 100 to 250 MB compressed; the number of files limits parallelism.
 - `COPY INTO` can reorder, omit and cast columns; it can't filter, join or aggregate.
 - Bulk default is `ABORT_STATEMENT`; Snowpipe default is `SKIP_FILE`.
-- Load metadata lasts 64 days; `LOAD_UNCERTAIN_FILES` is prudent, `FORCE` can duplicate.
+- Load metadata lasts 64 days; `LOAD_UNCERTAIN_FILES` still uses the metadata that remains, `FORCE` ignores it. Both can duplicate old files.
 - Schema evolution = table parameter + `MATCH_BY_COLUMN_NAME` + `EVOLVE SCHEMA` or `OWNERSHIP`.
