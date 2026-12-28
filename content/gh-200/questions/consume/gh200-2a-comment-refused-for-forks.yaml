@@ -1,0 +1,45 @@
+id: gh200-2a-comment-refused-for-forks
+objective: "2.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In a public repository, a workflow that starts on `pull_request` contains this job:
+
+    ```yaml
+    comment:
+      runs-on: ubuntu-latest
+      permissions:
+        contents: read
+        pull-requests: write
+      steps:
+        - uses: actions/checkout@v6
+        - run: ./post-comment.sh
+          env:
+            GH_TOKEN: ${{ github.token }}
+    ```
+
+    The script adds a comment to the pull request. It works for the team's own branches. For pull requests from forks, the run starts, and the script fails because the API refuses the write.
+
+    What is the cause?
+body:
+  options:
+    - { id: a, text: { en: "For a pull request from a fork, the run still waits for the approval of a maintainer." } }
+    - { id: b, text: { en: "For a pull request from a fork, the block `permissions` is read from the default branch." } }
+    - { id: c, text: { en: "For a pull request from a fork, `github.token` is empty like the other secrets." } }
+    - { id: d, text: { en: "For a pull request from a fork, the token is limited to read access." } }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      The `permissions` block gives write access, but GitHub then reduces it to read when a `pull_request` run comes from a fork. The same job therefore succeeds for internal branches and fails for forks.
+  options:
+    a: { en: "A run that waits for approval hasn't executed any step. Here the step ran and failed." }
+    b: { en: "That describes `pull_request_target`. With the block of the default branch, the job would have the write access." }
+    c: { en: "`GITHUB_TOKEN` is the exception: it is supplied to these runs. An empty token would also prevent reading." }
+references:
+  - title: "Events that trigger workflows"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+  - title: "Workflow syntax for GitHub Actions"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax

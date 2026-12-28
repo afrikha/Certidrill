@@ -267,3 +267,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-300-2c | launched |
 | Q-gh-300-2a | 55 questions, 0 problem |
 | options-only test, GitHub | gh-900 lots 4: 26/40; gh200-1a: 32/37 (technical knowledge, kept); gh300-1b: 31/36 (tone: RW-gh-300-1b launched) |
+| Q-gh-200-1c | 48 questions, 0 problem |
+| Q-gh-900-5a | 36 questions, 0 problem |
+| Q-gh-200-2a | 44 questions, 0 problem; two questions on the YAML merge key to settle |
