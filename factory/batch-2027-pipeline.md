@@ -507,3 +507,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cisa-11 | 10 questions, 0 problem |
 | QZ-gh-200-52 | 10 questions, 0 problem; quizzes complete 14/14; both tests launched |
 | QZ-snowpro-core-12 | 10 questions, 0 problem |
+| QZ-pmp-11 | 10 questions, 0 problem |
