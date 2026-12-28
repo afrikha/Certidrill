@@ -398,3 +398,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-1c tests | options only 17/41 (41 %); blind check 50/50 |
 | Q-cisa-2a | 56 questions, 0 problem; both tests launched |
 | snowprocore-1d tests | options only 13/32 (41 %); blind check 42/42 |
+| gh200-3b tests | options only 24/31 (77 %, accepted: real syntax); blind check 42/42 |
+| cisa-2a tests | scored |
+| QZ-cism-21 | 10 questions, 0 problem |
