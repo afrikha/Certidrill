@@ -70,10 +70,10 @@ A **decision tree** adds the initial cost of each option to the expected value o
 
 ```text
 Build in-house   60,000 + 30 % x 50,000 (rework)       = 75,000
-Buy              70,000 +  5 % x 40,000 (adaptation)   = 72,000     lower expected cost
+Buy              70,000 + 10 % x 20,000 (adaptation)   = 72,000     lower expected cost
 ```
 
-"Build" looks cheaper at first, but "buy" costs less on average. An expected value is an average, not a prediction: the project will pay 70,000 or 110,000, never exactly 72,000. An organization that can't bear a loss of 110,000 may choose differently.
+"Build" looks cheaper at first, but "buy" costs less on average. An expected value is an average, not a prediction: with "buy", the project will pay 70,000 or 90,000, never exactly 72,000. So look at the worst case too. Here it also favors buying (90,000 against 110,000); when the average and the worst case disagree, the organization's appetite for risk decides.
 
 A **simulation** gives a range of results. "80 % probability of finishing by 14 June" lets the sponsor choose a level of confidence. If the plan says 1 June and the simulation gives this date a 25 % chance, the honest message is that the date is unlikely.
 
@@ -115,7 +115,7 @@ A risk register that nobody opens protects nobody. Each important risk has:
 | Owner | One named person who follows the risk and makes sure that the response is carried out | The purchasing lead |
 | Response and date | Work that is included in the plan and the budget | Qualify a second supplier by 15 March |
 | Trigger | Early sign that the risk is about to occur | A delivery more than five days late |
-| Contingency plan | What we do if it occurs | Rent equipment for one month |
+| Contingency plan | What we do when the trigger appears or the risk occurs | Rent equipment for one month |
 | Fallback plan | What we do if the contingency plan isn't enough | Open the site with half of the sensors |
 | Status | Open, occurred, closed | Open |
 

@@ -231,3 +231,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | C-pmp-4 | chapters 27, 28, 31, 32 written, 16/16 objectives, 0 problem |
 | C-pmp-2 | chapters 14, 15, 21, 22 written, 17/17 objectives, 0 problem |
 | C-pmp-5 | chapters 33, 34 written, 9/9 objectives, 0 problem |
+| C-pmp-3 | chapters 23 to 26 written, 18/18 objectives, 0 problem; PMP course complete |
