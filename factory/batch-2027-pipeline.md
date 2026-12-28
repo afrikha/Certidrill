@@ -232,3 +232,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | C-pmp-2 | chapters 14, 15, 21, 22 written, 17/17 objectives, 0 problem |
 | C-pmp-5 | chapters 33, 34 written, 9/9 objectives, 0 problem |
 | C-pmp-3 | chapters 23 to 26 written, 18/18 objectives, 0 problem; PMP course complete |
+| Q-cism-2c | 27 questions, 0 problem |
+| Q-cism-2a | 48 questions, 0 problem |
+| Q-cism-1b | 54 questions, 0 problem |
+| Q-cism-1a | 54 questions, 0 problem |
