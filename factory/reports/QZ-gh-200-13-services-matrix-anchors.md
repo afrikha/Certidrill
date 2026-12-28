@@ -4,6 +4,7 @@ Date: 2026-12-28. 10 questions (6 `single`, 4 `multi`): 1.2.4 = 3 (2, 4, 8), 1.2
 
 ## Deduced, not stated word for word on a page
 
+- Question 3: the gradual move of a `-latest` label comes from chapter 13 (changelog announcement, read for the chapter, not reopened here). The runner reference confirms only the labels and the definition of `-latest`. The move ended in September 2025; the stem describes that period in the present tense.
 - Question 4: an `image` with the value `none` would be read as an image name. The page only says that an empty string disables the service.
 - Question 6: `continue-on-error: true` on the deployment step hides the failure from the matrix (from the definition of `conclusion`). The effect of a concurrency group on five matrix jobs comes from the default of one pending job per group; `queue: max` isn't in the option.
 - Question 9: merge keys are general YAML; GitHub documents only anchors and aliases. The stem says that the file isn't a workflow. The four expansions were checked with PyYAML, except the literal copy of `REGION`. The reference covers anchors and aliases only: no allowed host documents `<<`.
@@ -17,4 +18,4 @@ Date: 2026-12-28. 10 questions (6 `single`, 4 `multi`): 1.2.4 = 3 (2, 4, 8), 1.2
 
 ## Nearest mock-exam questions, with a different decision
 
-`gh200-1b-svc-job-in-container` and `gh200-1b-svc-port-conflict` (8: the opposite move, out of a container, with a fixed free port), `gh200-1b-matrix-max-parallel` and `gh200-1b-matrix-fail-fast-off` (6: three settings combined to stop a deployment), `gh200-2a-merged-mapping-with-its-own-env` (9: repair the merge, not predict it), `gh200-2a-repeated-step-with-an-expression` (10: the context is missing in the second job), `gh200-1b-size-by-event` and `gh200-1b-size-rounded-minutes` (7: choice of savings; grouping the jobs is a wrong option here).
+`gh200-1b-image-latest-moved` (3: the build is already adapted, so the opposite label), `gh200-1b-svc-job-in-container` and `gh200-1b-svc-port-conflict` (8: the opposite move, out of a container, with a fixed free port), `gh200-1b-matrix-max-parallel` and `gh200-1b-matrix-fail-fast-off` (6: three settings combined to stop a deployment), `gh200-2a-merged-mapping-with-its-own-env` (9: repair the merge, not predict it), `gh200-2a-repeated-step-with-an-expression` (10: the context is missing in the second job), `gh200-1b-size-by-event` and `gh200-1b-size-rounded-minutes` (7: choice of savings; grouping the jobs is a wrong option here).

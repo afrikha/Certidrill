@@ -10,3 +10,4 @@
 | cism bank | References of the rewritten questions: check that each one still supports the point tested (batch 2a did not reopen its sources) | to do after the rewrite |
 | gh-300 / 42 | Optional additions: side questions (`/btw`) in Copilot CLI, rewind is permanent (`/fork` keeps a copy), changing the model invalidates the cache (report QZ-gh-300-42) | to do with the final course pass |
 | gh-300 / 41 | Optional additions: custom instructions don't apply to inline suggestions in VS Code; base branch of a cloud agent task (report QZ-gh-300-41) | to do with the final course pass |
+| gh-300 / 51 | Optional additions: old code changed on `main` during a rewrite; a test that failed before and passes after a refactoring also shows a change; a fixed seed doesn't cover dates or `uuid4()` (report QZ-gh-300-51) | to do with the final course pass |
