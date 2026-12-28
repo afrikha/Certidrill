@@ -42,7 +42,7 @@ Vous pouvez aussi **importer** des fichiers directement dans un espace de travai
 | OneDrive professionnel ou scolaire, ou SharePoint : fichier .pbix | Les nouveaux modèles sémantiques utilisent **Restreindre les mises à jour** (Restrict updates) : les modifications n'arrivent que si le propriétaire actualise manuellement le modèle |
 | Un dossier local | Aucune : chargez de nouveau le fichier |
 
-Pour synchroniser un fichier .pbix environ toutes les heures, ouvrez les paramètres du modèle sémantique, développez **Synchroniser avec OneDrive et SharePoint** et sélectionnez **Mises à jour automatiques** (Automatic updates). Un administrateur peut bloquer ce choix. Les modèles créés avant ce paramètre gardent la synchronisation horaire (**Mises à jour par défaut**).
+Pour synchroniser un fichier .pbix environ toutes les heures, ouvrez les paramètres du modèle sémantique, développez **Synchroniser avec OneDrive et SharePoint** et sélectionnez **Mises à jour automatiques** (Automatic updates). Un administrateur peut bloquer ce choix. Les modèles antérieurs gardent la synchronisation horaire (**Mises à jour par défaut**).
 
 > **Piège d'examen.** Une nouvelle page enregistrée dans un fichier .pbix sur SharePoint n'apparaît pas d'elle-même dans le service : sélectionnez **Mises à jour automatiques**. La synchronisation ne copie que le **fichier**. Les données que le fichier importe d'une base de données ont toujours besoin d'une actualisation planifiée.
 
