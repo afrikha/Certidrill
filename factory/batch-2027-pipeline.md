@@ -492,3 +492,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-5c tests | options only 14/44 (32 %); blind check 44/44, 1 ambiguous, stem completed |
 | Q-snowpro-core-5a | 30 questions, 0 problem; both tests launched |
 | Q-snowpro-core-5b | 30 questions, 0 problem; bank complete 600/600; both tests launched |
+| Q-cisa-5b | 56 questions, 0 problem; bank complete 600/600; both tests launched |
