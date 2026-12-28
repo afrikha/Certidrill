@@ -1,0 +1,48 @@
+id: gh200-1a-deploy-after-an-optional-job
+objective: "1.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    The job `deploy` has `needs: [unit, e2e]`. For urgent fixes, `e2e` is skipped by its own `if` condition, and `deploy` is then skipped too.
+
+    `deploy` must run when `unit` succeeded and `e2e` either succeeded or was skipped. It must not run in any other case. Which condition should you set on `deploy`?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `if: ${{ always() && contains(fromJSON('["success", "skipped"]'), needs.unit.result) }}`
+    - id: b
+      text:
+        en: |-
+          `if: ${{ needs.unit.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.e2e.result) }}`
+    - id: c
+      text:
+        en: |-
+          `if: ${{ always() && needs.unit.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.e2e.result) }}`
+    - id: d
+      text:
+        en: |-
+          `if: ${{ always() && needs.unit.result == 'success' && needs.e2e.result != 'skipped' }}`
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      A skipped job causes the jobs that need it to be skipped, unless their condition contains a status function. `always()` removes the implicit `success()`, so the condition must then state exactly which results are accepted for each dependency.
+  options:
+    a:
+      en: |-
+        The result of `e2e` isn't tested, so the job would also run after a failure of `e2e`, or when `unit` is skipped.
+    b:
+      en: |-
+        Without a status function, `success()` is added to the condition. A skipped dependency then keeps the job from running.
+    d:
+      en: |-
+        This does the opposite for `e2e`: it refuses the skipped result and accepts a failure.
+references:
+  - title: "Using jobs in a workflow"
+    url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs
+  - title: "Evaluate expressions in workflows and actions"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions

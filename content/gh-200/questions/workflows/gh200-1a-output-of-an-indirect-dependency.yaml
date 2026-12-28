@@ -1,0 +1,69 @@
+id: gh200-1a-output-of-an-indirect-dependency
+objective: "1.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    The job `deploy` must use the tag computed by `build`, but only after the tests:
+
+    ```yaml
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        outputs:
+          tag: ${{ steps.meta.outputs.tag }}
+        steps:
+          - id: meta
+            run: echo "tag=v7" >> "$GITHUB_OUTPUT"
+      test:
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+          - run: echo "testing"
+      deploy:
+        needs: test
+        runs-on: ubuntu-latest
+        steps:
+          - run: echo "Deploying ${{ needs.build.outputs.tag }}"
+    ```
+
+    All the jobs succeed, but no tag appears in the message of `deploy`. What should you change?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Set `if: ${{ always() }}` on the job `deploy`.
+    - id: b
+      text:
+        en: |-
+          Set `needs: [build, test]` on the job `deploy`.
+    - id: c
+      text:
+        en: |-
+          Read `steps.meta.outputs.tag` in the job `deploy`.
+    - id: d
+      text:
+        en: |-
+          Read `jobs.build.outputs.tag` in the job `deploy`.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      The `needs` context contains only the direct dependencies of the job. `deploy` depends on `build` through `test`, which isn't enough to read its outputs. With `build` in its own `needs` list, `deploy` still waits for the tests and can read the tag.
+  options:
+    a:
+      en: |-
+        The job already runs. A condition doesn't add anything to the `needs` context.
+    c:
+      en: |-
+        The `steps` context contains only the steps of the current job.
+    d:
+      en: |-
+        The `jobs` context is only for the outputs of a reusable workflow. It isn't available in a step.
+references:
+  - title: "Contexts reference"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+  - title: "Passing information between jobs"
+    url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs

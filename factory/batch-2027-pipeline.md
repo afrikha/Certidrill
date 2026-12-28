@@ -257,3 +257,8 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-900-3b | 28 questions, 0 problem |
 | RW-cism-3a | pilot of the rewrite launched |
 | options-only baseline | psm-i 35/40, ccna 33/40, gh-900 24/40, az-900 24/40; target for CISM, CISA, PMP: 65% or less, with a normal blind check still above 95% |
+| Q-gh-300-1a | 48 questions, 0 problem; options-only test launched on this batch (responsible use = judgement) |
+| gh300-1a options-only test | 29/36 found without the stem: scenario questions to rewrite (RW-gh-300-1a) |
+| Q-gh-200-1a | 49 questions, 0 problem |
+| Q-gh-900-4b | 24 questions, 0 problem |
+| Q-gh-900-4a | 35 questions, 0 problem; chapter 41 to check: own approval of a Copilot pull request |
