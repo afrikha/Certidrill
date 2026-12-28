@@ -471,3 +471,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | pmp-2d tests | options only 11/45 (24 %); blind check 53/54, 2 ambiguous; three questions clarified |
 | Q-snowpro-core-4a | 48 questions, 0 problem; both tests launched |
 | snowprocore-4a tests | options only 19/37 (51 %); blind check 48/48, none ambiguous |
+| Q-snowpro-core-4b | 43 questions, 0 problem; both tests launched |
