@@ -552,3 +552,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cisa-53 | 10 questions, 0 problem |
 | QZ-cisa-54 | 10 questions, 0 problem |
 | QZ-pmp-33 | 10 questions, 0 problem |
+| QZ-cisa-55 | 10 questions, 0 problem; quizzes complete 17/17; both tests launched |
+| retest of 27 clarified questions | 27/27 keys found; 4 still debated, one fact added to each stem |
