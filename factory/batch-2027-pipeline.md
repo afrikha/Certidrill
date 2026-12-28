@@ -329,3 +329,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-900-32 | 10 questions, 0 problem |
 | Q-gh-300-5b | 28 questions, 0 problem; both tests launched |
 | RW-cism-4d | 36 rewritten, 0 problem; difficulty 8/17/11; both tests launched |
+| gh300-5b tests | options only 13/21 (62 %, accepted: reading code); blind check 27/28, stem clarified |
