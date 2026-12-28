@@ -1,6 +1,7 @@
 """Builds factory/course-refs/<cert>.json from lines `chapter id | address` on stdin: the title is the page's own <title>.
 Usage: python3 factory/course_refs_titles.py <cert> < list.txt   (one request per page, the tool's own identity)"""
-import html, json, re, subprocess, sys, os
+import sys; sys.path.pop(0)  # factory/queue.py would hide the standard module
+import html, json, re, subprocess, os
 from concurrent.futures import ThreadPoolExecutor
 cert = sys.argv[1]; rows = [l.strip().split(" | ") for l in sys.stdin if " | " in l]
 def title(u):

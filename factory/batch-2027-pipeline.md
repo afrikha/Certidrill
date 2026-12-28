@@ -214,3 +214,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | C-gh-300-3 | chapters 31, 41, 42, 51 written, 18/18 objectives, 0 problem |
 | C-gh-900-1 | chapters 00 to 41 written (8), 0 problem |
 | C-gh-300-2 | chapters 23 to 26 written, 0 problem; GH-300 course complete |
+| C-gh-900-2 | chapters 42 to 71 written, 24/24 objectives, 0 problem; GH-900 course complete |
