@@ -370,3 +370,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | DR-cism-program | 12 rewritten, 5 references changed, 8 close pairs left |
 | QZ-gh-300-11 | 10 questions, 0 problem |
 | Q-snowpro-core-1b | 47 questions, 0 problem; both tests launched |
+| cism-dr tests | 49 questions; options only 30/49 (61 %); blind check 49/49, 1 ambiguous (clicks-and-reports-fall) rewritten |
