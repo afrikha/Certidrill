@@ -66,3 +66,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-mla-c02-3b | 59 questions, 0 problem; 17 duplicates replaced |
 | QZ-psm-i 22, 23, 31 | 30 questions, 0 problem |
 | QZ-psm-i 32, 33, 41, 42, 51, 61, 71 | 70 questions, 0 problem; 13 quizzes complete |
+| Q-mla-c02-4a | 56 questions, 0 problem |
+| Blind check, PSM I quizzes | 130 answers |
+| Q-mla-c02-4c | 48 questions, 0 problem |
+| Q-terraform-004-1a | 37 questions, 0 problem |
+| Q-mla-c02-4b | 60 questions, 0 problem; 6 duplicates replaced; bank complete: 683 |

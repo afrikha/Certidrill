@@ -16,7 +16,7 @@ if os.environ.get("QUIZ"):  # the tools read content/<cert>/questions: a mirror 
     for f in glob.glob(f"{R}/content/{cert}/*.yaml"): shutil.copy(f, d)
     for f in glob.glob(f"{R}/content/{cert}/quizzes/*.yaml"):
         for q in yaml.safe_load(open(f))["questions"]: yaml.safe_dump(q, open(f"{d}/questions/quiz/{q['id']}.yaml", "w"), allow_unicode=True, sort_keys=False)
-run = lambda tool, *a: subprocess.run([f"{R}/node_modules/.bin/tsx", f"{R}/{tool}", *a], cwd=cwd, text=True, capture_output=True)
+run = lambda tool, *a: subprocess.run([f"{R}/node_modules/.bin/tsx", "--tsconfig", f"{R}/tsconfig.json", f"{R}/{tool}", *a], cwd=cwd, text=True, capture_output=True)
 if mode == "export":
     n = int(sys.argv[3]); sel = sys.argv[5] if len(sys.argv) > 5 else "all"
     r = run("tools/questions/export-blind.ts", "--cert", cert, sel, f"{keys}/x.md", *(["--split", str(n)] if n > 1 else []))

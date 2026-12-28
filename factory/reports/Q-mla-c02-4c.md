@@ -48,7 +48,7 @@ AWS documentation, read with `curl` on 2026-12-28. All 57 reference pages return
 - `studio-create-needs-addtags`: the page says that `AccessDenied` errors "can occur". The stem adds a script that creates the job without tags, so that only this cause fits.
 - `kms-read-and-write-keys`: `kms:Decrypt` on the output key is needed for multipart uploads only. The explanation says so.
 - `limit-long-term-key-age`, `deny-every-bearer-token`, `agent-policy-log-only`: recent features. Read the pages again before publication.
-- The course chapter 43 doesn't cover `LOG_ONLY` mode, IP addresses per training instance or `VolumeKmsKeyId` in the same detail as the questions. Not checked line by line.
+- Chapter 43 of the course doesn't mention the `LOG_ONLY` mode, `sagemaker:AddTags` or `sagemaker:ModelApprovalStatus` (text search). The three questions that use them go further than the chapter.
 
 ## Deviations
 - None on counts, types or difficulty mix.
