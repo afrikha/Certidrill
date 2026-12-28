@@ -208,3 +208,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | C-gh-300-4 | chapters 52, 61 written, 10/10 objectives, 0 problem |
 | C-cism-4 | chapters 41 to 44 written, 19/19 objectives, 0 problem |
 | C-cism-2 | chapters 21, 22, 23, 31 written, 18/18 objectives, 0 problem |
+| C-cism-1 | chapters 00, 11, 12, 13 written, 12/12 objectives, 0 problem |
+| C-cism-3 | chapters 32 to 35 written, 17/17 objectives, 0 problem; CISM course complete |
+| C-gh-300-1 | chapters 00, 11, 21, 22 written, 15/15 objectives, 0 problem |
+| C-gh-300-3 | chapters 31, 41, 42, 51 written, 18/18 objectives, 0 problem |

@@ -34,7 +34,7 @@ NIST SP 800-55 (December 2024, two volumes) distinguishes four types of measures
 | --- | --- | --- |
 | Implementation | Is it in place? | Share of applications covered by the access review |
 | Effectiveness | Does it work? | Share of departed employees whose access was removed within the agreed time; incidents caused by excessive rights |
-| Efficiency | Is it fast enough, for a reasonable effort? | Average time to correct an inappropriate right |
+| Efficiency | Is it fast enough? | Average time to correct an inappropriate right |
 | Impact | What does it bring to the organization? | Losses and penalties linked to misuse of access, compared with the cost of the control |
 
 A young program mostly measures implementation, because it has little else to measure. Once processes are stable, the emphasis moves to results and business impact. A mature program that still reports only on deployment has stopped learning.

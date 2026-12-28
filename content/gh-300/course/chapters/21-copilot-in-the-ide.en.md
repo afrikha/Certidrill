@@ -16,7 +16,7 @@ Copilot Free is only for people who have no access through an organization or an
 | Editor | Installation |
 | --- | --- |
 | VS Code | Nothing to download by hand: the first setup installs the required extensions. Sign in from the title bar, the Accounts menu or the Copilot icon in the status bar |
-| Visual Studio 2022 | Built in since version 17.10; an extension for 17.8 and 17.9. Add the GitHub account to Visual Studio |
+| Visual Studio | Built in since Visual Studio 2022 version 17.10; an extension for 17.8 and 17.9. Add the GitHub account to Visual Studio |
 | JetBrains IDEs | Install the GitHub Copilot plugin from the Marketplace, restart, then **Tools > GitHub Copilot > Login to GitHub** and enter the device code in the browser |
 | Vim and Neovim | Install the `github/copilot.vim` plugin (Node.js required), then `:Copilot setup` and `:Copilot enable` |
 | Xcode, Eclipse | Install the GitHub Copilot extension, then sign in |

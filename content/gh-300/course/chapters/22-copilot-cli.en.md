@@ -211,7 +211,7 @@ After any run, review as you would review a colleague's work: read the diff, run
 ## Key points
 
 - `copilot` is an agent in the terminal; the `gh copilot` extension stopped working in October 2025.
-- npm needs Node.js 22 or later; the other installation methods don't mention Node.js.
+- Node.js 22 or later is a prerequisite of the npm installation only.
 - Pipelines use a token in an environment variable. A personal token must be fine-grained, with Copilot Requests.
 - With a company seat, the Copilot CLI policy must be enabled; `/delegate` also needs the cloud agent policy.
 - Mode decides whether Copilot continues alone; permissions decide what it may do; deny rules always win.
