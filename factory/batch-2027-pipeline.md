@@ -339,3 +339,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh300-4 tests (2) | options only 24/51 (47 %, was 75 %); blind check 67/68, 1 ambiguous, stem clarified |
 | RW-cism-4c tests | options only 18/45; blind check 45/45, 1 ambiguous, stem clarified |
 | CISM bank, after the rewrite | options only 254/600 (42 %, was 97 % on a sample of 120); blind check 595/600; simulation 600/600 seen, 0 shortfall; 0 pair above 0.45 |
+| Q-gh-300-6a | 35 questions, 0 problem; tests with 6b |
