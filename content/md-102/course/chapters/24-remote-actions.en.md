@@ -10,7 +10,7 @@ Open **Devices > All devices**, select the device and choose the action in the t
 | Sync | Kept | Kept | Kept | Apply a new policy now |
 | Restart | Kept | Kept | Kept | Finish an update |
 | Retire | Removed | Kept | Removed | Personal device, employee leaves |
-| Wipe | Removed | Removed | Removed, unless you keep the enrollment state | Lost or stolen device, reuse |
+| Wipe | Removed | Removed, unless you keep the enrollment state (Windows) | Removed, unless you keep the enrollment state | Lost or stolen device, reuse |
 | Fresh Start | Windows reinstalled without manufacturer apps | Optional | Kept if you retain user data | Clean a PC full of preinstalled apps |
 | Autopilot Reset | Reapplied | Removed | Kept, with the Entra join | Give a PC to the next user |
 | Delete | Runs Retire or Wipe, depending on the platform | Depends | Removed at once from the list | Clean the inventory |
@@ -23,7 +23,7 @@ Open **Devices > All devices**, select the device and choose the action in the t
 
 **Wipe** options on Windows:
 
-- *Wipe device, but keep enrollment state and associated user account*: removes apps and settings, keeps the join and the enrollment.
+- *Wipe device, but keep enrollment state and associated user account*: removes apps and settings, keeps the user data, the accounts, the join and the enrollment. Don't use it for a stolen PC.
 - *Continue to wipe even if device loses power*: stops a thief from interrupting the wipe, but can leave the PC unable to start.
 
 On a Mac, Wipe asks for a six-digit PIN. On Zebra devices, it removes company data only.
@@ -98,7 +98,7 @@ Windows LAPS keeps one random password per device for one local administrator ac
 
 Prerequisites, in order:
 
-1. Enable LAPS in the Microsoft Entra ID device settings.
+1. Enable LAPS in the Microsoft Entra ID device settings (required for Entra joined devices, not for hybrid joined ones).
 2. Assign a LAPS policy (Endpoint security > Account protection) to **device groups**, with **Microsoft Entra ID** as the backup directory.
 3. Check that the device is corporate-owned, joined or hybrid joined, and online.
 
@@ -155,7 +155,7 @@ OsVersion | summarize DevicesCount = count() by OsVersion
 | `order by`, `top`, `take` | Sorts; keeps the first rows of a sort; keeps any rows up to a number |
 | `join` | Combines two entities |
 
-Only a subset of KQL is supported. The permission is **Managed devices > Query**. From a single-device query, you can start a remote action at once; from a multiple-device query, you can add all the results to a group.
+Only a subset of KQL is supported. For one device, the permission is **Managed devices > Query**; for multiple devices, the Help Desk Operator role is enough, or a custom role that can read the organization and the managed devices. From a single-device query, you can start a remote action at once; from a multiple-device query, you can add all the results to a group.
 
 > **Exam trap.** "Is the service running **right now**?" means the single-device query. The multiple-device query answers from inventory and doesn't know processes or events.
 

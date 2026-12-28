@@ -34,7 +34,7 @@ macOS and Linux have antivirus profiles too. A Mac needs the Defender for Endpoi
 
 When several policies target a device, exclusions **merge**: the device gets every path, extension and process from every policy. Other settings with different values conflict. A separate exclusions profile therefore lets you add an exclusion for one group without copying the whole policy.
 
-**Tamper protection** stops local administrators, Group Policy and scripts from turning protection off. It requires a device onboarded to Defender for Endpoint (Plan 1 or 2).
+**Tamper protection** stops local administrators, Group Policy and scripts from turning protection off. It requires a device onboarded to Defender for Endpoint (Plan 1 or 2). In recent profiles, it is the *Tamper Protection (On)* value of the **Controlled Configuration (Device)** setting.
 
 To follow up, open **Endpoint security** > **Antivirus** > **Unhealthy endpoints**, or the **Antivirus agent status** and **Detected malware** reports.
 
@@ -76,7 +76,7 @@ Reading a key requires the Entra permission `microsoft.directory/bitlockerKeys/k
 
 The **Device encryption status** report (**Devices** > **Manage devices** > **Configuration** > **Monitor**) lists the TPM version, the encryption readiness and the encryption status of the operating system drive. Data can take 24 hours to appear. *Not ready* doesn't prove that a device can't be encrypted. To block unencrypted devices, use a compliance policy.
 
-For FileVault, administrators see the key only for Macs marked as **corporate**; users find theirs on the Company Portal website.
+For FileVault, administrators see the key only for Macs marked as **corporate**; users find theirs on the Company Portal website, or in the Company Portal app on a phone.
 
 <!-- section: firewall | objectives: 3.1.3 -->
 ## Firewall policies
@@ -162,7 +162,7 @@ To block risky devices, configure in this order:
 
 The **EDR Onboarding Status** tab shows which devices are onboarded and can deploy a preconfigured policy to all Windows devices.
 
-**Security settings management** applies antivirus, firewall, ASR and EDR policies to devices onboarded to Defender but **not enrolled** in Intune, including Windows Server and Linux. They appear as managed by **MDE**. An enrolled device receives its policies through Intune and ignores this channel.
+**Security settings management** applies antivirus, firewall, ASR and EDR policies to devices onboarded to Defender but **not enrolled** in Intune, including Windows Server and Linux. Of the ASR profiles, only Attack Surface Reduction Rules works this way, not Device Control. These devices appear as managed by **MDE**. An enrolled device receives its policies through Intune and ignores this channel.
 
 > **Exam tip.** *EDR in block mode* is for devices whose primary antivirus is a third-party product: Defender Antivirus is passive, yet EDR can still remediate. It requires Defender for Endpoint Plan 2.
 

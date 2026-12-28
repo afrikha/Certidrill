@@ -34,7 +34,7 @@ macOS et Linux ont aussi des profils antivirus. Un Mac a d'abord besoin de l'app
 
 Quand plusieurs stratégies ciblent un appareil, les exclusions **fusionnent** : l'appareil reçoit tous les chemins, extensions et processus de toutes les stratégies. Les autres paramètres dont les valeurs diffèrent entrent en conflit. Un profil d'exclusions séparé permet donc d'ajouter une exclusion pour un groupe sans recopier toute la stratégie.
 
-La **protection contre les falsifications** empêche les administrateurs locaux, les stratégies de groupe et les scripts de désactiver la protection. Elle demande un appareil intégré à Defender for Endpoint (Plan 1 ou 2).
+La **protection contre les falsifications** empêche les administrateurs locaux, les stratégies de groupe et les scripts de désactiver la protection. Elle demande un appareil intégré à Defender for Endpoint (Plan 1 ou 2). Dans les profils récents, c'est la valeur *Tamper Protection (On)* du paramètre **Controlled Configuration (Device)**.
 
 Pour le suivi, ouvrez **Endpoint security** > **Antivirus** > **Unhealthy endpoints**, ou les rapports **Antivirus agent status** et **Detected malware**.
 
@@ -76,7 +76,7 @@ Lire une clé demande l'autorisation Entra `microsoft.directory/bitlockerKeys/ke
 
 Le rapport **Device encryption status** (**Devices** > **Manage devices** > **Configuration** > **Monitor**) indique la version du TPM, la préparation au chiffrement et l'état de chiffrement du lecteur du système d'exploitation. Les données peuvent mettre 24 heures à apparaître. *Not ready* ne prouve pas qu'un appareil ne peut pas être chiffré. Pour bloquer les appareils non chiffrés, utilisez une stratégie de conformité.
 
-Pour FileVault, les administrateurs ne voient la clé que pour les Mac marqués comme **appartenant à l'entreprise** ; les utilisateurs trouvent la leur sur le site web Portail d'entreprise.
+Pour FileVault, les administrateurs ne voient la clé que pour les Mac marqués comme **appartenant à l'entreprise** ; les utilisateurs trouvent la leur sur le site web Portail d'entreprise, ou dans l'application Portail d'entreprise d'un téléphone.
 
 <!-- section: firewall | objectives: 3.1.3 -->
 ## Les stratégies de pare-feu
@@ -162,7 +162,7 @@ Pour bloquer les appareils à risque, configurez dans cet ordre :
 
 L'onglet **EDR Onboarding Status** montre quels appareils sont intégrés et peut déployer une stratégie préconfigurée sur tous les appareils Windows.
 
-La **gestion des paramètres de sécurité** (security settings management) applique les stratégies antivirus, pare-feu, ASR et EDR aux appareils intégrés à Defender mais **non inscrits** dans Intune, y compris Windows Server et Linux. Ils apparaissent comme gérés par **MDE**. Un appareil inscrit reçoit ses stratégies par Intune et ignore ce canal.
+La **gestion des paramètres de sécurité** (security settings management) applique les stratégies antivirus, pare-feu, ASR et EDR aux appareils intégrés à Defender mais **non inscrits** dans Intune, y compris Windows Server et Linux. Parmi les profils ASR, seul Attack Surface Reduction Rules passe par ce canal, pas Device Control. Ces appareils apparaissent comme gérés par **MDE**. Un appareil inscrit reçoit ses stratégies par Intune et ignore ce canal.
 
 > **Conseil d'examen.** Le *mode bloc de l'EDR* (EDR in block mode) concerne les appareils dont l'antivirus principal est un produit tiers : Defender Antivirus est passif, mais l'EDR peut tout de même corriger. Il demande Defender for Endpoint Plan 2.
 

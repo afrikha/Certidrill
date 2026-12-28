@@ -10,7 +10,7 @@ Ouvrez **Appareils > Tous les appareils**, sélectionnez l'appareil et choisisse
 | Synchroniser (Sync) | Conservées | Conservées | Conservée | Appliquer une nouvelle stratégie maintenant |
 | Redémarrer (Restart) | Conservées | Conservées | Conservée | Terminer une mise à jour |
 | Mettre hors service (Retire) | Supprimées | Conservées | Supprimée | Appareil personnel, départ d'un employé |
-| Effacer (Wipe) | Supprimées | Supprimées | Supprimée, sauf si vous conservez l'état d'inscription | Appareil perdu ou volé, réutilisation |
+| Effacer (Wipe) | Supprimées | Supprimées, sauf si vous conservez l'état d'inscription (Windows) | Supprimée, sauf si vous conservez l'état d'inscription | Appareil perdu ou volé, réutilisation |
 | Redémarrage à zéro (Fresh Start) | Windows réinstallé sans les applications du fabricant | Au choix | Conservée si vous gardez les données utilisateur | Nettoyer un PC plein d'applications préinstallées |
 | Réinitialisation Autopilot (Autopilot Reset) | Réappliquées | Supprimées | Conservée, avec la jointure Entra | Donner un PC à l'utilisateur suivant |
 | Supprimer (Delete) | Lance Retire ou Wipe, selon la plateforme | Variable | Retiré aussitôt de la liste | Nettoyer l'inventaire |
@@ -23,7 +23,7 @@ Détails de **Mettre hors service** repris dans les questions :
 
 Options d'**Effacer** sur Windows :
 
-- *Effacer l'appareil, mais conserver l'état d'inscription et le compte d'utilisateur associé* : supprime les applications et les paramètres, garde la jointure et l'inscription.
+- *Effacer l'appareil, mais conserver l'état d'inscription et le compte d'utilisateur associé* : supprime les applications et les paramètres, garde les données de l'utilisateur, les comptes, la jointure et l'inscription. Ne l'utilisez pas pour un PC volé.
 - *Continuer à effacer même si l'appareil n'est plus alimenté* : empêche un voleur d'interrompre l'effacement, mais peut laisser le PC incapable de démarrer.
 
 Sur un Mac, Effacer demande un code PIN à six chiffres. Sur les appareils Zebra, l'action ne supprime que les données de l'entreprise.
@@ -98,7 +98,7 @@ Windows LAPS garde un mot de passe aléatoire par appareil pour un compte d'admi
 
 Prérequis, dans l'ordre :
 
-1. Activez LAPS dans les paramètres d'appareil de Microsoft Entra ID.
+1. Activez LAPS dans les paramètres d'appareil de Microsoft Entra ID (exigé pour les appareils joints à Entra, pas pour ceux en jointure hybride).
 2. Affectez une stratégie LAPS (Sécurité du point de terminaison > Protection du compte) à des **groupes d'appareils**, avec **Microsoft Entra ID** comme répertoire de sauvegarde.
 3. Vérifiez que l'appareil appartient à l'entreprise, est joint ou en jointure hybride, et est en ligne.
 
@@ -155,7 +155,7 @@ OsVersion | summarize DevicesCount = count() by OsVersion
 | `order by`, `top`, `take` | Trie ; garde les premières lignes d'un tri ; garde des lignes quelconques jusqu'à un nombre donné |
 | `join` | Combine deux entités |
 
-Seule une partie de KQL est prise en charge. L'autorisation est **Managed devices > Query**. Depuis une requête sur un appareil, vous pouvez lancer aussitôt une action à distance ; depuis une requête sur plusieurs appareils, vous pouvez ajouter tous les résultats à un groupe.
+Seule une partie de KQL est prise en charge. Pour un seul appareil, l'autorisation est **Managed devices > Query** ; pour plusieurs appareils, le rôle Help Desk Operator suffit, ou un rôle personnalisé qui peut lire l'organisation et les appareils gérés. Depuis une requête sur un appareil, vous pouvez lancer aussitôt une action à distance ; depuis une requête sur plusieurs appareils, vous pouvez ajouter tous les résultats à un groupe.
 
 > **Piège d'examen.** « Le service est-il en cours d'exécution **en ce moment** ? » désigne la requête sur un appareil. La requête sur plusieurs appareils répond d'après l'inventaire et ne connaît ni les processus ni les événements.
 
