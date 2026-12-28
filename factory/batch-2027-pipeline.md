@@ -415,3 +415,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh300-2c-rule-missing-in-editor | moved from VS Code to Copilot CLI: GitHub Docs and the VS Code docs disagree for editors; chapter 25 nuanced |
 | QZ-gh-300-26 | 10 questions, 0 problem |
 | gh200-4b tests | options only 32/45 (71 %, accepted: real settings); blind check 59/60, settled for the key by GitHub Docs (latest tag) |
+| QZ-cism-31 | 10 questions, 0 problem |
