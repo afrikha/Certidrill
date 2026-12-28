@@ -546,3 +546,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-snowpro-core-51 | 10 questions, 0 problem |
 | QZ-snowpro-core-52 | 10 questions, 0 problem; quizzes complete 15/15; both tests launched |
 | QZ-cisa-52 | 10 questions, 0 problem |
+| QZ-cisa-51 | 10 questions, 0 problem |

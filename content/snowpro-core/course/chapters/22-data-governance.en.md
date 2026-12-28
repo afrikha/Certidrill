@@ -66,7 +66,7 @@ These policies accept the query only in a form that reveals less.
 | Requirement | Policy | Effect |
 | --- | --- | --- |
 | Analysts may get statistics, never individual rows | **Aggregation policy** | Queries must aggregate, with a minimum group size |
-| A column may be used to filter or join, never displayed | **Projection policy** | The column cannot appear in the final result |
+| A column may be used to filter or join, never displayed | **Projection policy** | The column cannot appear in the final result: the query fails, or returns `NULL` if the policy says `ENFORCEMENT => 'NULLIFY'` |
 | Partners may only see the rows that match their own data | **Join policy** | The query must join the table on an allowed column |
 
 ```sql
@@ -84,7 +84,7 @@ A projection policy hides the value but still allows a filter on it. Someone who
 <!-- section: tags | objectives: 2.3.4 -->
 ## Tags: inheritance and propagation
 
-A **tag** is a schema object. You attach it to other objects with a string value, for example `cost_center = 'finance'`. An object accepts up to **50** tags, and `ALLOWED_VALUES` can limit the values.
+A **tag** is a schema object. You attach it to other objects with a string value, for example `cost_center = 'finance'`. An object accepts up to **50** tags (for a table, 50 more different tags on all its columns together), and `ALLOWED_VALUES` can limit the values.
 
 ```sql
 CREATE TAG gov.tags.sensitivity
@@ -126,7 +126,7 @@ Then choose the tool by the question asked:
 | Which views break if I drop or rename this table? | `OBJECT_DEPENDENCIES` |
 | Where does this column come from, and where does it go? Show it as a graph | **Lineage** in Snowsight |
 
-`ACCESS_HISTORY` keeps **one year** in `ACCOUNT_USAGE`, with a delay of up to 3 hours. Its column `direct_objects_accessed` names what the query mentions (a view), `base_objects_accessed` the tables underneath, and `objects_modified` what was written. Classification, access history and lineage require Enterprise Edition.
+`ACCESS_HISTORY` keeps **one year** in `ACCOUNT_USAGE`, with a delay of up to 3 hours. Its column `direct_objects_accessed` names what the query mentions (a view), `base_objects_accessed` the tables underneath, and `objects_modified` what was written. Failed queries aren't there: look for them in `QUERY_HISTORY`. Classification, access history and lineage require Enterprise Edition.
 
 > **Exam trap.** `QUERY_HISTORY` gives the text of the queries. To prove access to a column, including through a view, use `ACCESS_HISTORY`.
 

@@ -135,7 +135,7 @@ A share stays in its region, since nothing is copied. To reach a consumer elsewh
 | | Cross-Cloud Auto-Fulfillment | Replication by hand |
 | --- | --- | --- |
 | Works with | Listings | Direct shares, and free or trial Marketplace listings |
-| Your work | Turn it on for the listing and set a refresh frequency | An account in each region, a replication group with the databases and shares, a refresh schedule, then the consumers added to the share there |
+| Your work | Turn it on for the listing and set a refresh frequency | An account in each region, a replication group with the shares and **every** database that the shared views read, a refresh schedule, then the consumers added to the share there |
 | Extra accounts | None: Snowflake manages a secure area in each region | One per region |
 | When data is copied | When a consumer in the region gets the listing | At each refresh |
 | Billed to the provider | Compute, storage and transfer | Compute, storage and transfer |
@@ -159,7 +159,7 @@ Refreshes run at an interval (up to 8 days), on a schedule or on demand. Private
 
 **Clean room.** With a share or a listing, the consumer writes any query on the shared objects. In a Snowflake Data Clean Room, collaborators mainly run approved **templates** on the data offered, and the data provider decides which analyses are allowed. Typical case: a retailer and an advertiser measure how many customers they have in common, without exchanging lists. Three roles share the work: the owner creates the collaboration, data providers bring data, analysis runners run the templates and pay for the analysis. Data providers need the Enterprise edition, while owners and analysis runners can use Standard.
 
-**Native App.** The provider builds an **application package**: a manifest file, a setup script, code and possibly shared data. It publishes the package through a private or Marketplace listing, free or paid. The consumer installs the application in its own account, where the setup script creates the objects, and grants it the privileges it asks for. The consumer's data stays in the consumer's account. The provider can release versions and patches.
+**Native App.** The provider builds an **application package**: a manifest file, a setup script, code and possibly shared data. It publishes the package through a private or Marketplace listing, free or paid. The consumer installs the application in its own account, where the setup script creates the objects, and grants it the privileges it asks for: without them, the application can't read the consumer's tables. The consumer's data stays in the consumer's account. The provider can release versions and patches.
 
 > **Exam tip.** Look for the decisive words. "Same region, known accounts" is a direct share. "Monetize" or "other region" is a listing. "Without exposing rows" is a clean room. "Business logic" or "install" is a Native App.
 

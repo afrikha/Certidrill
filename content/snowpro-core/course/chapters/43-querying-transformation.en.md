@@ -49,7 +49,7 @@ A **window function** computes over a group of rows but keeps each row, unlike `
 | `RANK()` | 1, 2, 2, 4: gap after a tie |
 | `DENSE_RANK()` | 1, 2, 2, 3: no gap |
 
-`SUM(amount) OVER (PARTITION BY region ORDER BY sold_at)` is a running total, because an `ORDER BY` in the window makes the default frame stop at the current row. Without that `ORDER BY`, each row gets the total of the region.
+`SUM(amount) OVER (PARTITION BY region ORDER BY sold_at)` is a running total, because an `ORDER BY` in the window makes the default frame stop at the current row. This frame is a `RANGE`: rows with the same `ORDER BY` value are added together. Write `ROWS` for a strict row-by-row total. Without that `ORDER BY`, each row gets the total of the region.
 
 **QUALIFY** filters on the result of a window function, as `HAVING` does for `GROUP BY`. The classic use is to keep the latest version of each record:
 
