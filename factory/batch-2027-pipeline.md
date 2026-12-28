@@ -203,3 +203,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | A-cisa | 5 domains, 75 objectives, 18 chapters, 600 questions planned; PCAOB standards added as sources for auditing |
 | A-snowpro-core | 5 domains, 89 objectives, 16 chapters, 600 questions planned; weights and format from third parties |
 | A-gh-200 | 5 domains, 62 objectives, 15 chapters, 600 questions planned |
+| A-gh-900 | 7 domains, 58 objectives, 13 chapters, 440 questions planned |

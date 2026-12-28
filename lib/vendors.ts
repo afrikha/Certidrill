@@ -369,7 +369,7 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     docsName: "GitHub Docs",
     // GitHub's documentation (CC BY 4.0) and blog; the study guides and modules on Microsoft Learn; Git, dev containers,
     // VS Code and the Model Context Protocol, which the exams name; the supply chain standards of GH-200 (SLSA, Sigstore).
-    docsHosts: ["docs.github.com", "github.blog", "cli.github.com", "github.com", "learn.microsoft.com", "git-scm.com", "containers.dev", "code.visualstudio.com", "modelcontextprotocol.io", "slsa.dev", "docs.sigstore.dev", "opensource.org", "choosealicense.com"],
+    docsHosts: ["docs.github.com", "github.blog", "blog.github.com", "cli.github.com", "github.com", "learn.microsoft.com", "git-scm.com", "containers.dev", "code.visualstudio.com", "modelcontextprotocol.io", "slsa.dev", "docs.sigstore.dev", "opensource.org", "choosealicense.com"],
     // github.com is shared: only GitHub's own repositories.
     docsPaths: { "github.com": ["/actions/", "/github/", "/cli/"], "git-scm.com": ["/docs", "/book/"], "code.visualstudio.com": ["/docs/"] },
     // English only: the exams are not offered in French.
