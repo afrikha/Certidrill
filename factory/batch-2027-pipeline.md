@@ -369,3 +369,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ gh-900 blind | 119/120; 1 question had wrong dates (51-10), corrected |
 | DR-cism-program | 12 rewritten, 5 references changed, 8 close pairs left |
 | QZ-gh-300-11 | 10 questions, 0 problem |
+| Q-snowpro-core-1b | 47 questions, 0 problem; both tests launched |
