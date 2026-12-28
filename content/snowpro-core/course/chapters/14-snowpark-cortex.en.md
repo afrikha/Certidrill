@@ -56,7 +56,7 @@ In both cases, the SQL queries of the app run on a warehouse.
 | Job service (`EXECUTE JOB SERVICE`) | Containers that end when the work is done |
 | Service function | Calls the service from a SQL query |
 
-A YAML specification describes the containers. The cost comes from the compute pool, not from a warehouse. A container that has to call an outside address needs an **external access integration**.
+A YAML specification describes the containers. The cost comes from the compute pool, not from a warehouse: an idle pool is billed until it suspends itself, after one hour by default (`AUTO_SUSPEND_SECS`). A container that has to call an outside address needs an **external access integration**.
 
 <!-- section: ai-functions | objectives: 1.4.3 -->
 ## Cortex AI Functions: pick by need
@@ -116,7 +116,9 @@ CREATE CORTEX SEARCH SERVICE support.public.manual_search
 AS (SELECT chunk_text, product, language FROM support.public.manual_chunks);
 ```
 
-`ON` names the text to search, `ATTRIBUTES` the columns usable as filters, and `TARGET_LAG` how far the index may be behind its source. Split long documents into chunks first (512 tokens at most is the recommendation). A search service is the retrieval part of a **RAG** application: the passages found are handed to a model as context. It also has a serving cost, based on the volume indexed, that runs **even when nobody searches**.
+`ON` names the text to search, `ATTRIBUTES` the columns usable as filters, and `TARGET_LAG` how far the index may be behind its source. Split long documents into chunks first (512 tokens at most is the recommendation). A search service is the retrieval part of a **RAG** application: the passages found are handed to a model as context. It also has a serving cost, based on the volume indexed, that runs **even when nobody searches**, unless you set `AUTO_SUSPEND` on the service.
+
+A search service works with its **owner's rights**. A person who may use it can find passages that a row access policy would hide from them in the source table. If each group must see only its own documents, build one service per group, or filter in the application.
 
 A **semantic view** is a schema object that gives business meaning to tables: logical tables, relationships, dimensions, facts, metrics and verified queries. It is how Cortex Analyst learns that "margin" means a specific formula. The generated SQL runs on your warehouse, under the access rules of the role, so masking and row access policies still apply. Older YAML model files on a stage remain supported.
 
