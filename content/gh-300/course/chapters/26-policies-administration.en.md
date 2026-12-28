@@ -59,7 +59,7 @@ Each large feature has its own switch: chat in the IDE, agent mode in the IDE, C
 **Enabling code review for an organization**
 
 1. Open **Settings > Copilot > Policies**.
-2. Set **Copilot code review** to *Enabled*. Members with a seat can now request reviews.
+2. Set **Copilot code review** to *Enabled*. Members with a seat can now request reviews. This setting concerns reviews on GitHub.com and in GitHub Mobile.
 3. For members without a license, also enable **paid usage of AI credits** and the option that allows reviews without a Copilot license. These reviews work on GitHub.com, not in the IDE.
 4. To start reviews without a request, create a **ruleset** with **Automatically request Copilot code review**.
 
@@ -67,7 +67,7 @@ Each large feature has its own switch: chat in the IDE, agent mode in the IDE, C
 
 Other policies adjust behavior, and they don't reach every surface:
 
-| Policy | IDEs | Copilot CLI | Cloud, on GitHub Actions | Cloud sandbox | Code review |
+| Policy | IDEs | Copilot CLI and the GitHub Copilot app | Cloud, on GitHub Actions | Cloud sandbox | Code review |
 | --- | --- | --- | --- | --- | --- |
 | MCP servers in Copilot | Yes | Yes | Yes | Yes | Yes |
 | Content exclusion | Yes, varies by IDE | Yes | Yes | Yes | Yes |
