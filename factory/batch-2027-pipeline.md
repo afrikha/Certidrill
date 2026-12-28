@@ -359,3 +359,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh300-2c tests | options only 22/32 (69 %, accepted: product knowledge); blind check 41/42, settled for the key by GitHub Docs |
 | QZ-gh-900-62 | 10 questions, 0 problem |
 | Q-cisa-1a | 60 questions, 0 problem; both tests launched |
+| pmp-1a tests | options only 18/41 (44 %); blind check 49/50, 1 ambiguous, 2 questions clarified |
