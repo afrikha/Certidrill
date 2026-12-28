@@ -44,6 +44,7 @@ Dix examens simulés par certification. Ces contrôles ne remplacent pas la rele
 
 ## 5. Marques et textes juridiques : décisions du propriétaire
 
+- **Mentions légales et CGV, Cisco** : elles ne nomment pas Cisco, alors que ses 35 certifications étaient en ligne le 24/12/2026. La non-affiliation à Cisco ne figure que dans les textes de l'éditeur (`vendors.cisco.trademark`). À compléter avec la même mise à jour.
 - **Mentions légales et CGV** : elles ne nomment pas encore HashiCorp ni Scrum.org. À compléter avant d'activer `terraform-004` ou `psm-i`, avec une nouvelle `TERMS_VERSION`.
 - **HashiCorp** : l'usage du nom pour désigner l'examen est admis par sa politique de marques.
 - **Scrum.org** : sa politique restreint l'usage commercial de ses marques. Une confirmation écrite est conseillée avant la vente. Son site interdit l'extraction automatique : la seule source du contenu est le Scrum Guide (CC BY-SA 4.0).
