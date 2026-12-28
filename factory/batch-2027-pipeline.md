@@ -81,3 +81,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-terraform-004-4b | 45 questions, 0 problem |
 | Q-terraform-004-4c | 44 questions, 0 problem |
 | Q-terraform-004-6a | 37 questions, 0 problem |
+| F-mla-c02 | 16 questions replaced, chapters and references completed |
+| BLIND-mla-c02-lot1 | launched (Sonnet) |
