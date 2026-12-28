@@ -33,7 +33,7 @@ Limits to know:
 - A share gives `USAGE` on a **single** database. A secure view in it can read other databases of the account, if each of them receives `REFERENCE_USAGE` to the share **before** the view is granted.
 - An object created later isn't shared by itself, even if it replaces an object of the same name: grant it again. Future grants don't work on a share.
 - The consumer creates **one** database per share, and can't clone it, replicate it or use Time Travel on it.
-- The provider needs `ACCOUNTADMIN` or the `CREATE SHARE` privilege, the consumer `ACCOUNTADMIN` or `IMPORT SHARE`.
+- The provider needs `ACCOUNTADMIN` or the `CREATE SHARE` privilege, the consumer `ACCOUNTADMIN` or `IMPORT SHARE`. A role with `CREATE SHARE` owns the share that it creates, but to add consumer accounts it also needs `MANAGE SHARE TARGET` on the account.
 - A direct share reaches accounts of the **same region** only.
 
 > **Exam trap.** After `CREATE DATABASE ... FROM SHARE`, only the role that created the database can read it. The other roles need `IMPORTED PRIVILEGES`, not a `SELECT` on each table.
