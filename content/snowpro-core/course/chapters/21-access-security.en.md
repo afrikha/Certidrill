@@ -122,7 +122,7 @@ A session has one **primary role** and possibly **secondary roles**:
 | Multifactor | **Required with a password** | Does not apply |
 | Methods | Single sign-on, password with MFA, others | Key pair, OAuth, programmatic access token, workload identity federation |
 
-`LEGACY_SERVICE` lets an old application keep a password during a migration. It is being removed, so it is never the target design.
+`LEGACY_SERVICE` lets an old application keep a password during a migration. It is being deprecated, so it is never the target design.
 
 **MFA** methods are a passkey, an authenticator app, or Duo. With single sign-on, the identity provider normally handles MFA; an authentication policy can require the Snowflake factor too. For a user who lost a phone, an administrator opens a short window instead of deleting the account:
 

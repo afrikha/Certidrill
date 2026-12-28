@@ -24,7 +24,7 @@ Evaluation is **lazy**:
 
 Your own functions can be registered as UDFs or stored procedures. Their code is uploaded and runs on the server side, next to the data. A procedure registered from Snowpark is **temporary** by default. A permanent one needs `is_permanent=True` and a stage location for the code.
 
-Compared with a separate Spark cluster and a connector, there is no second cluster to run and little data to move. When a step such as model training needs a lot of memory on one node, use a **Snowpark-optimized warehouse**: by default it offers 16 times the memory per node of a standard one.
+Unlike a Spark cluster with a connector, there is no second cluster to run. When a step such as model training needs a lot of memory on one node, use a **Snowpark-optimized warehouse**: by default it offers 16 times the memory per node of a standard one.
 
 > **Exam trap.** A script that chains five transformations and shows no query in the history is not broken. No action has been called yet.
 
@@ -44,7 +44,7 @@ Compared with a separate Spark cluster and a connector, there is no second clust
 
 In both cases, the SQL queries of the app run on a warehouse.
 
-**Notebooks in Workspaces.** They are compatible with Jupyter and run in a prebuilt container on a CPU or GPU **compute pool**, through a notebook service that belongs to one user. Workspaces can be connected to a Git repository, and notebooks can be scheduled. They replace the legacy notebooks.
+**Notebooks in Workspaces.** They are compatible with Jupyter and run in a prebuilt container on a CPU or GPU **compute pool**, through a notebook service that belongs to one user. Workspaces can be connected to a Git repository, and notebooks can be scheduled. They replace legacy notebooks.
 
 **Snowpark Container Services** runs OCI images. Its objects are:
 
@@ -61,7 +61,7 @@ A YAML specification describes the containers. The cost comes from the compute p
 <!-- section: ai-functions | objectives: 1.4.3 -->
 ## Cortex AI Functions: pick by need
 
-**Cortex AI Functions** call language models from SQL (or Python), row by row or across rows. The models are hosted by Snowflake, so there is no API key to manage and no pipeline to build.
+**Cortex AI Functions** call language models from SQL (or Python), row by row or across rows. Snowflake hosts the models: no API key to manage.
 
 | Stated need | Function |
 | --- | --- |
@@ -132,8 +132,6 @@ A **Cortex Agent** handles a question that needs several steps or several source
 | **Cortex Agents** | Teams that build an assistant | The configurable engine, called by REST or SQL |
 | **Snowflake CoWork** (earlier name: Snowflake Intelligence) | **Business users** | A ready-made conversational application that queries data through agents and draws charts |
 | **CoCo** (earlier name: Cortex Code) | **Developers, data engineers, administrators** | A coding assistant in Snowsight, on the desktop and in a command line: writes and explains SQL, notebooks and pipelines |
-
-Data stays governed in all three: the answer depends on what the user's role can read.
 
 > **Exam tip.** Single source, documents: Cortex Search. Single source, tables: Cortex Analyst. Both in one conversation: a Cortex Agent.
 

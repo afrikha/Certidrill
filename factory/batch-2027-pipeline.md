@@ -221,3 +221,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | C-cisa-2 | chapters 21, 22, 23, 31 written, 19/19 objectives, 0 problem |
 | C-cisa-4 | chapters 44, 51, 52, 53 written, 18/18 objectives, 0 problem; CISA course complete |
 | C-snowpro-core-1 | chapters 00, 11, 12, 13 written, 0 problem |
+| C-snowpro-core-3 | chapters 31, 32, 33, 41 written, 0 problem |
+| C-snowpro-core-2 | chapters 14, 21, 22, 23 written, 27/27 objectives, 0 problem |
