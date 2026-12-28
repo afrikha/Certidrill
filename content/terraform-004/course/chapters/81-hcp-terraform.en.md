@@ -41,7 +41,7 @@ A run goes through its stages in a fixed order. Optional stages appear only if t
 - Merging starts a real run. It waits for "Confirm & Apply", unless auto-apply is enabled.
 - A new workspace ignores webhooks until a first run has been started by hand.
 
-**With the CLI:** the directory is uploaded, the run executes remotely and the output is displayed in your terminal. A `.terraformignore` file excludes files from the upload. Provider credentials must be in the **workspace**: those of your shell do not follow.
+**With the CLI:** the directory is uploaded, the run executes remotely and the output is displayed in your terminal. A `.terraformignore` file excludes files from the upload. Provider credentials must be in the **workspace**: those of your shell do not follow. The exception is `TF_VAR_` variables: with the CLI workflow, those of your shell are used, and they override the variables of the workspace.
 
 - `terraform plan` gives a speculative plan, even on a workspace linked to a repository.
 - `terraform apply` is accepted only if the workspace is **not** linked to a repository. Otherwise the change must go through a merge.

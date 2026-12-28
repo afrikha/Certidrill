@@ -125,3 +125,7 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | F-pl-300 | launched |
 | QZ-terraform-004 41, 42 | 0 problem |
 | QZ-terraform-004 11, 21, 31, 32 | 0 problem; chapter 32: `removed` needs an apply before destroy |
+| QZ-terraform-004 81 | 0 problem |
+| QZ-terraform-004 43, 51 | 0 problem |
+| QZ-terraform-004 61, 71 | 0 problem; the 11 quizzes are written |
+| K-pl-300-cs1 | 3 cases, 16 questions, 0 problem |

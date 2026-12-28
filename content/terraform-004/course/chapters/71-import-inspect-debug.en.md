@@ -155,7 +155,7 @@ terraform show -json release.tfplan
 
 An output just added to the code is not found until the next `terraform apply`, because the command reads the state, not the configuration.
 
-> **Exam trap.** `sensitive = true` hides less than it seems. `terraform output db_password`, `-raw`, `-json` and `terraform show -json` all print the value **in plain text**. Only the general list and the readable display hide it.
+> **Exam trap.** `sensitive = true` hides less than it seems. `terraform output db_password`, `-raw`, `-json` and `terraform show -json` all print the value **in plain text**. The general list hides it. `terraform show` hides the attributes that Terraform or the provider marks as sensitive, but a copy of the value in another attribute can appear in plain text.
 
 Two confusions to avoid: `terraform state list` shows what is in the **state**, so a resource that is written but not yet applied is absent. And none of these commands questions the provider: to compare with reality, use `terraform plan` or `terraform plan -refresh-only`.
 
