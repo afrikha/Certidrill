@@ -360,3 +360,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-900-62 | 10 questions, 0 problem |
 | Q-cisa-1a | 60 questions, 0 problem; both tests launched |
 | pmp-1a tests | options only 18/41 (44 %); blind check 49/50, 1 ambiguous, 2 questions clarified |
+| gh200-1a tests | options only 31/37 (84 %, accepted: real syntax to know); blind check 49/49 |
+| gh200-1b tests | blind check 49/49 |
