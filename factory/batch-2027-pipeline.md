@@ -497,3 +497,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | snowprocore-5b tests | options only 12/23 (52 %); blind check 30/30, none ambiguous |
 | cisa-5b tests | options only 19/56 (34 %); blind check 56/56, none ambiguous |
 | Q-pmp-3b | 50 questions, 0 problem; both tests launched |
+| Q-pmp-3c | 50 questions, 0 problem; both tests launched |

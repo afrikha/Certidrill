@@ -7,7 +7,7 @@
 - Reversed answers: a signed instruction rather than volunteers (a-department-that-applies-instructions), the director rather than the team leaders (three-hundred-new-desks), an old system closed although some still use it (the-old-accounting-system), a trial abandoned although the defects fell by 40 % (checks-by-two-people), a lesson not followed because its cause has gone (twelve-weeks-ahead), no change after a competitor's launch (a-thermometer-for-private-homes), action on a mere draft rule (an-opening-before-the-vote).
 - Nine questions need a short calculation or a count of dates: three-scores-to-multiply, between-new-hours-and-the-peak, seven-hundred-files-that-month, two-days-for-improvements, checks-by-two-people, twelve-weeks-ahead, four-panels-for-a-roof, an-opening-before-the-vote, a-duty-on-imported-motors.
 - The correct option is never strictly the longest in the 41 single questions.
-- The author reread the options without the stems and rewrote seven questions. This isn't a blind test: the author knows the answers. Neither of the two official tests has been run.
+- The author reread the options without the stems and changed nine questions. This isn't a blind test: the author knows the answers. Neither of the two official tests has been run.
 - Answers that may still be guessed without the stem: paid-by-the-call, nobody-will-need-me, forty-shops-forty-owners, on-the-third-day-of-a-sprint, a-supplier-with-moods, a-card-that-will-no-longer-be-made.
 
 ## Comparison with the other batches
