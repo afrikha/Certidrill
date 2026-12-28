@@ -28,7 +28,9 @@ if mode == "export":
         print(f"{pub}/lot{i}.md", len(ids), "questions")
 else:
     for f in sorted(glob.glob(f"{keys}/ids*.json")):
-        i = re.search(r"ids(\d+)", f).group(1); ids = json.load(open(f)); a = json.load(open(f"{pub}/answers{i}.json"))
+        i = re.search(r"ids(\d+)", f).group(1)
+        if not os.path.exists(f"{pub}/answers{i}.json"): print(f"== lot {i}: no answers yet"); continue
+        ids = json.load(open(f)); a = json.load(open(f"{pub}/answers{i}.json"))
         print(f"== lot {i}: {len(a)}/{len(ids)} answers, missing {sorted(set(ids) - set(a))[:9]}")
         json.dump({ids[q]: v for q, v in a.items() if q in ids}, open(f"{keys}/real{i}.json", "w"))
         r = run("tools/questions/compare-blind.ts", "--cert", cert, f"{keys}/real{i}.json", "--map", f"{keys}/map{i}.json", "--out", f"{keys}/gaps{i}.json")

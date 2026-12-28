@@ -15,3 +15,4 @@ Write `content/md-102/quizzes/24-remote-actions.yaml`: 10 questions, ids `md102-
 Check: `npx tsx factory/check-quiz.ts md-102 24-remote-actions` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity, French) and re-run the check.
 
 Write only the quiz file and `factory/reports/QZ-md-102-24-remote-actions.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
+- Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/QZ-md-102-24-remote-actions/` (create it); other agents work at the same time.

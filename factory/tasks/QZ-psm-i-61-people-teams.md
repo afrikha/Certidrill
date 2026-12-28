@@ -16,3 +16,4 @@ Write `content/psm-i/quizzes/61-people-teams.yaml`: 10 questions, ids `psmi-qz-6
 Check: `npx tsx factory/check-quiz.ts psm-i 61-people-teams` → 0 problem(s), no warning. Then reread as a candidate (increasing difficulty, giveaways, ambiguity) and re-run the check.
 
 Write only the quiz file and `factory/reports/QZ-psm-i-61-people-teams.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
+- Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/QZ-psm-i-61-people-teams/` (create it); other agents work at the same time.

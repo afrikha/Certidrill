@@ -28,3 +28,4 @@ Check: `CERT=mla-c02 npx tsx factory/validate.ts --prefix mlac02-4b-` → `0 pro
 - Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
 - Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
 - Read the "points for question writers" and "contradictions" of the `factory/reports/C-mla-c02-*.md` reports first: no question may depend on a fact they mark as unverified or contradictory, unless you verify it yourself on a current AWS page. No commercial comparison of model brands.
+- Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/Q-mla-c02-4b/` (create it); other agents work at the same time.

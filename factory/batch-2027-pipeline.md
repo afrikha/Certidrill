@@ -49,3 +49,10 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-psm-i-5a | 42 questions, 0 problem |
 | Q-psm-i-6a | 42 questions, 0 problem |
 | Q-psm-i-7a | 42 questions, 0 problem; bank complete: 420 |
+| Q-mla-c02-1a | 48 questions, 0 problem |
+| Q-mla-c02-1c | 53 questions, 0 problem; to recheck: Glue dynamic rules in chapter 13 |
+| Q-mla-c02-1d | 42 questions, 0 problem |
+| B-psm-i-1, B-psm-i-2 | 280 blind answers |
+| B-psm-i-3 | 140 blind answers |
+| Q-mla-c02-1b | 48 questions, 0 problem; domain data complete |
+- To do in the MLA-C02 correction pass: replace `mlac02-1b-firehose-csv-to-parquet` (repeats `mlac02-1a-csv-stream-to-parquet`); run `factory/dups.py mla-c02` on the full bank (batches 2a, 3a, 3b, 3c, 4a, 4b, 4c started without the duplicate rule).
