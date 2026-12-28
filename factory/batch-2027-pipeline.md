@@ -368,3 +368,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh200-1c tests | options only 33/36 (92 %): 13 questions to rewrite (RW-gh-200-1c); blind check 48/48 |
 | QZ gh-900 blind | 119/120; 1 question had wrong dates (51-10), corrected |
 | DR-cism-program | 12 rewritten, 5 references changed, 8 close pairs left |
+| QZ-gh-300-11 | 10 questions, 0 problem |
