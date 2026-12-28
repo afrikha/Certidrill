@@ -502,3 +502,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-pmp-3d | 37 questions, 0 problem; bank complete 720/720; both tests launched |
 | pmp-3b tests | options only 15/41 (37 %); blind check 50/50, none ambiguous |
 | pmp-3c tests | options only 15/41 (37 %); blind check 50/50, none ambiguous |
+| pmp-3d tests | options only 15/31 (48 %); blind check 37/37, 2 ambiguous, both clarified |
+| QZ-gh-200-51 | 10 questions, 0 problem |
