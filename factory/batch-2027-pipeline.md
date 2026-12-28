@@ -262,3 +262,8 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-200-1a | 49 questions, 0 problem |
 | Q-gh-900-4b | 24 questions, 0 problem |
 | Q-gh-900-4a | 35 questions, 0 problem; chapter 41 to check: own approval of a Copilot pull request |
+| Q-gh-300-1b | 48 questions, 0 problem; written before rule 19: options-only test next |
+| Q-gh-200-1b | 49 questions, 0 problem |
+| Q-gh-300-2c | launched |
+| Q-gh-300-2a | 55 questions, 0 problem |
+| options-only test, GitHub | gh-900 lots 4: 26/40; gh200-1a: 32/37 (technical knowledge, kept); gh300-1b: 31/36 (tone: RW-gh-300-1b launched) |

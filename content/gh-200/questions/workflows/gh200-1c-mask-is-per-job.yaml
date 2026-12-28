@@ -1,0 +1,47 @@
+id: gh200-1c-mask-is-per-job
+objective: "1.2.11"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The job `issue` creates a token, masks it with `add-mask`, saves it in an external secret store and outputs its handle. The job `deploy` runs these commands with the handle:
+
+    ```bash
+    token="$(store-cli read "$HANDLE")"
+    ./deploy.sh --verbose
+    ```
+
+    `deploy.sh` retrieves the same token and prints it. The log of `deploy` shows it in clear text.
+
+    What is the cause?
+body:
+  options:
+  - id: a
+    text:
+      en: "The handle should have been masked in `issue` in place of the token."
+  - id: b
+    text:
+      en: "Only values stored as GitHub secrets can be masked in a job that has `needs`."
+  - id: c
+    text:
+      en: "The mask set in `issue` doesn't exist in `deploy`, which has to mask the token again."
+  - id: d
+    text:
+      en: "A mask applies only to values that are written to `GITHUB_OUTPUT` afterwards."
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: |
+      A mask is registered once per value and per job, on the runner that executes the job. `deploy` has another runner, which doesn't know the token. It must call `add-mask` right after it reads the value from the store, before any script prints it.
+  options:
+    a:
+      en: "The handle isn't sensitive. If it were masked, the job output that carries it would be dropped."
+    b:
+      en: "`add-mask` accepts any value in any job. `needs` has no effect on masking."
+    d:
+      en: "A mask applies to everything that the job writes to its log, whatever the file or variable used."
+references:
+- title: "Workflow commands for GitHub Actions"
+  url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
