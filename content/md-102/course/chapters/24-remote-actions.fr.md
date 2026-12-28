@@ -179,7 +179,7 @@ Un téléphone non inscrit avec des applications protégées n'a pas d'objet app
 | Résumé, Appareils | Quels appareils, et sont-ils conformes ? |
 | Groupes, Stratégie | Quelles affectations atteignent cet utilisateur, et lesquelles ont échoué ? |
 | Applications | Quelles installations d'applications ont échoué ? |
-| Stratégie de protection d'application | L'application s'est-elle synchronisée ; collecter les diagnostics de l'application |
+| Stratégie de protection des applications | L'application s'est-elle synchronisée ; collecter les diagnostics de l'application |
 | Restrictions d'inscription | Pourquoi l'utilisateur ne peut-il pas inscrire un appareil ? |
 | Diagnostics | Quelles archives existent pour les appareils de l'utilisateur ? |
 

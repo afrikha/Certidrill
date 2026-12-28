@@ -143,7 +143,7 @@ Ensuite les appareils non inscrits :
 | --- | --- | --- |
 | Client du tunnel | Application Microsoft Defender | Intégré à l'application par un SDK |
 | Portail d'entreprise (Company Portal) | Installé, sans connexion | Pas nécessaire |
-| Stratégies | Configuration d'application pour Defender, configuration d'application pour Edge, stratégie de protection d'application | Stratégies de configuration et de protection d'application |
+| Stratégies | Configuration d'application pour Defender, configuration d'application pour Edge, stratégie de protection des applications | Stratégies de configuration et de protection des applications |
 | Applications internes | Prises en charge | SDK Tunnel for MAM, MSAL et une inscription d'application |
 | Portée | Par application ou tout l'appareil | Par application uniquement |
 
