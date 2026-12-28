@@ -151,3 +151,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-md-102-2a | 54 questions, 0 problem |
 | SITE-2027 | site data written; psm-i related links wait for a decision |
 | To do in F-md-102 | course ch. 21-22: Windows 10 option of the feature update policy no longer on the page; restore at first sign-in also for hybrid joined devices (24H2 26100.7922+, 25H2 26200.7922+); 26H2: backup on by default. Course references. French terms |
+| Q-md-102-2c | 40 questions, 0 problem; 3a must replace enc-key-rotation |
