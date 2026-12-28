@@ -48,7 +48,7 @@ Pour les ordinateurs **joints de façon hybride**, activez ce paramètre de stra
 
 Un **package d'approvisionnement** contient un jeton en bloc, valable 90 jours au plus. Le jeton crée un compte nommé `package_{GUID}`, qui doit pouvoir joindre des appareils et être exclu des stratégies d'accès conditionnel qui exigent l'authentification multifacteur.
 
-**Bloquer les appareils Windows personnels** dans une restriction de plateforme laisse passer les méthodes qu'Intune considère comme professionnelles : Autopilot, stratégie de groupe, cogestion, compte DEM et package d'approvisionnement. Cela bloque une simple jointure Entra depuis l'OOBE ou les Paramètres, la préparation de l'appareil Autopilot (device preparation), le Portail d'entreprise et un compte professionnel ajouté dans une application. Pour laisser entrer ces appareils, chargez leurs identificateurs d'entreprise Windows.
+**Bloquer les appareils Windows personnels** dans une restriction de plateforme laisse passer les méthodes qu'Intune considère comme professionnelles : Autopilot, stratégie de groupe, cogestion, compte DEM et package d'approvisionnement. Cela bloque une simple jointure Entra depuis l'OOBE ou les Paramètres, la préparation des appareils Autopilot (device preparation), le Portail d'entreprise et un compte professionnel ajouté dans une application. Pour laisser entrer ces appareils, chargez leurs identificateurs d'entreprise Windows.
 
 | Erreur | Signification |
 | --- | --- |
@@ -146,7 +146,7 @@ Les profils se créent sous **Devices > Enrollment > Android**. Chacun produit u
 | NFC | Pas pour COPE sur Android 11 ou ultérieur |
 | Zero-touch, Knox Mobile Enrollment | Aucune action de l'utilisateur, voir la section suivante |
 
-Pour cibler des appareils par profil, utilisez `device.enrollmentProfileName` dans un groupe dynamique. Pour les applications et les stratégies nécessaires dès les premières minutes, utilisez le **regroupement au moment de l'inscription (enrollment time grouping)** : le profil ajoute l'appareil à un groupe de sécurité **statique** lors de l'inscription. Le groupe doit avoir **Intune Provisioning Client** pour propriétaire. Cette fonctionnalité existe aussi pour l'ADE et pour la préparation de l'appareil Autopilot.
+Pour cibler des appareils par profil, utilisez `device.enrollmentProfileName` dans un groupe dynamique. Pour les applications et les stratégies nécessaires dès les premières minutes, utilisez le **regroupement au moment de l'inscription (enrollment time grouping)** : le profil ajoute l'appareil à un groupe de sécurité **statique** lors de l'inscription. Le groupe doit avoir **Intune Provisioning Client** pour propriétaire. Cette fonctionnalité existe aussi pour l'ADE et pour la préparation des appareils Autopilot.
 
 L'**inscription web** (web enrollment) est la méthode actuelle des profils professionnels personnels : l'utilisateur commence dans un navigateur, sans Portail d'entreprise. C'est la valeur par défaut des nouveaux locataires. Dans un locataire plus ancien, vous l'activez pour tous les utilisateurs à la fois, sans retour possible.
 

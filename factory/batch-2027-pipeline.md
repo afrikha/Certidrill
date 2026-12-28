@@ -172,3 +172,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | K-md-102-cs4 | 2 cases, 11 questions, 0 problem |
 | QZ-pl-300-34, 35 | 2 quizzes, 0 problem; ch. 34 and 35 to complete |
 | QZ-pl-300-41, 42 | 2 quizzes, 0 problem; ch. 41 and 42 to correct |
+| QZ-pl-300-23, 31 | 2 quizzes, 0 problem; ch. 23 and 31 and one bank question to correct |
+| F-md-102 | 12 questions replaced, 4 corrected, 7 chapters, French terms, references |
+| BLIND-quiz-pl-300 | launched (Sonnet), 140 questions |

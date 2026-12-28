@@ -147,7 +147,9 @@ The **name template** has 5 to 15 characters and must contain `%RAND:y%` with y 
 
 > **Exam trap.** Editing the image or network in a provisioning policy doesn't change existing Cloud PCs. **Reprovision** them, which deletes the user's data and apps on the Cloud PC.
 
-The policy can also select a device preparation policy (preview) so that apps are installed before the first connection. Windows 365 Frontline is now called **Windows 365 Flex** in the documentation: dedicated Cloud PCs used in shifts, or shared ones.
+**Cloud PC configurations**, assigned to user groups, set local administrator rights, point-in-time restore and disaster recovery. They replace the **User settings (legacy)** policies, which still apply but can no longer be created or edited.
+
+The provisioning policy can also select a device preparation policy (preview) so that apps are installed before the first connection. Windows 365 Frontline is now called **Windows 365 Flex** in the documentation: dedicated Cloud PCs used in shifts, or shared ones.
 
 <!-- section: windows-backup | objectives: 2.1.8 -->
 ## Windows Backup

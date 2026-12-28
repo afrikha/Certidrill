@@ -124,6 +124,8 @@ The device must be registered in Microsoft Entra ID through a **broker app**: Mi
 
 Add two policies to complete the protection: one that blocks **Exchange ActiveSync** clients, and one that blocks unknown or unsupported platforms.
 
+On phones, include the **Browser** client app too. Safari can't satisfy *Require app protection policy*; Microsoft Edge can.
+
 On Windows, create a separate policy with the platform **Windows** and the client app **Browser**. Microsoft recommends accepting either app protection or a compliant device, because a managed PC can't satisfy the first control.
 
 > **Exam trap.** **Require approved client app** is the older control. Since June 30, 2026, policies that use it are read-only: they still apply, but you can't create or edit them. For a new policy, choose *Require app protection policy*.

@@ -93,7 +93,7 @@ Un fichier de thème est un document JSON : un nom, et seulement les propriété
 
 Ce qui décide la plupart des questions :
 
-- **Un thème ne remplace pas la mise en forme faite à la main sur un visuel.** Utilisez **Réinitialiser la valeur par défaut** sur le visuel pour revenir au thème. Cette réinitialisation supprime aussi les règles de mise en forme conditionnelle et les actions des boutons.
+- **Un thème ne remplace pas la mise en forme faite à la main sur un visuel.** Pour revenir au thème, utilisez sur le visuel **Réinitialiser tous les paramètres de style aux valeurs par défaut** (Reset all style settings to default) : les règles de mise en forme conditionnelle et les actions des boutons sont conservées. **Réinitialiser tous les paramètres aux valeurs par défaut** (Reset all settings to default) les supprime aussi.
 - Choisissez des **couleurs du thème** dans le sélecteur : elles suivent un changement de thème. Une couleur prise dans **Plus de couleurs** reste fixe.
 - Appliquer ou importer un thème remplace le thème personnalisé précédent et ses personnalisations.
 - Les couleurs de données sont attribuées dans l'ordre d'apparition des séries : la même région peut donc avoir deux couleurs sur deux visuels. Attribuez la couleur dans le volet Format, ou pilotez-la par une mesure.
@@ -213,7 +213,7 @@ Indices de l'énoncé qui orientent vers un rapport paginé : « imprimer toutes
 ## Points clés
 
 - Tendance = courbes, classement dans le temps = ruban, contributions positives et négatives = cascade, étapes = entonnoir, corrélation = nuage de points, cible avec tendance = KPI.
-- La mise en forme du visuel l'emporte sur la présélection de style, qui l'emporte sur le thème. **Réinitialiser la valeur par défaut** rend le visuel au thème.
+- La mise en forme du visuel l'emporte sur la présélection de style, qui l'emporte sur le thème. **Réinitialiser tous les paramètres de style aux valeurs par défaut** rend le visuel au thème.
 - Mise en forme conditionnelle : dégradé, règles ou valeur du champ ; les mesures de couleur et de titre doivent renvoyer du texte ; dans les règles, les pourcentages sont des décimaux avec **Nombre**.
 - Filtres de visuel, de page et de rapport ; verrouiller = visible mais fixe, masquer = invisible. Ni l'un ni l'autre n'est une sécurité.
 - **Appliquer tous les segments** réduit les requêtes des segments seulement.

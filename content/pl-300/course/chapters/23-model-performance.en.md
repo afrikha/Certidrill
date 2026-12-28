@@ -16,7 +16,7 @@ A column is useful only if it serves **reporting** (shown, filtered, grouped or 
 | Order number `SO123456` | Remove the `SO` prefix, change to whole number, set **Don't summarize** |
 | Calculated columns in DAX that Power Query could compute | Move them to Power Query, or to the source |
 | Staging queries loaded as tables | Clear **Enable load** |
-| Hidden date tables for each date column | Turn off **Auto date/time**, use one date table |
+| Hidden date tables for each date column that isn't on the "many" side of a relationship | Turn off **Auto date/time**, use one date table |
 
 Whole numbers are better than text: they can be stored with **value encoding**, whereas text always needs a dictionary (**hash encoding**), which costs memory and a lookup for each query.
 

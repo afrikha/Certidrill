@@ -16,7 +16,7 @@ Une colonne n'est utile que si elle sert aux **rapports** (affichée, filtrée, 
 | Numéro de commande `SO123456` | Retirer le préfixe `SO`, passer en nombre entier, régler **Ne pas résumer** |
 | Colonnes calculées en DAX que Power Query pourrait calculer | Les déplacer dans Power Query, ou dans la source |
 | Requêtes intermédiaires chargées comme des tables | Désélectionner **Activer le chargement** |
-| Tables de dates masquées pour chaque colonne de date | Désactiver la **date/heure automatique**, utiliser une seule table de dates |
+| Tables de dates masquées pour chaque colonne de date qui n'est pas du côté « plusieurs » d'une relation | Désactiver la **date/heure automatique**, utiliser une seule table de dates |
 
 Les nombres entiers sont préférables au texte : ils peuvent être stockés avec l'**encodage par valeur** (value encoding), alors que le texte demande toujours un dictionnaire (**encodage par hachage**, hash encoding), qui coûte de la mémoire et une recherche à chaque requête.
 

@@ -93,7 +93,7 @@ A theme file is a JSON document: a name, plus only the properties that you want 
 
 What decides most questions:
 
-- **A theme doesn't override a visual formatted by hand.** Use **Reset to default** on the visual to return to the theme. That reset also removes conditional formatting rules and button actions.
+- **A theme doesn't override a visual formatted by hand.** To return to the theme, use **Reset all style settings to default** on the visual: conditional formatting rules and button actions are kept. **Reset all settings to default** removes them too.
 - Pick **theme colors** in the color picker: they follow a change of theme. A color picked in **More colors** stays fixed.
 - Applying or importing a theme replaces the previous custom theme and its customizations.
 - Data colors are assigned in the order in which the series appear, so the same region can have two colors on two visuals. Assign the color in the Format pane, or drive it with a measure.
@@ -213,7 +213,7 @@ Clues in the stem that point to a paginated report: "print all rows", "page head
 ## Key points
 
 - Trend = line, rank over time = ribbon, positive and negative contributions = waterfall, stages = funnel, correlation = scatter, target with a trend = KPI.
-- Format on the visual wins over the style preset, which wins over the theme. **Reset to default** gives the visual back to the theme.
+- Format on the visual wins over the style preset, which wins over the theme. **Reset all style settings to default** gives the visual back to the theme.
 - Conditional formatting: gradient, rules or field value; color and title measures must return text; percentages in rules are decimals with **Number**.
 - Visual, page and report filters; lock = visible but fixed, hide = invisible. Neither is security.
 - **Apply all slicers** reduces queries for slicers only.

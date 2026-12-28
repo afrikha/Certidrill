@@ -159,7 +159,7 @@ Uninstall: setup.exe /configure uninstall.xml
 </Configuration>
 ```
 
-The other ODT modes are `/download`, which fetches the files to a local source, and `/customize`, which changes only application preferences.
+The other ODT modes are `/download`, which fetches the files to a local source, and `/customize`, which changes only application preferences. To add languages to an existing installation, use the product `LanguagePack` without specifying the architecture: the ODT keeps the installed one.
 
 > **Exam trap.** The two methods don't work together on one device. Choose the Win32 package **or** the Microsoft 365 Apps type, and add the chosen app to the blocking apps of the ESP.
 

@@ -134,10 +134,10 @@ Le type **Microsoft 365 Apps** pour Windows ne demande aucun package : choisisse
 | Situation | Méthode |
 | --- | --- |
 | Déploiement ordinaire sur des PC inscrits | Type Microsoft 365 Apps |
-| Autopilot, avec la suite suivie par la page d'état d'inscription (ESP) | **Application Win32** qui contient l'outil de déploiement Office (ODT) |
+| Autopilot, avec la suite suivie par la page d'état de l'inscription (ESP) | **Application Win32** qui contient l'outil de déploiement Office (ODT) |
 | Configuration précise, source locale, retrait d'applications | ODT avec un fichier XML issu de l'Office Customization Tool |
 
-Pourquoi Win32 avec Autopilot ? L'extension de gestion Intune installe les applications Win32 l'une après l'autre, mais elle ne gère pas le type Microsoft 365 Apps. Les deux peuvent s'exécuter en même temps pendant l'ESP, et l'une échoue. Pour la même raison, ne mélangez pas applications métier (.msi) et Win32 dans un déploiement Autopilot ; la préparation de l'appareil Autopilot (device preparation) accepte ce mélange.
+Pourquoi Win32 avec Autopilot ? L'extension de gestion Intune installe les applications Win32 l'une après l'autre, mais elle ne gère pas le type Microsoft 365 Apps. Les deux peuvent s'exécuter en même temps pendant l'ESP, et l'une échoue. Pour la même raison, ne mélangez pas applications métier (.msi) et Win32 dans un déploiement Autopilot ; la préparation des appareils Autopilot (device preparation) accepte ce mélange.
 
 Pour construire le package, placez `setup.exe` (l'ODT) et les fichiers XML dans un même dossier, exécutez le Content Prep Tool et utilisez ces commandes :
 
@@ -159,7 +159,7 @@ Uninstall: setup.exe /configure uninstall.xml
 </Configuration>
 ```
 
-Les autres modes de l'ODT sont `/download`, qui télécharge les fichiers vers une source locale, et `/customize`, qui ne modifie que les préférences des applications.
+Les autres modes de l'ODT sont `/download`, qui télécharge les fichiers vers une source locale, et `/customize`, qui ne modifie que les préférences des applications. Pour ajouter des langues à une installation existante, utilisez le produit `LanguagePack` sans indiquer l'architecture : l'ODT garde celle qui est installée.
 
 > **Piège d'examen.** Les deux méthodes ne cohabitent pas sur un appareil. Choisissez le package Win32 **ou** le type Microsoft 365 Apps, et ajoutez l'application choisie aux applications bloquantes de l'ESP.
 

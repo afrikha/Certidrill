@@ -252,7 +252,9 @@ La planification est en jours, par pas de 0,25 (6 heures). Répétez une action 
 1. Créez un paramètre de diagnostic qui envoie la bonne catégorie vers un espace de travail Log Analytics.
 2. Écrivez et testez la requête KQL.
 3. Créez la règle d'alerte de recherche dans les journaux : requête, seuil, fréquence (de 1 minute à 24 heures), gravité.
-4. Attachez un **groupe d'actions** : e-mail, SMS, webhook, fonction Azure ou application logique.
+4. Attachez un **groupe d'actions** : e-mail, SMS, webhook, fonction Azure ou application logique. Il peut aussi envoyer un e-mail à tous ceux qui possèdent un rôle donné sur l'abonnement.
+
+**Split by dimensions** déclenche une alerte par valeur, par exemple par plateforme. Pendant une maintenance planifiée, une **règle de traitement des alertes** (alert processing rule) supprime les notifications, et les alertes restent enregistrées.
 
 | Pour détecter | Table à interroger |
 | --- | --- |

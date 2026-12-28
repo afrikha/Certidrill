@@ -157,7 +157,7 @@ To block risky devices, configure in this order:
 | --- | --- |
 | Windows enrolled in Intune, connection active | EDR policy, package type **Auto from connector** |
 | Windows, no connection between the tenants | EDR policy with an onboarding package downloaded from the Defender portal |
-| macOS | Deploy the Defender app and its configuration profiles |
+| macOS | Deploy the Defender app, its configuration profiles and the onboarding file, as a custom profile |
 | Android, iOS/iPadOS | Deploy the Defender app, with an app configuration policy |
 
 The **EDR Onboarding Status** tab shows which devices are onboarded and can deploy a preconfigured policy to all Windows devices.
@@ -174,7 +174,7 @@ An **incident** groups related alerts, devices, users and evidence. In the Defen
 1. Assign an owner and set the status to *In progress*.
 2. Read the attack story, the alerts and the device timeline.
 3. Contain the threat with a response action.
-4. Classify it (true positive, informational or expected activity, false positive) and set it to *Resolved*.
+4. Classify it (true positive, informational or expected activity, false positive) and set it to *Resolved*. For a false positive, undo the quarantine in the Action center and create an **Allow** indicator for the file.
 
 | Requirement | Response action |
 | --- | --- |

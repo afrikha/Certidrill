@@ -252,7 +252,9 @@ The schedule is in days, in steps of 0.25 (6 hours). Repeat an action with sever
 1. Create a diagnostic setting that sends the right category to a Log Analytics workspace.
 2. Write and test the KQL query.
 3. Create the log search alert rule: query, threshold, frequency (1 minute to 24 hours), severity.
-4. Attach an **action group**: email, SMS, webhook, Azure function or logic app.
+4. Attach an **action group**: email, SMS, webhook, Azure function or logic app. It can also email everyone who has a given role on the subscription.
+
+**Split by dimensions** fires one alert per value, for example per platform. During planned maintenance, an **alert processing rule** suppresses the notifications while the alerts are still recorded.
 
 | To detect | Table to query |
 | --- | --- |

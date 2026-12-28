@@ -124,6 +124,8 @@ L'appareil doit être inscrit dans Microsoft Entra ID (registration) par une **a
 
 Ajoutez deux stratégies pour compléter la protection : une qui bloque les clients **Exchange ActiveSync**, et une qui bloque les plateformes inconnues ou non prises en charge.
 
+Sur les téléphones, incluez aussi l'application cliente **Browser**. Safari ne peut pas satisfaire *Require app protection policy* ; Microsoft Edge le peut.
+
 Sous Windows, créez une stratégie séparée avec la plateforme **Windows** et l'application cliente **Browser**. Microsoft recommande d'accepter soit la protection des applications, soit un appareil conforme, car un PC géré ne peut pas satisfaire le premier contrôle.
 
 > **Piège d'examen.** **Require approved client app** est l'ancien contrôle. Depuis le 30 juin 2026, les stratégies qui l'utilisent sont en lecture seule : elles s'appliquent toujours, mais vous ne pouvez plus en créer ni les modifier. Pour une nouvelle stratégie, choisissez *Require app protection policy*.

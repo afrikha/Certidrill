@@ -147,7 +147,9 @@ Le **modèle de nom** compte de 5 à 15 caractères et doit contenir `%RAND:y%` 
 
 > **Piège d'examen.** Modifier l'image ou le réseau d'une stratégie d'approvisionnement ne change pas les PC cloud existants. **Réapprovisionnez-les** (Reprovision), ce qui supprime les données et les applications de l'utilisateur sur le PC cloud.
 
-La stratégie peut aussi sélectionner une stratégie de préparation des appareils (préversion) pour que les applications soient installées avant la première connexion. Windows 365 Frontline s'appelle désormais **Windows 365 Flex** dans la documentation : des PC cloud dédiés utilisés par roulement, ou partagés.
+Les **Cloud PC configurations**, affectées à des groupes d'utilisateurs, définissent les droits d'administrateur local, la restauration à un point dans le temps et la récupération d'urgence. Elles remplacent les stratégies **User settings (legacy)**, qui s'appliquent encore mais ne peuvent plus être créées ni modifiées.
+
+La stratégie d'approvisionnement peut aussi sélectionner une stratégie de préparation des appareils (préversion) pour que les applications soient installées avant la première connexion. Windows 365 Frontline s'appelle désormais **Windows 365 Flex** dans la documentation : des PC cloud dédiés utilisés par roulement, ou partagés.
 
 <!-- section: windows-backup | objectives: 2.1.8 -->
 ## Windows Backup

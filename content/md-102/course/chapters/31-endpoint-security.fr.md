@@ -157,7 +157,7 @@ Pour bloquer les appareils à risque, configurez dans cet ordre :
 | --- | --- |
 | Windows inscrit dans Intune, connexion active | Stratégie EDR, type de package **Auto from connector** |
 | Windows, sans connexion entre les locataires | Stratégie EDR avec un package d'intégration téléchargé depuis le portail Defender |
-| macOS | Déployer l'application Defender et ses profils de configuration |
+| macOS | Déployer l'application Defender, ses profils de configuration et le fichier d'intégration, dans un profil personnalisé |
 | Android, iOS/iPadOS | Déployer l'application Defender, avec une stratégie de configuration d'application |
 
 L'onglet **EDR Onboarding Status** montre quels appareils sont intégrés et peut déployer une stratégie préconfigurée sur tous les appareils Windows.
@@ -174,7 +174,7 @@ Un **incident** regroupe des alertes, des appareils, des utilisateurs et des pre
 1. Affectez un propriétaire et passez l'état à *In progress*.
 2. Lisez le récit de l'attaque, les alertes et la chronologie de l'appareil.
 3. Contenez la menace avec une action de réponse.
-4. Classez-le (vrai positif, activité informative ou attendue, faux positif) et passez-le à *Resolved*.
+4. Classez-le (vrai positif, activité informative ou attendue, faux positif) et passez-le à *Resolved*. Pour un faux positif, annulez la quarantaine dans le Centre de notifications (Action center) et créez un indicateur **Allow** pour le fichier.
 
 | Besoin | Action de réponse |
 | --- | --- |
