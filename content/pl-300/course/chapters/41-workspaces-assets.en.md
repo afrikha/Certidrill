@@ -29,7 +29,7 @@ The license mode decides who can read the content:
 **Publish** in Power BI Desktop creates two items in the workspace: a semantic model and a report. You need the Contributor role or higher.
 
 - Publishing a file with the same name again **replaces** the semantic model and the report. Power BI warns you when other content depends on the model.
-- If the workspace already holds several semantic models with that name, publishing fails.
+- If the workspace already holds several semantic models with that name, publishing can fail.
 - Changes that you make in the service **aren't written back** to your .pbix file. The next publish overwrites them.
 - A column that you rename or delete in Desktop can break visuals in other reports built on the same model.
 - If you publish with a new data source, enter its credentials in the service before the next refresh.
@@ -118,7 +118,7 @@ A **subscription** sends an email on a schedule. A **data alert** warns you when
 | Works on | Reports, dashboards, paginated reports | **Card, KPI and gauge** tiles on a dashboard |
 | Trigger | Hourly, daily, weekly, monthly or after a data refresh | A numeric value above or below a limit, checked when the data refreshes |
 | Sent to | You and other people | **You only** |
-| Limit | 24 per report or dashboard | At most one notification per hour or per 24 hours |
+| Limit | 24 per report or dashboard, unlimited for a paginated report | At most one notification per hour or per 24 hours |
 
 - A Viewer can create a subscription for themselves. Subscribing **other people** needs a Pro or PPU license and the Contributor role or higher.
 - A subscription ends after **one year** by default. The "after data refresh" frequency sends one email a day, after the first refresh.

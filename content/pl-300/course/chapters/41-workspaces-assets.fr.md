@@ -29,7 +29,7 @@ Le mode de licence décide de qui peut lire le contenu :
 **Publier**, dans Power BI Desktop, crée deux éléments dans l'espace de travail : un modèle sémantique et un rapport. Il faut le rôle Contributor ou supérieur.
 
 - Publier de nouveau un fichier du même nom **remplace** le modèle sémantique et le rapport. Power BI vous avertit lorsque d'autres contenus dépendent du modèle.
-- Si l'espace de travail contient déjà plusieurs modèles sémantiques de ce nom, la publication échoue.
+- Si l'espace de travail contient déjà plusieurs modèles sémantiques de ce nom, la publication peut échouer.
 - Les modifications faites dans le service **ne reviennent pas** dans votre fichier .pbix. La publication suivante les écrase.
 - Une colonne renommée ou supprimée dans Desktop peut casser les visuels d'autres rapports créés sur le même modèle.
 - Si vous publiez avec une nouvelle source de données, saisissez ses informations d'identification dans le service avant la prochaine actualisation.
@@ -118,7 +118,7 @@ Un **abonnement** envoie un e-mail selon une planification. Une **alerte de donn
 | Fonctionne sur | Rapports, tableaux de bord, rapports paginés | Vignettes **carte, indicateur de performance clé (KPI) et jauge** d'un tableau de bord |
 | Déclencheur | Toutes les heures, chaque jour, semaine ou mois, ou après une actualisation des données | Une valeur numérique au-dessus ou au-dessous d'une limite, vérifiée quand les données s'actualisent |
 | Envoyé à | Vous et d'autres personnes | **Vous seul** |
-| Limite | 24 par rapport ou tableau de bord | Une notification au plus par heure ou par 24 heures |
+| Limite | 24 par rapport ou tableau de bord, illimité pour un rapport paginé | Une notification au plus par heure ou par 24 heures |
 
 - Un Viewer peut créer un abonnement pour lui-même. Abonner **d'autres personnes** demande une licence Pro ou PPU et le rôle Contributor ou supérieur.
 - Un abonnement prend fin après **un an** par défaut. La fréquence « après l'actualisation des données » envoie un e-mail par jour, après la première actualisation.

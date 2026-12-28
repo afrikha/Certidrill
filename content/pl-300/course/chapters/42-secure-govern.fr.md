@@ -133,7 +133,7 @@ Les règles qui décident des réponses :
 <!-- section: rls-membership | objectives: 4.2.5 -->
 ## Configurer l'appartenance aux rôles de sécurité au niveau des lignes
 
-Desktop définit le rôle et son filtre. **Les membres s'ajoutent uniquement dans le service**, dans la page Sécurité du modèle sémantique.
+Le rôle et son filtre se définissent dans Desktop, ou dans le service quand vous y modifiez le modèle sémantique. **Les membres s'ajoutent uniquement dans le service**, dans la page Sécurité du modèle sémantique.
 
 | Peut être membre d'un rôle RLS | Pris en charge |
 | --- | --- |

@@ -133,7 +133,7 @@ The rules that decide the answers:
 <!-- section: rls-membership | objectives: 4.2.5 -->
 ## Configure membership of row-level security roles
 
-Desktop defines the role and its filter. **Members are added in the service only**, on the Security page of the semantic model.
+The role and its filter are defined in Desktop, or in the service when you edit the semantic model there. **Members are added in the service only**, on the Security page of the semantic model.
 
 | Can be a member of an RLS role | Supported |
 | --- | --- |
