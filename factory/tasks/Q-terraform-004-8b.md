@@ -1,0 +1,20 @@
+# Task Q-terraform-004-8b — role QUESTIONS, certification TERRAFORM-004, domain `hcp`
+
+Read `factory/BRIEF.md` (rules + role QUESTIONS) and `factory/profiles/terraform-004.md`.
+
+Write **33 standalone questions** (no case study, no series) in `content/terraform-004/questions/hcp/`, id prefix **`terraform004-8b-`**:
+
+- `8.2.1`: 17 questions
+- `8.2.2`: 16 questions
+
+Type mix for the batch (approximate): single 25, multi 8.
+Difficulty mix: easy 30 %, medium 50 %, hard 20 %.
+Check: `CERT=terraform-004 npx tsx factory/validate.ts --prefix terraform004-8b-` → `0 problem(s)`.
+
+## Addenda for this batch
+
+- Read also `factory/BRIEF-ORIGINAL.md` (after BRIEF.md).
+- The exam is not offered in French: **English only** (`factory/BRIEF-EN-ONLY.md`). This replaces every mention of French, of `.fr.md` files and of EN/FR parity above and in the briefs.
+- Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
+- Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
+- Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.

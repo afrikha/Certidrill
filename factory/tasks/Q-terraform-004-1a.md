@@ -1,0 +1,21 @@
+# Task Q-terraform-004-1a — role QUESTIONS, certification TERRAFORM-004, domain `iac`
+
+Read `factory/BRIEF.md` (rules + role QUESTIONS) and `factory/profiles/terraform-004.md`.
+
+Write **37 standalone questions** (no case study, no series) in `content/terraform-004/questions/iac/`, id prefix **`terraform004-1a-`**:
+
+- `1.1.1`: 13 questions
+- `1.1.2`: 12 questions
+- `1.1.3`: 12 questions
+
+Type mix for the batch (approximate): single 28, multi 9.
+Difficulty mix: easy 30 %, medium 50 %, hard 20 %.
+Check: `CERT=terraform-004 npx tsx factory/validate.ts --prefix terraform004-1a-` → `0 problem(s)`.
+
+## Addenda for this batch
+
+- Read also `factory/BRIEF-ORIGINAL.md` (after BRIEF.md).
+- The exam is not offered in French: **English only** (`factory/BRIEF-EN-ONLY.md`). This replaces every mention of French, of `.fr.md` files and of EN/FR parity above and in the briefs.
+- Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
+- Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
+- Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
