@@ -8,6 +8,7 @@
 - Options reread without the stems by the author only, not by an independent reviewer.
 
 ## Closest bank questions (different decision)
+- 03 and `gh300-4b-eleventh-call-is-accepted`: there, feedback that names the right cause in the code. Here, an observation that Copilot can't see (error and command). A first version of 03, on a wrong expected value in a test, was replaced: `gh300-5b-order-placed-at-14-00` already tests this.
 - 02 and `gh300-3b-exact-value-after-compaction`: there, why a value is wrong. Here, how to get a lost detail back. `gh300-4b-fourteen-serial-numbers` is about preventing the loss.
 - 05 and `gh300-4b-five-symptoms-one-step`: there, the cases that a new wording solves. Here, the cases that nothing in the exchange solves. This is the closest pair.
 - 06 and `gh300-4a-average-of-nothing`, `gh300-4b-five-lines-one-instruction-file`: here, both ideas are combined (result that varies, rule already in the instructions).
