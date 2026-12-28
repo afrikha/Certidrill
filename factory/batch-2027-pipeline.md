@@ -402,3 +402,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | cisa-2a tests | options only 17/56 (30 %); blind check 56/56, 1 ambiguous, stem clarified |
 | QZ-cism-21 | 10 questions, 0 problem |
 | gh200-3c tests | options only 16/21 (76 %, accepted: real options); blind check 27/28, settled for the key by GitHub Docs |
+| Q-pmp-1d | 50 questions, 0 problem; both tests launched |
