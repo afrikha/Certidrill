@@ -1,0 +1,380 @@
+chapter: 51-modules
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: terraform004-qz-51-01
+    objective: "5.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A repository contains three directories with Terraform files: `deploy`, `app` and `network`. An engineer runs Terraform in `deploy`. Its `main.tf` file calls the module `../app`, which itself calls the module `../network`.
+
+        Which directory is the root module of this configuration?
+    body:
+      options:
+        - { id: a, text: { en: "`network`, because it calls no other module" } }
+        - { id: b, text: { en: "`app`, because it is called and also calls a module" } }
+        - { id: c, text: { en: "`deploy`, because Terraform runs in this directory" } }
+        - { id: d, text: { en: "The top of the repository, because it contains the three others" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The root module is the directory in which Terraform runs. The modules that it calls, directly or through another module, are child modules.
+      options:
+        a: { en: "`network` is a child module, called by `app`. Its place at the end of the chain gives it no special role." }
+        b: { en: "`app` is a child module of `deploy`. A child module can call its own children." }
+        d: { en: "Terraform knows nothing about the repository. It reads the `.tf` files of the directory where it runs, then the modules that they call." }
+    references:
+      - title: "Modules overview | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/modules
+
+  # ------------------------------------------------------------------ 2
+  - id: terraform004-qz-51-02
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A root module calls the module `web`, which declares an output named `url`. The root module itself contains no `output` block. The configuration has been applied.
+
+        True or false: `terraform output`, run in the directory of the root module, displays the value of `url`.
+    body:
+      options:
+        - { id: a, text: { en: "True" } }
+        - { id: b, text: { en: "False" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `terraform output` lists only the outputs of the root module. The output of a child is available to its parent, as `module.web.url`. To display it, the root module must repeat it in an output of its own, and the configuration must be applied again.
+      options:
+        a: { en: "An output of a child module gives a value to the calling module. It isn't published on the command line." }
+    references:
+      - title: "terraform output command reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/output
+      - title: "Use outputs to expose module data | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/values/outputs
+
+  # ------------------------------------------------------------------ 3
+  - id: terraform004-qz-51-03
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A module is published on the public Terraform Registry in the namespace `example-org`. Its GitHub repository is named `terraform-google-lb-http`.
+
+        Which `source` installs this module from the registry?
+    body:
+      options:
+        - { id: a, text: "`example-org/google/lb-http`" }
+        - { id: b, text: "`example-org/terraform-google-lb-http`" }
+        - { id: c, text: "`github.com/example-org/lb-http/google`" }
+        - { id: d, text: "`example-org/lb-http/google`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The repository follows the form `terraform-<PROVIDER>-<NAME>`: the provider is `google`, and the name is `lb-http`, which may contain hyphens. The registry address puts these parts in another order: `<NAMESPACE>/<NAME>/<PROVIDER>`.
+      options:
+        a: { en: "This keeps the order of the repository name. In an address, the name of the module comes before the provider." }
+        b: { en: "A registry address has three parts and doesn't contain the full name of the repository." }
+        c: { en: "An address that starts with `github.com` designates a Git repository, not a module of the registry, and this repository doesn't exist." }
+    references:
+      - title: "Publish modules to the Terraform registry | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/registry/modules/publish
+      - title: "Find and use modules in the Terraform registry | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/registry/modules/use
+
+  # ------------------------------------------------------------------ 4
+  - id: terraform004-qz-51-04
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A configuration takes a module from a subdirectory of a Git repository:
+
+        ```text
+        module "vpc" {
+          source = "git::https://git.example.com/network.git//modules/vpc?ref=v1.2.0"
+        }
+        ```
+
+        The company now publishes the same code as `network/aws`, version 1.2.0, in the private registry of its HCP Terraform organization, `example-org`. Which arguments call the same module from this registry?
+    body:
+      options:
+        - id: a
+          text: |
+            ```text
+            source = "app.terraform.io/example-org/network/aws//modules/vpc?ref=v1.2.0"
+            ```
+        - id: b
+          text: |
+            ```text
+            source  = "app.terraform.io/example-org/network/aws//modules/vpc"
+            version = "1.2.0"
+            ```
+        - id: c
+          text: |
+            ```text
+            source  = "app.terraform.io/example-org/network/aws/modules/vpc"
+            version = "1.2.0"
+            ```
+        - id: d
+          text: |
+            ```text
+            source  = "example-org/network/aws//modules/vpc"
+            version = "1.2.0"
+            ```
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The address of a private registry starts with its hostname, followed by the namespace, the name and the provider. The double slash selects a subdirectory, as with Git. The release is no longer chosen with `ref`: a registry module takes the `version` argument.
+      options:
+        a: { en: "`ref` belongs to Git addresses. A registry address can't contain a query string." }
+        c: { en: "Without the double slash, Terraform reads six address parts instead of four and refuses the address." }
+        d: { en: "Without a hostname, Terraform looks for the module on the public registry." }
+    references:
+      - title: "module block reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/module
+      - title: "Find and use modules in the Terraform registry | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/registry/modules/use
+
+  # ------------------------------------------------------------------ 5
+  - id: terraform004-qz-51-05
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A registry offers these versions of a module: 2.0.9, 2.1.0, 2.1.6, 2.2.0 and 3.0.0. A team wants to receive the corrections of the 2.1 line, now and in the future, but no 2.2 release.
+
+        Which two constraints meet this need? Choose two.
+    body:
+      options:
+        - { id: a, text: "`~> 2.1.0`" }
+        - { id: b, text: "`~> 2.1`" }
+        - { id: c, text: "`>= 2.1.0, < 2.2.0`" }
+        - { id: d, text: "`>= 2.1.0`" }
+        - { id: e, text: "`= 2.1.6`" }
+      choose: 2
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          With three numbers, `~>` lets only the last one increase: `~> 2.1.0` accepts every 2.1.x version and stops before 2.2.0. The range `>= 2.1.0, < 2.2.0` states the same limits explicitly. Both install 2.1.6 today, and a future 2.1.7 would be accepted.
+      options:
+        b: { en: "With two numbers, the second one may increase: this constraint accepts 2.2.0 and every later 2.x version." }
+        d: { en: "There is no upper limit, so Terraform would install 3.0.0." }
+        e: { en: "This accepts 2.1.6 and nothing else. The next corrections of the 2.1 line would never be installed." }
+    references:
+      - title: "Version Constraints - Configuration Language | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/version-constraints
+
+  # ------------------------------------------------------------------ 6
+  - id: terraform004-qz-51-06
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        This call has been applied, and its resources are in production:
+
+        ```text
+        module "network" {
+          source  = "example-org/network/aws"
+          version = "2.1.4"
+
+          cidr_block = "10.20.0.0/16"
+        }
+        ```
+
+        To prepare a correction, a team copies the code of version 2.1.4 to `./modules/network` and wants to use this copy. The existing resources must not be replaced.
+
+        Which two changes to the block are required before the team runs `terraform init`? Choose two.
+    body:
+      options:
+        - { id: a, text: { en: "Change the label to `network_local`" } }
+        - { id: b, text: { en: "Remove the `version` argument" } }
+        - { id: c, text: { en: "Set `version` to `\"./modules/network\"`" } }
+        - { id: d, text: { en: "Add a `lifecycle` block with `prevent_destroy = true`" } }
+        - { id: e, text: { en: "Set `source` to `\"./modules/network\"`" } }
+      choose: 2
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A local module is designated by a path in `source`, and `version` is refused with such a path because it applies only to registry modules. The addresses of the resources contain the label of the block, not its source. With the same label and the same code, the plan therefore announces no changes.
+      options:
+        a: { en: "The label is part of every address, such as `module.network.aws_vpc.main`. Without a `moved` block, a new label would replace all the resources." }
+        c: { en: "`version` accepts a version constraint only. The location of a module always goes in `source`." }
+        d: { en: "A `module` block doesn't accept `lifecycle`. Moreover, no protection is needed: a change of source doesn't by itself destroy anything." }
+    references:
+      - title: "module block reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/module
+      - title: "Refactor modules | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/modules/develop/refactoring
+
+  # ------------------------------------------------------------------ 7
+  - id: terraform004-qz-51-07
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each application gets its own network and its own server. The `network` module has an output named `subnet_id`.
+
+        ```text
+        module "network" {
+          source   = "./modules/network"
+          for_each = toset(["orders", "billing"])
+          name     = each.key
+        }
+        module "web" {
+          source    = "./modules/web"
+          for_each  = toset(["orders", "billing"])
+          subnet_id = <EXPRESSION>
+        }
+        ```
+
+        The server of `orders` must be in the subnet of `orders`, and the server of `billing` in the subnet of `billing`. What should replace `<EXPRESSION>`?
+    body:
+      options:
+        - { id: a, text: "`module.network[each.key].subnet_id`" }
+        - { id: b, text: "`module.network.subnet_id[each.key]`" }
+        - { id: c, text: "`module.network[*].subnet_id`" }
+        - { id: d, text: "`each.value.subnet_id`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `for_each`, `module.network` is a map with one object per instance. The key selects the instance, then the name of the output follows. As both calls use the same keys, `each.key` in `web` gives the matching network, and Terraform also deduces the dependency.
+      options:
+        b: { en: "The key is in the wrong place. The outputs belong to each instance, so `module.network` has no attribute `subnet_id` of its own." }
+        c: { en: "The `[*]` operator is made for lists, and the instances of `for_each` form a map. Even a list of all the subnets wouldn't select the right one." }
+        d: { en: "With a set, `each.value` is the same text as `each.key`, here `orders` or `billing`. A text has no attribute `subnet_id`." }
+    references:
+      - title: "References to Values - Configuration Language | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/references
+      - title: "for_each meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/for_each
+
+  # ------------------------------------------------------------------ 8
+  - id: terraform004-qz-51-08
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A repository calls a registry module with `version = "~> 2.1"`. Version 2.3.0 is installed in the working directory of every engineer. Version 2.4.0 has just been released, and the team has tested it.
+
+        Engineers and new build servers run only `terraform init`, without any option. After the next commit, all of them must use exactly 2.4.0, even if other versions are released later. What should the team commit?
+    body:
+      options:
+        - { id: a, text: { en: "The lock file produced by `terraform init -upgrade`, with the constraint unchanged" } }
+        - { id: b, text: { en: "The constraint `~> 2.4.0`, with the lock file unchanged" } }
+        - { id: c, text: { en: "The constraint `>= 2.4.0, < 3.0.0`, with the lock file unchanged" } }
+        - { id: d, text: { en: "The constraint `2.4.0`, with the lock file unchanged" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Only an exact constraint fixes the version of a module. Version 2.3.0 no longer satisfies it, so a plain `terraform init` replaces the installed copy with 2.4.0. A new build server has no other choice either, whatever has been released in the meantime.
+      options:
+        a: { en: "The lock file records providers, not modules. The engineers would keep 2.3.0, which still satisfies `~> 2.1`, and a new server would take the newest 2.x version." }
+        b: { en: "The engineers would leave 2.3.0, but this constraint accepts 2.4.1 and later corrections. A server created after such a release would install it." }
+        c: { en: "2.3.0 is excluded, but every later 2.x version is accepted. Two machines initialized at different dates could differ." }
+    references:
+      - title: "Dependency Lock File (.terraform.lock.hcl) - Configuration Language | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/files/dependency-lock
+      - title: "Use modules in your configuration | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/modules/configuration
+
+  # ------------------------------------------------------------------ 9
+  - id: terraform004-qz-51-09
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A root module declares the variable `node_count` and calls the module `platform`. The module `platform` calls the module `cluster`. The module `cluster` also declares a variable `node_count`, with the default value 1, and creates that number of servers. The two `module` blocks contain only `source`, and `platform` declares no variable.
+
+        An engineer runs `terraform apply -var node_count=5` in the root module, and only one server is created. Which three additions are needed together to create five servers with this command? Choose three.
+    body:
+      options:
+        - { id: a, text: { en: "A variable `node_count` in the module `platform`" } }
+        - { id: b, text: { en: "An output `node_count` in the module `cluster`" } }
+        - { id: c, text: { en: "The line `node_count = var.node_count` in the block `module \"platform\"`" } }
+        - { id: d, text: { en: "A `terraform.tfvars` file with `node_count = 5` in the directory of `cluster`" } }
+        - { id: e, text: { en: "The line `depends_on = [var.node_count]` in the block `module \"cluster\"`" } }
+        - { id: f, text: { en: "The line `node_count = var.node_count` in the block `module \"cluster\"`" } }
+      choose: 3
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: |
+          A value never crosses two module boundaries by itself, even if the names are identical. The root module passes it to `platform`, which must declare a variable to receive it, then `platform` passes it to `cluster`. If one of the three elements is missing, Terraform stops with an error or keeps the default value of `cluster`.
+      options:
+        b: { en: "An output sends a value from a child to its parent. Here, the value must travel in the other direction." }
+        d: { en: "Terraform reads `terraform.tfvars` only in the directory of the root module. In the directory of a child, the file is ignored." }
+        e: { en: "`depends_on` only influences the order of operations. It carries no value, so `cluster` would keep its default." }
+    references:
+      - title: "Use input variables to add module arguments | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/values/variables
+      - title: "Use modules in your configuration | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/modules/configuration
+
+  # ------------------------------------------------------------------ 10
+  - id: terraform004-qz-51-10
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The `network` module contains a subnet, and a DNS record that uses the input `server_ip`. The `web` module contains a server that uses the input `subnet_id`. The root module connects them, and the apply succeeds:
+
+        ```text
+        module "network" {
+          source    = "./modules/network"
+          server_ip = module.web.server_ip
+        }
+        module "web" {
+          source    = "./modules/web"
+          subnet_id = module.network.subnet_id
+        }
+        ```
+
+        To make the order more explicit, an engineer adds `depends_on = [module.network]` to the block `module "web"` and changes nothing else. What does the next `terraform plan` do?
+    body:
+      options:
+        - { id: a, text: { en: "It reports no changes, because the reference to `subnet_id` already gives this order" } }
+        - { id: b, text: { en: "It fails, because the server and the DNS record would then wait for each other" } }
+        - { id: c, text: { en: "It reports no changes, but a later creation would start with the DNS record" } }
+        - { id: d, text: { en: "It proposes to replace the server, because its dependencies are different" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          References create dependencies between objects, not between whole modules: subnet, then server, then DNS record. Two modules can therefore use each other's outputs. With `depends_on`, everything in `web` waits for everything in `network`, including the DNS record, which itself needs the address of the server. Terraform stops with `Error: Cycle`.
+      options:
+        a: { en: "The reference makes the server wait for the subnet only. `depends_on` adds the DNS record to the list, and this creates the loop." }
+        c: { en: "The DNS record can't come first, since it uses the address of the server. No order satisfies both conditions, so there is no valid plan." }
+        d: { en: "A dependency has no effect on the arguments of an existing resource, so it never causes a replacement by itself. The plan doesn't get this far." }
+    references:
+      - title: "depends_on meta-argument reference | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/depends_on
+      - title: "Dependency Graph | Terraform | HashiCorp Developer"
+        url: https://developer.hashicorp.com/terraform/internals/v1.12.x/graph
