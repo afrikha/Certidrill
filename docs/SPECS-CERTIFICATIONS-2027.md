@@ -1,4 +1,6 @@
-# Certifications ajoutées fin décembre 2026 : PL-300, MD-102, MLA-C02, Terraform Associate (004), PSM I
+# Certifications ajoutées fin décembre 2026 : PL-300, MD-102, MLA-C02, Terraform Associate (004), PSM I, GitHub (3), SnowPro Core, CISM, CISA, PMP
+
+Les sections 1 à 5 portent sur les cinq premières, la section 6 sur les sept autres.
 
 Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le README (« Plusieurs éditeurs »). Tout est en brouillon : `status: draft` pour les questions, les quiz et les cours, `active: false` pour les certifications.
 
@@ -49,17 +51,57 @@ Dix examens simulés par certification. Ces contrôles ne remplacent pas la rele
 - **HashiCorp** : l'usage du nom pour désigner l'examen est admis par sa politique de marques.
 - **Scrum.org** : sa politique restreint l'usage commercial de ses marques. Une confirmation écrite est conseillée avant la vente. Son site interdit l'extraction automatique : la seule source du contenu est le Scrum Guide (CC BY-SA 4.0).
 
-## 6. Sept certifications lancées le 28/12/2026 sans accord écrit
+## 6. Sept certifications écrites sans accord écrit des éditeurs
 
-Le propriétaire a demandé de les produire (« je prends mes responsabilités »). Contenu original, en anglais, en brouillon et inactif.
+Le propriétaire a demandé de les produire malgré les réserves sur les marques (« je prends mes responsabilités », 28/12/2026). Contenu original, en anglais seul, en brouillon et inactif.
 
-| Certification | Sources du contenu | À confirmer |
-| --- | --- | --- |
-| GitHub Foundations (`gh-900`), Actions (`gh-200`), Copilot (`gh-300`) | Guides d'étude sur Microsoft Learn, docs.github.com | Accord écrit de GitHub, dont la politique de marques l'exige |
-| SnowPro Core (`snowpro-core`) | docs.snowflake.com | Guide officiel : domaines, poids, nombre de questions et durée viennent de tiers. Règles de marque non lues |
-| CISM (`cism`), CISA (`cisa`) | Normes et guides publics (NIST, GAO, FFIEC, ENISA...) | Permission de l'ISACA pour l'usage de ses marques. Liste officielle des tâches non lue |
-| PMP (`pmp`) | Guides publics (GAO, NASA, PM², Praxis, Scrum, Kanban) | Programme officiel non lu ; règles de marque connues par extraits seulement |
+### 6.1 Contenu
 
-isaca.org interdit l'accès automatique et pmi.org l'a refusé : aucun agent ne les ouvre. Même règle pour scrum.org, comptia.org, isc2.org, databricks.com et les sites de Snowflake autres que sa documentation.
+| Certification | Éditeur | Programme suivi | Chapitres | Mots EN | Objectifs | Questions | Quiz |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `gh-900` GitHub Foundations | GitHub | Guide d'étude, janvier 2026 | 13 | 17 100 | 58 | 439 (328 `single`, 111 `multi`) | 12 (120 questions) |
+| `gh-200` GitHub Actions | GitHub | Guide d'étude sur Microsoft Learn | 15 | 31 100 | 62 | 601 (451 `single`, 150 `multi`) | 14 (140 questions) |
+| `gh-300` GitHub Copilot | GitHub | Guide d'étude sur Microsoft Learn | 14 | 30 000 | 58 | 519 (390 `single`, 129 `multi`) | 13 (130 questions) |
+| `snowpro-core` SnowPro Core (COF-C03) | Snowflake | Plan de Certidrill, d'après des tiers | 16 | 33 700 | 89 | 600 (461 `single`, 139 `multi`) | 15 (150 questions) |
+| `cism` CISM | ISACA | Plan de Certidrill | 16 | 35 200 | 66 | 600 (`single`) | 15 (150 questions) |
+| `cisa` CISA | ISACA | Plan de Certidrill | 18 | 41 200 | 75 | 600 (`single`) | 17 (170 questions) |
+| `pmp` PMP | PMI | Plan de Certidrill | 18 | 40 700 | 75 | 720 (594 `single`, 83 `multi`, 43 `dragdrop`) | 17 (170 questions) |
 
-**Mentions légales et CGV** : GitHub, Snowflake, l'ISACA et le PMI sont à ajouter, avec HashiCorp, Scrum.org et Cisco, avant d'activer ces certifications.
+### 6.2 Contrôles
+
+Deux relectures par un lecteur qui n'a pas le corrigé : la première avec les options seules (une question à quatre options se devine une fois sur quatre au hasard ; objectif : 65 % au plus), la seconde avec l'énoncé (objectif : plus de 95 %).
+
+| Certification | Banque, options seules (par lot) | Banque, avec l'énoncé (par lot) | Quiz, options seules | Quiz, avec l'énoncé |
+| --- | --- | --- | --- | --- |
+| `gh-900` | 42 à 65 % sur les lots mesurés | voir `factory/batch-2027-pipeline.md` | non mesuré | 119 / 120, une question corrigée |
+| `gh-200` | 50 à 85 %, un lot à 92 % réécrit en partie | 94 % ou plus | 70 % | 139 / 140 |
+| `gh-300` | 31 à 78 %, deux lots à 75 et 93 % réécrits en partie | 96 % ou plus | 59 % | 129 / 130 |
+| `snowpro-core` | 26 à 58 % | 93 % ou plus | 47 % | 149 / 150 |
+| `cism` | 30 à 61 % | 98 % ou plus | 45 % | 149 / 150 |
+| `cisa` | 23 à 57 % | 100 % | @CISA |
+| `pmp` | 13 à 51 % | 97 % ou plus | @PMP |
+
+Chaque écart a été tranché avec la documentation, ou l'énoncé a été précisé. Pour GitHub Actions, la part devinée reste haute : les bonnes réponses sont des syntaxes et des réglages réels, que le lecteur connaît sans l'énoncé.
+
+### 6.3 Valeurs supposées par Certidrill
+
+- **GitHub** : 50 à 60 questions. Officiels : 100 minutes, 700 sur 1000, domaines et poids.
+- **SnowPro Core** : 100 questions, 115 minutes et poids des domaines viennent de tiers. Officiel : 750 sur 1000.
+- **CISM et CISA** : seuil d'entraînement à 70 %. L'ISACA note sur une échelle de 200 à 800, avec un seuil de 450.
+- **PMP** : seuil d'entraînement à 70 % (le PMI n'en publie pas), part de chaque format. Les 10 questions non notées et les pauses ne sont pas simulées.
+- **Fiches du site** : tout est à `null` pour `snowpro-core`, `cism`, `cisa` et `pmp`, faute d'avoir lu une page officielle.
+
+### 6.4 À vérifier avant publication
+
+1. **Programmes officiels** de SnowPro Core, du CISM, de la CISA et du PMP : à comparer avec nos objectifs. isaca.org interdit l'accès automatique et pmi.org l'a refusé : aucun agent ne les a ouverts, ni les sites de Snowflake autres que sa documentation.
+2. **SnowPro Core** : aucune requête n'a été exécutée dans un compte. Les questions dont le résultat est déduit de la documentation : quiz 11-06, 11-09, 11-10, 14-03, 14-06, 14-07, 22-09, 22-10, 31-06, 31-10, 32-08, 32-09, 51-07 à 51-10 et 52-04 ; `snowprocore-4a-two-notes-for-a-larger-size` (deux pages de Snowflake divergent).
+3. **CISM, CISA et PMP** : une partie des réponses repose sur le jugement professionnel, pas sur une phrase d'une source. Elles sont signalées dans les rapports `factory/reports/QZ-*` et `Q-*` ; une personne certifiée devrait les relire en priorité. Pour la CISA : quiz 11, 21 à 23, 31, 41 à 44 et 51 à 55. Pour le PMP : objectifs 1.4.x, 1.5.x et 3.2.4.
+4. **GitHub Copilot** : fonctions en préversion et fichiers de prompt à relire en février 2027.
+5. Le journal complet est dans `factory/batch-2027-pipeline.md`, les ajouts de cours dans `factory/course-fixes-2027b.md`.
+
+### 6.5 Marques et textes juridiques : décisions du propriétaire
+
+- **GitHub** : sa politique de marques demande un accord écrit.
+- **ISACA** : permission nécessaire pour l'usage de ses marques.
+- **Snowflake et PMI** : règles de marque non lues, ou connues par extraits seulement.
+- **Mentions légales et CGV** : GitHub, Snowflake, l'ISACA et le PMI sont à ajouter, avec HashiCorp, Scrum.org et Cisco, avant d'activer ces certifications, avec une nouvelle `TERMS_VERSION`.
