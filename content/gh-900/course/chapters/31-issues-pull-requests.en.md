@@ -40,7 +40,7 @@ A reviewer ends a review with one of three decisions:
 | **Approve** | The change is ready to merge |
 | **Request changes** | Something must be corrected first |
 
-Anyone who can read the repository can comment and review. **Merging** requires write access. **Checks** are automatic controls, such as tests run by GitHub Actions; their result appears in the pull request. Reviews and checks block a merge only if the branch is protected and makes them **required**.
+Anyone who can read the repository can comment and review. **Merging** requires write access. **Checks** are automatic controls, such as tests run by GitHub Actions; their result appears in the pull request. Reviews and checks block a merge only if the branch is protected and makes them **required**. A required approval counts only if it comes from a person with write access.
 
 <!-- section: merge-methods | objectives: 3.1.2 -->
 ## Merge methods
@@ -108,7 +108,7 @@ The search bar of the Issues and Pull requests tabs accepts filters. A space bet
 | `no:assignee` | Items that nobody has taken |
 | `label:"bug" label:"urgent"` | Items with **both** labels |
 | `label:"bug","urgent"` | Items with **either** label |
-| `is:pr review-requested:@me` | Pull requests that wait for your review |
+| `is:pr review-requested:@me` | Pull requests that wait for your review; they leave the list once you have reviewed them |
 | `is:pr is:draft` | Draft pull requests |
 | `is:closed reason:"not planned"` | Issues closed without being done |
 | `-author:USERNAME` | Everything except the items of this author |

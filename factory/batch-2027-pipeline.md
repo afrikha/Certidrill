@@ -323,3 +323,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-2c tests | options only 10/27; blind check 27/27 |
 | gh300-5a tests | options only 19/30 (63 %, accepted); blind check 40/40 |
 | RW-cism-3d | 36 rewritten, 0 problem; difficulty 8/17/11; both tests launched |
+| QZ-gh-900-31 | 10 questions, 0 problem |
