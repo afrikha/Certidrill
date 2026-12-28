@@ -341,3 +341,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | CISM bank, after the rewrite | options only 254/600 (42 %, was 97 % on a sample of 120); blind check 595/600; simulation 600/600 seen, 0 shortfall; 0 pair above 0.45 |
 | Q-gh-300-6a | 35 questions, 0 problem; tests with 6b |
 | Q-gh-200-5a | 41 questions, 0 problem |
+| QZ-gh-900-42 | 10 questions, 0 problem; two points added to chapter 42 |

@@ -25,7 +25,7 @@ Whatever your own operating system, the environment inside the codespace is Linu
 | It stays stopped for 30 days (default) | It is **deleted automatically** | Lost if not pushed |
 | You delete it | It disappears | Lost if not pushed |
 
-You can change two defaults in your personal settings: the idle timeout, from 5 to 240 minutes, and the retention period, from 0 to 30 days. An organization can impose shorter values for its own repositories. The **Keep codespace** option exempts one codespace from automatic deletion, unless an organization's retention policy applies to it.
+You can change two defaults in your personal settings: the idle timeout, from 5 to 240 minutes, and the retention period, from 0 to 30 days. An organization can impose shorter values for the codespaces of its repositories that it pays for. Opening a codespace again resets the retention period. The **Keep codespace** option exempts one codespace from automatic deletion, unless an organization's retention policy applies to it.
 
 > **Exam trap.** Automatic deletion does not wait for you to push. Saving a file protects it when the codespace stops, not when it is deleted: only commits pushed to GitHub survive.
 
