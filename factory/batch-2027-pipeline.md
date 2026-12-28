@@ -27,3 +27,7 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | C-terraform-004-1 | 4 chapters (00, 11, 21, 31), 0 problem; HCL not run |
 | C-mla-c02-2 | 4 chapters (21, 22, 23, 31), 0 problem; one read-only `git status` against the rule |
 | C-mla-c02-3 | 4 chapters (32, 33, 41, 42), 0 problem; course complete: 13 chapters, code blocks parsed |
+| C-terraform-004-1 (second pass) | examples run on 1.12.2, 6 corrections, 0 problem |
+| C-pl-300-2 | chapters 14, 21, 22, 23 EN + FR, 0 problem; terms of the study guide kept (« dimension de jeu de rôle », « À sens unique ») |
+| C-pl-300-3 | chapters 31 to 34 EN + FR, 0 problem |
+| C-pl-300-4 | chapters 35, 41, 42 EN + FR, 0 problem |

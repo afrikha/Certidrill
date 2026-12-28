@@ -14,3 +14,4 @@ Check: `CERT=pl-300 npx tsx factory/validate.ts --prefix pl300-cs2` → `0 probl
 - Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
 - French terms settled: drillthrough = « extraction (drillthrough) » at first mention, then « extraction », as in DP-600. Other Power BI terms: those of Learn fr-fr, English in parentheses at first mention; list new ones in your report.
 - The trap list of the profile was not checked on Learn: check a trap before using it.
+- Read `factory/reports/C-pl-300-*.md` first: no question may depend on a fact they mark as from knowledge, contradictory or in preview, unless you verify it yourself on a current Learn page.
