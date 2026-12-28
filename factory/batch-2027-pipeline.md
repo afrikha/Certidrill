@@ -189,3 +189,10 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-md-102 ch. 24, 31 | done; 7 course points corrected or completed after checking Learn. 13 quizzes, 130 questions |
 | BLIND-quiz-md-102 | launched |
 | BLIND-quiz-md-102 | 123/130; gaps settled with Learn, keys right. Batch 2027 finished: 5 certifications, all draft |
+
+## Second part (2026-12-28): GitHub ×3, SnowPro Core, CISM, CISA, PMP
+
+Owner's instruction: "Fais quand même les certifications bloquées. Je prends mes responsabilités". The written permissions are no longer a condition for writing; the owner takes the trademark risk. Still drafts, `active: false`, original content. isaca.org and pmi.org are still not opened (automated access forbidden or refused): public sources replace them (`factory/BRIEF-2027B.md`). English only for the seven.
+
+| Run | Result |
+|---|---|

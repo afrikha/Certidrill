@@ -6,7 +6,7 @@
  */
 import type { BlueprintFile, ScoringRules } from "@/lib/content/schema";
 
-export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco" | "hashicorp" | "scrum";
+export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco" | "hashicorp" | "scrum" | "github" | "snowflake" | "isaca" | "pmi";
 type DocsLocale = "en" | "fr";
 
 export interface Vendor {
@@ -363,9 +363,67 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
     glossary: null,
   },
+  github: {
+    key: "github",
+    name: "GitHub",
+    docsName: "GitHub Docs",
+    // GitHub's documentation (CC BY 4.0) and blog; the study guides and modules on Microsoft Learn; Git, dev containers,
+    // VS Code and the Model Context Protocol, which the exams name; the supply chain standards of GH-200 (SLSA, Sigstore).
+    docsHosts: ["docs.github.com", "github.blog", "cli.github.com", "github.com", "learn.microsoft.com", "git-scm.com", "containers.dev", "code.visualstudio.com", "modelcontextprotocol.io", "slsa.dev", "docs.sigstore.dev", "opensource.org", "choosealicense.com"],
+    // github.com is shared: only GitHub's own repositories.
+    docsPaths: { "github.com": ["/actions/", "/github/", "/cli/"], "git-scm.com": ["/docs", "/book/"], "code.visualstudio.com": ["/docs/"] },
+    // English only: the exams are not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Exams run by Microsoft: one point per correct element.
+    scoring: { multi: "per_option", dragdrop: "per_element", command: "per_check", manifest: "per_check" },
+    glossary: null,
+    catalogOrder: ["gh-900", "gh-200", "gh-300"],
+  },
+  snowflake: {
+    key: "snowflake",
+    name: "Snowflake",
+    docsName: "Snowflake Documentation",
+    docsHosts: ["docs.snowflake.com"],
+    // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Snowflake publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  isaca: {
+    key: "isaca",
+    name: "ISACA",
+    docsName: "NIST, GAO, ENISA",
+    // ISACA forbids automated access to its site, and its manuals are not free: the sources are public standards and guides
+    // on the same subjects (NIST, CISA the agency, GAO audit standards, FFIEC, ENISA, NCSC, OWASP, MITRE, FIRST, EU law).
+    docsHosts: ["csrc.nist.gov", "nvlpubs.nist.gov", "www.nist.gov", "www.cisa.gov", "www.gao.gov", "ithandbook.ffiec.gov", "www.enisa.europa.eu", "www.ncsc.gov.uk", "owasp.org", "cheatsheetseries.owasp.org", "attack.mitre.org", "www.first.org", "www.rfc-editor.org", "eur-lex.europa.eu"],
+    // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Single answers only on the real exams.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  pmi: {
+    key: "pmi",
+    name: "PMI",
+    organization: "Project Management Institute (PMI)",
+    docsName: "Public project management guides",
+    // PMI's site refuses automated access, and its guides are not free: the sources are open guides on the same subjects
+    // (GAO cost, schedule and agile guides, NASA, the European Commission's PM², Praxis, the Scrum and Kanban guides).
+    docsHosts: ["www.gao.gov", "www.nasa.gov", "nodis3.gsfc.nasa.gov", "ntrs.nasa.gov", "pm2.europa.eu", "op.europa.eu", "www.praxisframework.org", "scrumguides.org", "kanbanguides.org", "agilemanifesto.org", "www.acquisition.gov", "csrc.nist.gov"],
+    // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // PMI publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
 };
 
-const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco", hashicorp: "hashicorp", "scrum.org": "scrum" };
+const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco", hashicorp: "hashicorp", "scrum.org": "scrum", github: "github", snowflake: "snowflake", isaca: "isaca", pmi: "pmi", "project management institute": "pmi" };
 
 /** The vendor named in blueprint.yaml (any case), or null when it has no entry here. */
 export function knownVendor(vendor: string): Vendor | null {
