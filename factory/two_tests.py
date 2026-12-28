@@ -1,9 +1,10 @@
 """Both tests of a rewritten batch: options only, then blind check with the stems.
   python3 factory/two_tests.py export <cert> <prefix> <workdir>  -> <workdir>/tt/<prefix>/TASK.md (give this path to the reviewer)
   python3 factory/two_tests.py score  <cert> <prefix> <workdir>
+  <prefix> can also be @<file>.ids, a list of ids (one per line).
 """
 import os, subprocess, sys
-mode, cert, prefix, work = sys.argv[1:5]; d = f"{work}/tt/{prefix.rstrip('-')}"; R = "/home/user/Certidrill"
+mode, cert, prefix, work = sys.argv[1:5]; d = f"{work}/tt/{os.path.basename(prefix).removesuffix('.ids').lstrip('@').rstrip('-')}"; R = "/home/user/Certidrill"
 def run(*a): return subprocess.run(["python3", *a], cwd=R, text=True, capture_output=True).stdout.strip()
 if mode == "export":
     os.makedirs(d, exist_ok=True)

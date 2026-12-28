@@ -1,5 +1,5 @@
 """Options-only test: can the answer be found without the stem? (single questions with 4 options)
-  python3 factory/nostem.py export <workdir> <name> <n> <cert>[:prefix] [<cert>[:prefix] ...]  -> <workdir>/<name>.md (n questions per bank, neutral numbers), key in <workdir>/keys/<name>.json (never shown to the reviewer)
+  python3 factory/nostem.py export <workdir> <name> <n> <cert>[:prefix|:@ids-file] [...]  -> <workdir>/<name>.md (n questions per bank, neutral numbers), key in <workdir>/keys/<name>.json (never shown to the reviewer)
   python3 factory/nostem.py score  <workdir> <name>   -> reads <workdir>/<name>-guesses.json {"N001": {"letter": "A", "clue": "..."}}; result per bank, ids found in keys/<name>-found.json
 Chance is 25%. The correct answer is moved to a random position.
 """
@@ -10,7 +10,8 @@ if mode == "export":
     rnd = random.Random(name); picked = []
     for spec in sys.argv[5:]:
         cert, _, prefix = spec.partition(":")
-        qs = [yaml.safe_load(open(f, encoding="utf8")) for f in sorted(glob.glob(f"{R}/content/{cert}/questions/**/{prefix}*.yaml", recursive=True))]
+        only = set(open(prefix[1:]).read().split()) if prefix.startswith("@") else None  # @file: a list of ids
+        qs = [yaml.safe_load(open(f, encoding="utf8")) for f in sorted(glob.glob(f"{R}/content/{cert}/questions/**/{'' if only else prefix}*.yaml", recursive=True)) if not only or os.path.basename(f)[:-5] in only]
         qs = [q for q in qs if q["type"] == "single" and len(q["body"]["options"]) == 4]
         picked += [(cert, q) for q in rnd.sample(qs, min(int(sys.argv[4]), len(qs)))]
     rnd.shuffle(picked); key = {}; out = []
