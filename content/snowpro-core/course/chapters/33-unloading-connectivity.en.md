@@ -83,7 +83,7 @@ A **driver** gives a programming language or a tool a connection on which it sen
 
 | Client | Choice |
 | --- | --- |
-| Python script that runs SQL, reads into pandas or uses SQLAlchemy | **Python connector**, `snowflake.connector`. It doesn't depend on JDBC or ODBC |
+| Python script that runs SQL, reads into pandas or uses SQLAlchemy | **Python connector**, `snowflake.connector`. You don't have to install the JDBC or ODBC driver |
 | Java application or Java-based tool | **JDBC** driver |
 | BI or spreadsheet tool that asks for a data source on Windows, macOS or Linux | **ODBC** driver |
 | Node.js, Go, .NET or PHP application | The driver for that language |
