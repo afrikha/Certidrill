@@ -163,7 +163,7 @@ Windows Backup (Sauvegarde Windows pour les organisations, renommée *Windows se
 
 La page de restauration apparaît pendant la configuration quand un utilisateur se connecte à un appareil **joint à Microsoft Entra** par un déploiement piloté par l'utilisateur et possède au moins une sauvegarde. Elle n'apparaît pas avec le déploiement automatique, le flux du technicien, la réinitialisation Autopilot ou les appareils partagés.
 
-Sur Windows 11 24H2 et 25H2 avec une mise à jour récente, un utilisateur qui possède une sauvegarde et n'a pas vu cette page peut aussi restaurer à la **première connexion après l'inscription**. Cette seconde chance fonctionne sur les appareils joints à Entra et en **jointure hybride**.
+Sur Windows 11 24H2 et 25H2 avec une mise à jour récente, un utilisateur qui possède une sauvegarde et n'a pas vu cette page peut aussi restaurer à la **première connexion après l'inscription**. Cette seconde chance fonctionne sur les appareils joints à Entra et en **jointure hybride**. Pour les appareils déjà inscrits, une stratégie du catalogue de paramètres, **Enable Windows Restore**, active la restauration : le paramètre du locataire ne s'applique qu'à l'inscription.
 
 > **Piège d'examen.** Un PC en jointure hybride peut être sauvegardé, mais la page de restauration pendant la configuration exige la jointure Microsoft Entra ; seule la restauration à la première connexion accepte la jointure hybride. Cela convient à une migration : sauvegardez l'ancien PC hybride, restaurez sur le nouveau, joint à Entra.
 
@@ -179,6 +179,6 @@ Ordre pour un renouvellement vers Windows 11 chez Contoso : affecter la stratég
 - ESP : 60 minutes par défaut, jusqu'à 100 applications sélectionnées, qui doivent aussi être affectées comme requises.
 - Stratégie de mise à jour des fonctionnalités pour la version de Windows 11 ; profil de mise à niveau d'édition ou activation par abonnement pour l'édition.
 - Les PC cloud en jointure hybride ont toujours besoin d'une connexion réseau Azure ; une nouvelle image demande un réapprovisionnement.
-- La sauvegarde est une stratégie, activée par défaut à partir de la version 26H2 ; la restauration est un paramètre du locataire, désactivé par défaut.
+- La sauvegarde est une stratégie, activée par défaut à partir de la version 26H2 ; la restauration pendant la configuration est un paramètre du locataire, désactivé par défaut.
 
 Pour aller plus loin : [comparer les solutions Autopilot](https://learn.microsoft.com/en-us/autopilot/device-preparation/compare), [page d'état de l'inscription](https://learn.microsoft.com/en-us/intune/device-enrollment/windows/setup-status-page), [stratégie d'approvisionnement Windows 365](https://learn.microsoft.com/en-us/windows-365/enterprise/create-provisioning-policy).

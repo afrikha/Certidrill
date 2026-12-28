@@ -58,7 +58,7 @@ Les paramètres se trouvent dans le Centre d'administration Microsoft Entra, sou
 | Enable Microsoft Entra Local Administrator Password Solution | No | Prérequis pour stocker les mots de passe Windows LAPS dans Entra ID |
 | Restrict users from recovering the BitLocker keys of their devices | No | Supprime la récupération en libre-service ; la modification demande Privileged Role Administrator |
 
-Au moment de la jointure, trois identités deviennent administrateurs locaux de l'appareil : l'utilisateur qui le joint, le rôle Global Administrator et le rôle Microsoft Entra Joined Device Local Administrator. Un utilisateur ajouté plus tard à un rôle n'obtient le droit que lorsque l'appareil reçoit un nouveau jeton d'actualisation principal (primary refresh token), ce qui peut prendre jusqu'à quatre heures, et après une déconnexion suivie d'une reconnexion.
+Au moment de la jointure, trois identités deviennent administrateurs locaux de l'appareil : l'utilisateur qui le joint, le rôle Global Administrator et le rôle Microsoft Entra Joined Device Local Administrator. Quand un utilisateur déjà connecté à l'appareil est ajouté à un rôle, il n'obtient le droit que lorsque l'appareil reçoit un nouveau jeton d'actualisation principal (primary refresh token), ce qui peut prendre jusqu'à quatre heures, et après une déconnexion suivie d'une reconnexion. Un utilisateur qui ne s'est jamais connecté à l'appareil l'obtient à sa première connexion.
 
 | Exigence | Solution |
 | --- | --- |
@@ -119,7 +119,7 @@ L'utilisateur garde sa propre ouverture de session sur l'appareil et obtient l'a
 | Disable (désactiver) | Révoque le jeton d'actualisation principal et bloque l'accès aux ressources Entra ; peut prendre jusqu'à une heure. L'utilisateur peut encore ouvrir une session Windows avec les informations d'identification mises en cache | Cloud Device Administrator, Intune Administrator |
 | Delete (supprimer) | Irréversible ; supprime aussi les clés de récupération BitLocker et le mot de passe LAPS stockés sur l'objet | Cloud Device Administrator, Intune Administrator, Windows 365 Administrator |
 
-Pour un appareil géré, mettez-le d'abord hors service ou effacez-le dans Intune, puis supprimez l'objet Entra. Pour un appareil Autopilot, supprimez l'enregistrement Autopilot dans Intune avant l'objet Entra.
+Pour un appareil géré, mettez-le d'abord hors service ou effacez-le dans Intune, puis supprimez l'objet Entra. Pour un appareil Autopilot qui quitte l'entreprise, supprimez l'appareil d'Intune, puis son enregistrement Windows Autopilot, et ne supprimez pas l'objet Entra à la main. S'il est joint de façon hybride, supprimez son objet ordinateur dans Active Directory.
 
 > **Piège d'examen.** Supprimer un appareil obsolète semble anodin, mais cela détruit les clés de récupération BitLocker conservées sur l'objet. Quand le scénario dit « pourrait resservir », désactivez l'appareil et supprimez-le plus tard.
 

@@ -167,7 +167,7 @@ To pilot with 50 users, leave the tenant policy on **Not configured** or Disable
 
 Windows LAPS gives each device a unique local administrator password, rotates it and backs it up. Two configurations are needed for the cloud:
 
-1. In Entra ID, **Devices > Device settings**, enable Microsoft Entra Local Administrator Password Solution.
+1. In Entra ID, **Devices > Device settings**, enable Microsoft Entra Local Administrator Password Solution. This step is required for Entra joined devices, not for hybrid joined ones.
 2. In Intune, **Endpoint security > Account protection**, create a **Local admin password solution (Windows LAPS)** profile and assign it to a **device** group.
 
 | Setting | Values |

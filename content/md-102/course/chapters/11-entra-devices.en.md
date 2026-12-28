@@ -58,7 +58,7 @@ The settings are in the Microsoft Entra admin center, **Entra ID > Devices > Dev
 | Enable Microsoft Entra Local Administrator Password Solution | No | Prerequisite for storing Windows LAPS passwords in Entra ID |
 | Restrict users from recovering the BitLocker keys of their devices | No | Removes self-service recovery; changing it needs Privileged Role Administrator |
 
-At join time, three identities become local administrators of the device: the user who joins it, the Global Administrator role and the Microsoft Entra Joined Device Local Administrator role. A user added to a role later gets the right only when the device receives a new primary refresh token, which can take up to four hours, and after signing out and in again.
+At join time, three identities become local administrators of the device: the user who joins it, the Global Administrator role and the Microsoft Entra Joined Device Local Administrator role. When a user who is already signed in to the device is added to a role, the right comes only when the device receives a new primary refresh token, which can take up to four hours, and after signing out and in again. A user who has never signed in to the device gets it at the first sign-in.
 
 | Requirement | Solution |
 | --- | --- |
@@ -119,7 +119,7 @@ The user keeps their own sign-in to the device and gets single sign-on to cloud 
 | Disable | Revokes the primary refresh token and blocks access to Entra resources; can take up to an hour. The user can still open a Windows session with cached credentials | Cloud Device Administrator, Intune Administrator |
 | Delete | Can't be undone; also removes the BitLocker recovery keys and the LAPS password stored on the object | Cloud Device Administrator, Intune Administrator, Windows 365 Administrator |
 
-For a managed device, retire or wipe it in Intune first, then delete the Entra object. For an Autopilot device, delete the Autopilot registration in Intune before the Entra object.
+For a managed device, retire or wipe it in Intune first, then delete the Entra object. For an Autopilot device that leaves the organization, delete the device from Intune, then deregister it from Windows Autopilot, and don't delete the Entra object by hand. If it is hybrid joined, delete its computer object in Active Directory.
 
 > **Exam trap.** Deleting a stale device looks harmless, but it destroys the BitLocker recovery keys kept on the object. When the scenario says "might be needed again", disable the device and delete it later.
 

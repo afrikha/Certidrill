@@ -7,7 +7,7 @@ Users need an Intune license to enroll. All platforms are allowed by default exc
 
 | Setting | What it does | Limits |
 | --- | --- | --- |
-| Device platform restriction | Blocks a platform, an operating system version range, a manufacturer (Android only) or personally owned devices | 25 policies at most |
+| Device platform restriction | Blocks a platform, an operating system version range, a manufacturer (Android only) or personally owned devices | 25 policies at most. For iOS/iPadOS and Android, version limits only work with enrollment through Company Portal |
 | Device limit restriction | Sets how many devices a user can enroll, from 1 to 15 | 25 policies at most |
 | Corporate device identifiers | A CSV file of serial numbers, IMEI or, for Windows, manufacturer, model and serial number; marks the devices as corporate at enrollment | 5,000 rows or 5 MB, one identifier type per file |
 | Device enrollment manager (DEM) | A non-administrator account that can enroll up to 1,000 devices | 150 accounts per tenant; no ADE, no fully managed Android |
@@ -53,7 +53,7 @@ A **provisioning package** contains a bulk token, valid for 90 days at most. The
 | Error | Meaning |
 | --- | --- |
 | `0x80180014` | Windows MDM enrollment is blocked for this user: check the platform restriction |
-| `0x80180002b` | Group Policy enrollment: MDM user scope is None, or the user principal name uses an unverified domain |
+| `0x8018002b` | Group Policy enrollment: MDM user scope is None, or the user principal name uses an unverified domain |
 | `8018000a` | The device is already enrolled or joined by another user |
 | "This account is not allowed on this phone" | The user has no Intune license |
 
@@ -146,7 +146,7 @@ Profiles are created under **Devices > Enrollment > Android**. Each one produces
 | NFC | Not for COPE on Android 11 or later |
 | Zero-touch, Knox Mobile Enrollment | No action from the user, see the next section |
 
-To target devices by profile, use `device.enrollmentProfileName` in a dynamic group. For apps and policies needed in the first minutes, use **enrollment time grouping**: the profile adds the device to a **static** security group at enrollment. The group must have **Intune Provisioning Client** as its owner. It also exists for ADE and for Autopilot device preparation.
+To target devices by profile, use `device.enrollmentProfileName` in a dynamic group. For apps and policies needed in the first minutes, use **enrollment time grouping**: the profile adds the device to a **static** security group at enrollment. The group must have **Intune Provisioning Client** as its owner. It also exists for ADE and for Autopilot device preparation, but not with a staging token.
 
 **Web enrollment** is the current method for personally owned work profiles: the user starts in a browser, without Company Portal. It's the default in new tenants. In an older tenant, you turn it on for all users at once, and you can't turn it off again.
 

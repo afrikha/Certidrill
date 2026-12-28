@@ -7,7 +7,7 @@ Les utilisateurs ont besoin d'une licence Intune pour inscrire un appareil. Tout
 
 | Paramètre | Ce qu'il fait | Limites |
 | --- | --- | --- |
-| Restriction de plateforme d'appareil (device platform restriction) | Bloque une plateforme, une plage de versions du système, un fabricant (Android uniquement) ou les appareils personnels | 25 stratégies au plus |
+| Restriction de plateforme d'appareil (device platform restriction) | Bloque une plateforme, une plage de versions du système, un fabricant (Android uniquement) ou les appareils personnels | 25 stratégies au plus. Pour iOS/iPadOS et Android, les limites de version ne fonctionnent qu'avec l'inscription par le Portail d'entreprise |
 | Restriction de limite d'appareils (device limit restriction) | Fixe combien d'appareils un utilisateur peut inscrire, de 1 à 15 | 25 stratégies au plus |
 | Identificateurs d'entreprise (corporate device identifiers) | Un fichier CSV de numéros de série, d'IMEI ou, pour Windows, de fabricant, modèle et numéro de série ; marque les appareils comme appartenant à l'entreprise lors de l'inscription | 5 000 lignes ou 5 Mo, un seul type d'identificateur par fichier |
 | Gestionnaire d'inscription d'appareils (device enrollment manager, DEM) | Un compte non administrateur qui peut inscrire jusqu'à 1 000 appareils | 150 comptes par locataire ; pas d'ADE, pas d'Android entièrement géré |
@@ -53,7 +53,7 @@ Un **package d'approvisionnement** contient un jeton en bloc, valable 90 jours a
 | Erreur | Signification |
 | --- | --- |
 | `0x80180014` | L'inscription MDM de Windows est bloquée pour cet utilisateur : vérifiez la restriction de plateforme |
-| `0x80180002b` | Inscription par stratégie de groupe : l'étendue utilisateur MDM est sur None, ou l'UPN utilise un domaine non vérifié |
+| `0x8018002b` | Inscription par stratégie de groupe : l'étendue utilisateur MDM est sur None, ou l'UPN utilise un domaine non vérifié |
 | `8018000a` | L'appareil est déjà inscrit ou joint par un autre utilisateur |
 | « This account is not allowed on this phone » | L'utilisateur n'a pas de licence Intune |
 
@@ -146,7 +146,7 @@ Les profils se créent sous **Devices > Enrollment > Android**. Chacun produit u
 | NFC | Pas pour COPE sur Android 11 ou ultérieur |
 | Zero-touch, Knox Mobile Enrollment | Aucune action de l'utilisateur, voir la section suivante |
 
-Pour cibler des appareils par profil, utilisez `device.enrollmentProfileName` dans un groupe dynamique. Pour les applications et les stratégies nécessaires dès les premières minutes, utilisez le **regroupement au moment de l'inscription (enrollment time grouping)** : le profil ajoute l'appareil à un groupe de sécurité **statique** lors de l'inscription. Le groupe doit avoir **Intune Provisioning Client** pour propriétaire. Cette fonctionnalité existe aussi pour l'ADE et pour la préparation des appareils Autopilot.
+Pour cibler des appareils par profil, utilisez `device.enrollmentProfileName` dans un groupe dynamique. Pour les applications et les stratégies nécessaires dès les premières minutes, utilisez le **regroupement au moment de l'inscription (enrollment time grouping)** : le profil ajoute l'appareil à un groupe de sécurité **statique** lors de l'inscription. Le groupe doit avoir **Intune Provisioning Client** pour propriétaire. Cette fonctionnalité existe aussi pour l'ADE et pour la préparation des appareils Autopilot, mais pas avec un jeton intermédiaire (staging).
 
 L'**inscription web** (web enrollment) est la méthode actuelle des profils professionnels personnels : l'utilisateur commence dans un navigateur, sans Portail d'entreprise. C'est la valeur par défaut des nouveaux locataires. Dans un locataire plus ancien, vous l'activez pour tous les utilisateurs à la fois, sans retour possible.
 

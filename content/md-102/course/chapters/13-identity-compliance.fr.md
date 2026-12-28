@@ -167,7 +167,7 @@ Pour un pilote de 50 utilisateurs, laissez la stratégie du locataire sur **Not 
 
 Windows LAPS donne à chaque appareil un mot de passe d'administrateur local unique, le renouvelle et le sauvegarde. Deux configurations sont nécessaires pour le cloud :
 
-1. Dans Entra ID, **Devices > Device settings**, activez Microsoft Entra Local Administrator Password Solution.
+1. Dans Entra ID, **Devices > Device settings**, activez Microsoft Entra Local Administrator Password Solution. Cette étape est exigée pour les appareils joints à Entra, pas pour ceux en jointure hybride.
 2. Dans Intune, **Endpoint security > Account protection**, créez un profil **Local admin password solution (Windows LAPS)** et affectez-le à un groupe d'**appareils**.
 
 | Paramètre | Valeurs |
