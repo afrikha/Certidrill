@@ -204,3 +204,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | A-snowpro-core | 5 domains, 89 objectives, 16 chapters, 600 questions planned; weights and format from third parties |
 | A-gh-200 | 5 domains, 62 objectives, 15 chapters, 600 questions planned |
 | A-gh-900 | 7 domains, 58 objectives, 13 chapters, 440 questions planned |
+| C-pmp-1 | chapters 00, 11, 12, 13 written, 15/15 objectives, 0 problem |
+| C-gh-300-4 | chapters 52, 61 written, 10/10 objectives, 0 problem |
+| C-cism-4 | chapters 41 to 44 written, 19/19 objectives, 0 problem |
+| C-cism-2 | chapters 21, 22, 23, 31 written, 18/18 objectives, 0 problem |
