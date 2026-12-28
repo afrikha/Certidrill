@@ -14,7 +14,7 @@ Every action on a file ends with a **commit**, on the website as on your compute
 
 - To create a folder on the website, type its name followed by `/` in the file name.
 - Some files, such as images, can't be renamed or moved on the website: use a clone.
-- When you commit on the website, you can choose the current branch or a **new branch** with a pull request. On a protected branch, take the second route.
+- When you commit on the website, you can choose the current branch or a **new branch** with a pull request. A protected branch isn't edited directly: the change goes through another branch and a pull request.
 - If you edit a file in a repository where you can't write, GitHub creates a fork and helps you open a pull request.
 
 > **Exam trap.** Deleting a file removes it from the current version, not from the history. A password that was committed can still be read in older commits: consider it exposed and **revoke or replace it first**. Once it no longer works, rewriting the history is usually unnecessary.
@@ -51,6 +51,7 @@ The **Insights** tab answers most questions about activity:
 
 - Traffic can be read only by people with **push** access.
 - On GitHub Free, Pulse, Contributors, Traffic, Commits, Code frequency and Network exist only for **public** repositories.
+- Some data of Contributors, Commits and Code frequency is given only for repositories with fewer than 10,000 commits.
 - To know who pushed, merged or force-pushed, and when, open the **activity view** from the main page of the repository.
 
 The **dependency graph** is built from the manifest and lock files of the project. It lists the **dependencies**, what the project uses, with their versions and known vulnerabilities, and for public repositories the **dependents**, the projects that use it. Dependabot alerts rely on it, and it can export a software bill of materials (SBOM).

@@ -311,3 +311,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-900-21 | 10 questions, 0 problem |
 | RW-cism-3c | 54 rewritten, 0 problem; difficulty 13/25/16; both tests launched |
 | QZ-gh-900-12 | 10 questions, 0 problem |
+| Q-gh-300-4b | 28 questions, 0 problem; prompting domain complete: both tests launched on 4a and 4b |
+| QZ-gh-900-22 | 10 questions, 0 problem; two points of chapter 22 to fix |
