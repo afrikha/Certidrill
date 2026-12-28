@@ -44,7 +44,7 @@ Typical case, a chart/table switch:
 - **Bookmark groups** (select several, More options > Group) organize the list and feed a bookmark navigator. **View** plays the bookmarks as a slide show; from a bookmark inside a group, only that group is played.
 - A bookmark doesn't store the **position** of the visuals. Adding a slicer to a page after the bookmark was created clears that slicer when the bookmark is applied.
 
-**Personal bookmarks** are created by readers in the Power BI service, without edit permission: at most 20 per report, not grouped, and one can become the reader's default view.
+**Personal bookmarks** are created by readers in the Power BI service, without edit permission: at most 20 per report and 2,000 across all reports, not grouped, and one can become the reader's default view. They expire after six months.
 
 <!-- section: tooltips | objectives: 3.2.2 -->
 ## Create custom tooltips
@@ -126,7 +126,7 @@ A **navigator** (Insert > Buttons > Navigator) creates a whole set of buttons:
 
 A button destination can be conditional: use **fx** on **Destination** with a text field or measure that returns the exact page name. One button and a single-select slicer can then replace many buttons.
 
-Buttons have a format per state (default, on hover, on press, disabled). In Desktop, press **Ctrl** and select to test a button; readers just select it.
+Buttons have a format per state (default, on hover, on press, disabled, loading). In Desktop, press **Ctrl** and select to test a button; readers just select it.
 
 > **Exam trap.** "The navigation must follow new and renamed pages without maintenance" = page navigator, not a row of buttons with the Page navigation action.
 

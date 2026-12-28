@@ -44,7 +44,7 @@ Cas typique, une bascule graphique/table :
 - Les **groupes de signets** (en sélectionner plusieurs, Plus d'options > Groupe) organisent la liste et alimentent un navigateur de signets. **Afficher** (View) fait défiler les signets en diaporama ; depuis un signet placé dans un groupe, seul ce groupe défile.
 - Un signet ne stocke pas la **position** des visuels. Si un segment est ajouté à la page après la création du signet, l'application du signet efface la sélection de ce segment.
 
-Les **signets personnels** sont créés par les lecteurs dans le service Power BI, sans autorisation de modification : 20 au maximum par rapport, non regroupables, et l'un d'eux peut devenir la vue par défaut du lecteur.
+Les **signets personnels** sont créés par les lecteurs dans le service Power BI, sans autorisation de modification : 20 au maximum par rapport et 2 000 pour l'ensemble des rapports, non regroupables, et l'un d'eux peut devenir la vue par défaut du lecteur. Ils expirent au bout de six mois.
 
 <!-- section: tooltips | objectives: 3.2.2 -->
 ## Créer des info-bulles personnalisées
@@ -126,7 +126,7 @@ Un **navigateur** (Insérer > Boutons > Navigateur) crée tout un ensemble de bo
 
 La destination d'un bouton peut être conditionnelle : utilisez **fx** sur **Destination** avec un champ ou une mesure de texte qui renvoie le nom exact de la page. Un bouton et un segment à sélection unique peuvent alors remplacer de nombreux boutons.
 
-Les boutons ont une mise en forme par état (par défaut, au survol, sur appui, désactivé). Dans Desktop, appuyez sur **Ctrl** et sélectionnez le bouton pour le tester ; les lecteurs n'ont qu'à le sélectionner.
+Les boutons ont une mise en forme par état (par défaut, au survol, sur appui, désactivé, chargement). Dans Desktop, appuyez sur **Ctrl** et sélectionnez le bouton pour le tester ; les lecteurs n'ont qu'à le sélectionner.
 
 > **Piège d'examen.** « La navigation doit suivre les pages nouvelles et renommées sans maintenance » = navigateur de pages, pas une rangée de boutons avec l'action Navigation de page.
 

@@ -58,6 +58,7 @@ Ordre habituel du travail :
 Connaissez les limites, car elles décident des questions « pourquoi cela ne fonctionne-t-il pas ? » :
 
 - Copilot ne peut pas créer de pages sur un modèle de streaming en temps réel, sur une connexion active à Analysis Services, ni sur un modèle où les **mesures implicites sont désactivées** (un groupe de calcul les désactive).
+- Pour créer ou modifier des pages avec Copilot, l'option **Q&A** (Questions et réponses) doit être activée dans les paramètres du modèle sémantique.
 - Il ne prend pas en charge les visuels personnalisés, et ne change ni les styles ni les formats : utilisez un thème et le volet Format.
 - La page est une ébauche : la même invite peut donner un autre résultat. L'auteur reste responsable du contenu.
 - Un administrateur peut choisir un thème organisationnel comme thème par défaut des pages générées par Copilot.

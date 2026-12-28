@@ -58,6 +58,7 @@ Typical order of the work:
 Know the limits, because they decide the "why doesn't it work?" questions:
 
 - Copilot can't create pages on a model in real-time streaming, on a live connection to Analysis Services, or on a model where **implicit measures are disabled** (a calculation group disables them).
+- To create or edit pages with Copilot, the **Q&A** switch must be on in the settings of the semantic model.
 - It doesn't support custom visuals, and it doesn't change styles or formats: use a theme and the Format pane.
 - The page is a draft: the same prompt can give a different result. The author stays responsible for the content.
 - An administrator can choose an organizational theme as the default theme of the pages that Copilot generates.

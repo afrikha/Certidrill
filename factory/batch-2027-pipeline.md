@@ -167,3 +167,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-pl-300-11, 12 | 2 quizzes, 0 problem; ch. 11 to correct: Import back to DirectQuery |
 | QZ-pl-300-13, 14 | 2 quizzes, 0 problem |
 | QZ-pl-300-21, 22 | 2 quizzes, 0 problem; ch. 21 date table marking to correct |
+| QZ-pl-300-32, 33 | 2 quizzes, 0 problem; ch. 32 and 33 to complete |
+| Recheck before publication | PL-300: Q&A switch required by Copilot (ch. 32), to check again after February 2027 |
