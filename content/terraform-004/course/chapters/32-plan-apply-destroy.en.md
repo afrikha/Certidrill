@@ -189,7 +189,7 @@ Choose the method according to what must disappear:
 | Remove one resource for good | Delete its block from the configuration, then `terraform apply` |
 | Remove one instance of several | Lower `count` or remove the key from `for_each`, then `terraform apply` |
 | Remove one object exceptionally, keeping its block | `terraform destroy -target=ADDRESS`; the next normal apply creates it again |
-| Stop managing an object but keep it running | A `removed` block with `destroy = false` |
+| Stop managing an object but keep it running | A `removed` block with `destroy = false`, applied before any `terraform destroy` |
 
 Deleting the block works because the object is still in the state but no longer in the configuration: the plan destroys it and gives the reason, `is not in configuration`. Commenting out the block has the same effect. One exception to prepare for: a provisioner with `when = destroy` doesn't run if its block has been deleted. Set `count = 0`, apply, then delete the block.
 

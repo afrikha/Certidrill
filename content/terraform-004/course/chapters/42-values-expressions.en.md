@@ -212,7 +212,7 @@ The language has built-in functions only: you can't write your own in a configur
 
 Two functions read files that must exist **before** the run: `file(path)` returns the text as it is, `templatefile(path, vars)` replaces the `${ }` sequences with the values given.
 
-> **Exam tip.** `["a", "b", "c"][5]` is an error, `element` with the index 5 isn't: it starts again from the beginning. For a missing map key, `lookup` with a default avoids the error.
+> **Exam tip.** `["a", "b", "c"][5]` is an error, `element` with the index 5 isn't: it starts again from the beginning. For a missing map key, `lookup` with a default avoids the error. But `lookup` and `try` do not replace a key whose value is `null`: use `coalesce` for that.
 
 <!-- section: key-points -->
 ## Key points

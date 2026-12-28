@@ -188,7 +188,7 @@ removed {
 }
 ```
 
-> **Exam trap.** `destroy = false` makes all the difference. By default, a `removed` block **destroys** the object. The `from` address designates the whole resource: an instance key such as `[0]` is refused.
+> **Exam trap.** `destroy = false` makes all the difference. By default, a `removed` block **destroys** the object. The `from` address designates the whole resource: an instance key such as `[0]` is refused. Apply this change before you run `terraform destroy`: as long as the block has not been applied, the object is still in the state and `destroy` deletes it.
 
 The equivalent commands act on the state immediately, without a plan:
 
