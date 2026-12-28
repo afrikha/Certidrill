@@ -1,10 +1,10 @@
 # QZ-gh-200-13-services-matrix-anchors — quiz report
 
-Date: 2026-12-28. 10 questions (6 `single`, 4 `multi`): 1.2.4 = 3 (2, 4, 8), 1.2.5 = 2 (5, 6), 1.2.6 = 2 (3, 7), 1.2.7 = 3 (1, 9, 10). `check-quiz.ts`: 0 problem(s), 0 warning(s). Pages read on docs.github.com through the Markdown address (`/api/article/body`) with `curl`; the page on anchors was also read with WebFetch. No site refused access.
+Date: 2026-12-28. 10 questions (6 `single`, 4 `multi`): 1.2.4 = 3 (2, 4, 8), 1.2.5 = 2 (5, 6), 1.2.6 = 2 (3, 7), 1.2.7 = 3 (1, 9, 10). `check-quiz.ts`: 0 problem(s), 0 warning(s). Pages read on docs.github.com through the Markdown address (`/api/article/body`) with `curl`; the page on anchors was also read with WebFetch. The changelog announcement of question 3 was read with WebFetch. No site refused access.
 
 ## Deduced, not stated word for word on a page
 
-- Question 3: the gradual move of a `-latest` label comes from chapter 13 (changelog announcement, read for the chapter, not reopened here). The runner reference confirms only the labels and the definition of `-latest`. The move ended in September 2025; the stem describes that period in the present tense.
+- Question 3: the dates (September 2 to 30, 2025) and the gradual move come from the changelog announcement, reopened for this quiz. It was published before the move. `windows-2025` as the way to move early is deduced: the announcement names no label for this.
 - Question 4: an `image` with the value `none` would be read as an image name. The page only says that an empty string disables the service.
 - Question 6: `continue-on-error: true` on the deployment step hides the failure from the matrix (from the definition of `conclusion`). The effect of a concurrency group on five matrix jobs comes from the default of one pending job per group; `queue: max` isn't in the option.
 - Question 9: merge keys are general YAML; GitHub documents only anchors and aliases. The stem says that the file isn't a workflow. The four expansions were checked with PyYAML, except the literal copy of `REGION`. The reference covers anchors and aliases only: no allowed host documents `<<`.
@@ -14,7 +14,9 @@ Date: 2026-12-28. 10 questions (6 `single`, 4 `multi`): 1.2.4 = 3 (2, 4, 8), 1.2
 
 - Question 7: "about ten times" (in the explanation) comes from the pricing page: $0.062 a minute on macOS, $0.006 on Linux 2-core. To update if the rates change.
 - Key of `job.services.<id>.ports`: the two pages still disagree (host port or container port). No question depends on it.
-- No error found in chapter 13 or in the mock-exam questions of 1.2.4 to 1.2.7.
+- **Chapter 13, "Planning for runner image changes", to clarify**: "during a few weeks, two runs of the same workflow can use different images". For the move of `windows-latest`, the announcement says that a workflow, once migrated, doesn't go back to Windows Server 2022. The image changes once; it doesn't alternate between runs. No question depends on it.
+- Newer fact absent from the chapter: a changelog post of May 14, 2026 announces a move of `windows-latest` and `windows-2025` to an image with Visual Studio 2026 (seen in search results only, post not opened; the runner reference lists the same image for both labels). It is a good example of a numbered label whose tools change.
+- No error found in the mock-exam questions of 1.2.4 to 1.2.7.
 
 ## Nearest mock-exam questions, with a different decision
 

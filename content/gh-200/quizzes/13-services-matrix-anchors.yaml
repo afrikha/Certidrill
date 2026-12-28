@@ -1,0 +1,434 @@
+chapter: 13-services-matrix-anchors
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-13-01
+    objective: "1.2.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow contains these jobs, which both run on GitHub-hosted runners:
+
+        ```yaml
+        jobs:
+          unit:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - &install
+                run: npm ci
+              - run: npm test
+          e2e:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - *install
+              - run: npm run e2e
+        ```
+
+        What happens to the command `npm ci` during a run?
+    body:
+      options:
+        - { id: a, text: { en: "It runs in `unit`, and `e2e` receives the installed packages." } }
+        - { id: b, text: { en: "It runs in `unit` and in `e2e`, once on each runner." } }
+        - { id: c, text: { en: "It runs in `unit`, and `e2e` waits for the end of this step." } }
+        - { id: d, text: { en: "It runs in `e2e`, where the alias replaces the first definition." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An alias repeats the content of the anchor, as if the step had been written twice. Each job therefore has its own `npm ci` step and runs it on its own runner.
+      options:
+        a: { en: "An alias copies YAML, not files. To pass files from one job to another, you need an artifact or a cache." }
+        c: { en: "An alias creates no dependency. Without `needs`, the two jobs can run at the same time." }
+        d: { en: "The step that has the anchor remains a normal step of `unit`. The alias adds a copy and removes nothing." }
+    references:
+      - title: Reusing workflow configurations
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-13-02
+    objective: "1.2.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A test job starts a search engine as a service container. The search engine takes most of the memory of the runner, and the tests become slow. You want Docker to limit this container to 2 GB, with the argument `--memory 2g`.
+
+        Under which key of the service should you write this argument?
+    body:
+      options:
+        - { id: a, text: "`command`" }
+        - { id: b, text: "`env`" }
+        - { id: c, text: "`entrypoint`" }
+        - { id: d, text: "`options`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `options` passes additional arguments to `docker create`, such as a memory limit or a health check. `--memory` is an argument of Docker, not of the program in the container.
+      options:
+        a: { en: "`command` gives arguments to the program that the image starts. The search engine would receive `--memory 2g`, and Docker would set no limit." }
+        b: { en: "`env` sets variables inside the service container. It suits a setting that the search engine reads itself." }
+        c: { en: "`entrypoint` replaces the executable that the image starts. It doesn't configure the resources of the container." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-13-03
+    objective: "1.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In September 2025, GitHub gradually moved the label `windows-latest` from Windows Server 2022 to Windows Server 2025. In the first days, a workflow with `runs-on: windows-latest` still received the previous image. Its team had already adapted the build to Windows Server 2025, and the build no longer worked on Windows Server 2022.
+
+        The team needed a successful build the same day. What should it have used?
+    body:
+      options:
+        - { id: a, text: { en: "`runs-on: windows-2025`" } }
+        - { id: b, text: { en: "`runs-on: windows-2022`" } }
+        - { id: c, text: { en: "`runs-on: windows-latest`, with `continue-on-error: true` on the job" } }
+        - { id: d, text: { en: "`runs-on: ${{ matrix.os }}`, with a matrix of `windows-2022` and `windows-2025`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          GitHub decides when a `-latest` label gives a newer image to a workflow. The numbered label `windows-2025` gives the version for which the build was ready, without waiting for the end of the move.
+      options:
+        b: { en: "This label suited a team that hadn't adapted its build yet. Here, the build no longer worked on Windows Server 2022." }
+        c: { en: "The workflow run could pass, but the build itself would still fail as long as the job received the previous image." }
+        d: { en: "This suited a build that had to work on both versions. Here, the `windows-2022` job would fail in every run." }
+    references:
+      - title: "GitHub Actions: New APIs and windows-latest migration notice"
+        url: https://blog.github.com/changelog/2025-07-31-github-actions-new-apis-and-windows-latest-migration-notice/
+      - title: GitHub-hosted runners reference
+        url: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-13-04
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A job tests an application with two databases, thanks to the matrix `db: [sqlite, postgres]`. SQLite needs no server, but the PostgreSQL service container starts in both matrix jobs. You want to keep a single job definition and both tests, and start the container only when `matrix.db` is `postgres`.
+
+        What should you write in the service?
+    body:
+      options:
+        - { id: a, text: "`if: ${{ matrix.db == 'postgres' }}`" }
+        - { id: b, text: "`image: ${{ matrix.db == 'postgres' && 'postgres:17' || 'none' }}`" }
+        - { id: c, text: "`image: ${{ matrix.db == 'postgres' && 'postgres:17' || '' }}`" }
+        - { id: d, text: "`options: ${{ matrix.db == 'postgres' && '--health-cmd pg_isready' || '' }}`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          When `image` is an empty string, GitHub doesn't start the service. The expression returns `postgres:17` for one matrix job and an empty string for the other.
+      options:
+        a: { en: "`if` exists on jobs and on steps. It isn't a key of a service." }
+        b: { en: "`none` has no special meaning here: it would be read as the name of an image to download. Only an empty string disables the service." }
+        d: { en: "This makes the health check conditional. The container would still start in the SQLite job, without a health check." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-13-05
+    objective: "1.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team no longer supports macOS. To stop the macOS job, a developer adds the `exclude` list to this matrix:
+
+        ```yaml
+        strategy:
+          matrix:
+            os: [ubuntu-24.04, windows-2025]
+            node: [22, 24]
+            exclude:
+              - os: macos-15
+            include:
+              - os: macos-15
+                node: 24
+        ```
+
+        The macOS job still starts. The four other jobs must stay. What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Add `node: 24` to the `exclude` entry." } }
+        - { id: b, text: { en: "Write the `exclude` list after the `include` list." } }
+        - { id: c, text: { en: "Add `macos-15` to the `os` axis." } }
+        - { id: d, text: { en: "Delete the entry of the `include` list." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          GitHub processes `exclude` first, on the combinations of the axes, and `include` afterwards. The macOS job is created by `include`, so `exclude` can't remove it. Without this entry, only the four combinations of the axes remain.
+      options:
+        a: { en: "A partial match is already enough for `exclude`. The entry has no effect because the macOS combination doesn't exist yet when `exclude` is processed." }
+        b: { en: "The order of the two keys in the file changes nothing: `include` is always processed after `exclude`." }
+        c: { en: "`exclude` would then remove the macOS combinations of the axes, but `include` would add macOS with Node.js 24 back." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Running variations of jobs in a workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-13-06
+    objective: "1.2.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A workflow deploys a service to five regions:
+
+        ```yaml
+        deploy:
+          runs-on: ubuntu-latest
+          continue-on-error: true
+          strategy:
+            fail-fast: false
+            matrix:
+              region: [north, south, east, west, center]
+          steps:
+            - uses: actions/checkout@v6
+            - run: ./deploy.sh "${{ matrix.region }}"
+        ```
+
+        The team sets new rules. Only one region is deployed at a time, in any order. After a failure, no other region receives the new version, and the run is marked as failed.
+
+        Which three changes should you make? (Choose three.) Each correct answer presents part of the solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Remove `continue-on-error: true` from the job." } }
+        - { id: b, text: { en: "Add a `concurrency` group named `deploy` to the job." } }
+        - { id: c, text: { en: "Add `max-parallel: 1` to the strategy." } }
+        - { id: d, text: { en: "Add `if: ${{ success() }}` to the deployment step." } }
+        - { id: e, text: { en: "Remove `fail-fast: false` from the strategy." } }
+        - { id: f, text: { en: "Move `continue-on-error: true` to the deployment step." } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          `max-parallel: 1` makes the regions run one at a time. Without `fail-fast: false`, the default value `true` applies, and a failure cancels the matrix jobs that are still queued. This works only if the failure counts: with `continue-on-error: true` on the job, the other jobs would continue and the run could succeed.
+      options:
+        b: { en: "A concurrency group keeps one job in progress and, by default, one pending job: a newer pending job replaces the previous one. Some regions would be canceled without any failure." }
+        d: { en: "A step already has this condition by default, and it concerns the previous steps of the same job, not the other regions." }
+        f: { en: "The step would fail but the job would succeed. The matrix would see no failure, so the next regions would be deployed." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Running variations of jobs in a workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-13-07
+    objective: "1.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a private repository, each pull request starts six jobs on GitHub-hosted runners: three versions of Python on Linux, and the same three on macOS. Each job lasts 9 min 50 s, including 5 s of setup. The `strategy` contains only `matrix`.
+
+        - About 20 pull requests are opened a day. A third of them change only files in `docs/`, which no test uses.
+        - Code changes must pass on Linux with the three versions before the merge.
+        - A defect on macOS can be found the next day.
+        - The repository has no required checks.
+
+        Which two changes reduce the cost and respect these conditions? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `fail-fast: true` in the strategy." } }
+        - { id: b, text: { en: "Run the macOS jobs once a night with `schedule`." } }
+        - { id: c, text: { en: "Test the three versions one after the other in one Linux job." } }
+        - { id: d, text: { en: "Keep only the newest version of Python for pull requests." } }
+        - { id: e, text: { en: "Add `docs/**` to `paths-ignore` for `pull_request`." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A macOS minute costs about ten times a Linux minute, so the macOS jobs are most of the cost. One execution a night replaces about 20 a day, and the next day is early enough. `paths-ignore` avoids the runs of the pull requests that change only the documentation, and no required check stays pending.
+      options:
+        a: { en: "`fail-fast` is already `true` by default, so this line changes nothing." }
+        c: { en: "This saves minutes when jobs last a few seconds, because each job is rounded up to a whole minute. Here, a single job would last 29 min 20 s and count as 30 minutes, the same as three jobs of 10 minutes." }
+        d: { en: "This reduces the cost, but a code change could be merged without a test on the two other versions." }
+    references:
+      - title: Actions runner pricing
+        url: https://docs.github.com/en/billing/reference/actions-runner-pricing
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-13-08
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        This job runs on a self-hosted Linux machine:
+
+        ```yaml
+        integration:
+          runs-on: [self-hosted, linux]
+          container: node:24
+          services:
+            db:
+              image: postgres:17
+              env:
+                POSTGRES_PASSWORD: test-only
+          steps:
+            - uses: actions/checkout@v6
+            - run: npm ci && npm test
+              env:
+                DB_HOST: db
+                DB_PORT: 5432
+        ```
+
+        Node.js 24 is now installed on the machine, so you delete the `container` line. Another application already uses port 5432 of the machine with its own PostgreSQL server, which must not change. Port 5433 is free.
+
+        Which two other changes does the job need? (Choose two.) Each correct answer presents part of the solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `ports: [\"5433:5432\"]` to the service `db`." } }
+        - { id: b, text: { en: "Add `ports: [\"5432:5433\"]` to the service `db`." } }
+        - { id: c, text: { en: "Set `DB_HOST` to `localhost`, and keep `DB_PORT` at 5432." } }
+        - { id: d, text: { en: "Set `DB_HOST` to `localhost`, and `DB_PORT` to 5433." } }
+        - { id: e, text: { en: "Keep `DB_HOST` as `db`, and set `DB_PORT` to 5433." } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Without `container`, the steps run directly on the machine. They reach the service only through a port mapped on the host, at `localhost`. In `5433:5432`, the first number is the free port of the host and the second one is the port on which PostgreSQL listens in the container.
+      options:
+        b: { en: "The two numbers are reversed: this asks for host port 5432, which is already in use, and sends the traffic to a container port on which nothing listens." }
+        c: { en: "The tests would connect to the PostgreSQL server of the other application, not to the service container." }
+        e: { en: "The label `db` is a host name only for containers on the same Docker network. Steps that run on the machine can't use it." }
+    references:
+      - title: Communicating with Docker service containers
+        url: https://docs.github.com/en/actions/tutorials/use-containerized-services/use-docker-service-containers
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-13-09
+    objective: "1.2.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A tool that supports the YAML merge key reads this file, which isn't a GitHub Actions workflow:
+
+        ```yaml
+        base: &base
+          timeout: 20
+          env:
+            REGION: north
+            LOG_LEVEL: warn
+        nightly:
+          <<: *base
+          env:
+            LOG_LEVEL: debug
+        ```
+
+        In `nightly`, `REGION` is missing. `nightly` must have a `timeout` of 20 and a `LOG_LEVEL` of `debug`. It must also follow any later change of `REGION` in `base` without another edit.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Move `<<: *base` from `nightly` to the `env` of `nightly`, above `LOG_LEVEL`." } }
+        - { id: b, text: { en: "Move `<<: *base` below the `env` of `nightly`, at the same indentation as `env`." } }
+        - { id: c, text: { en: "Write `env: &vars` in `base`, and add `<<: *vars` to the `env` of `nightly`." } }
+        - { id: d, text: { en: "Keep `<<: *base` in `nightly`, and add `REGION: north` to the `env` of `nightly`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A merge is shallow: the `env` of `nightly` replaces the whole `env` of `base`. A second merge, inside `env`, copies the variables of `base`, and `LOG_LEVEL: debug` wins because `nightly` writes it itself. `REGION` still has a single definition.
+      options:
+        a: { en: "`env` would receive the keys of `base`, that is `timeout` and a nested `env`. `nightly` would lose its `timeout`, and `REGION` would be at the wrong level." }
+        b: { en: "The position of the merge key doesn't matter. A key that `nightly` writes itself wins in both cases, so `env` still replaces the one of `base`." }
+        d: { en: "`REGION` would be correct today, but as a second copy of the value. A change in `base` wouldn't reach `nightly`." }
+    references:
+      - title: Reusing workflow configurations
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-13-10
+    objective: "1.2.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        GitHub accepts this workflow, but `lint` uses the Node.js version that is preinstalled on the runner:
+
+        ```yaml
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            strategy:
+              matrix:
+                node: [22, 24]
+            steps:
+              - uses: actions/checkout@v6
+              - &setup
+                uses: actions/setup-node@v7
+                with:
+                  node-version: ${{ matrix.node }}
+              - run: npm ci && npm test
+          lint:
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - *setup
+              - run: npm ci && npm run lint
+        ```
+
+        `lint` must run once, with Node.js 24. `test` must still cover both versions, and the setup step must be written only once.
+
+        Which two changes would each meet these requirements? (Choose two.) Each correct answer presents a complete solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `needs: test` to the job `lint`." } }
+        - { id: b, text: { en: "Add a `strategy` with the matrix `node: [24]` to the job `lint`." } }
+        - { id: c, text: { en: "Add an `env` with the variable `node: 24` to the job `lint`." } }
+        - { id: d, text: { en: "Change the expression of the anchored step to `${{ matrix.node || 24 }}`." } }
+        - { id: e, text: { en: "Add `with` and `node-version: 24` below the alias in the job `lint`." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The alias copies the expression, which is evaluated in the job that uses it. `lint` has no matrix, so `matrix.node` is empty there. Either `lint` gets a matrix of one value, which creates a single job, or the shared expression gives 24 when `matrix.node` is empty; in `test`, `matrix.node` always has a value.
+      options:
+        a: { en: "`needs` makes `lint` wait and gives it the outputs of `test`. The `matrix` context still contains only the matrix of the current job." }
+        c: { en: "The variable would be available as `env.node`, but the copied step reads `matrix.node`, which stays empty." }
+        e: { en: "An alias copies a block as it is. Keys can't be added below it, so the file would be invalid." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Reusing workflow configurations
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations
