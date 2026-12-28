@@ -284,3 +284,9 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-3a tests | options only 26/54 (97 % before the rewrite); blind check 54/54, 0 ambiguous |
 | RW-gh-300-1b | 44 of 48 rewritten, 0 problem; both tests launched |
 | Q-gh-300-3a | 35 questions, 0 problem; chapter 31 to nuance (route of requests with own API key: two pages of GitHub Docs disagree) |
+| RW-gh-300-1b tests | options only 11/36 (31/36 before); blind check 48/48, 0 ambiguous |
+| RW-cism-2a | 48 rewritten, 0 problem; both tests launched; references not reopened: to check in the reference pass |
+| Q-gh-300-3b | 33 questions, 0 problem |
+| RW-cism-1a | 54 rewritten, 0 problem; difficulty 2/28/24, too few easy questions; both tests launched |
+| Q-gh-900-7a | 36 questions, 0 problem; GitHub Foundations bank complete |
+| RW-cism-2a tests | options only 17/48; blind check 47/48 |

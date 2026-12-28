@@ -7,3 +7,4 @@
 | gh-900 / 41 | Assigning an issue to Copilot: "public preview" according to batch 4a, not seen on three pages | to check |
 | gh-900 / 22 | Cleaning the history after a leaked secret: nuance (report of batch 2b) | to do |
 | gh-300 bank | Five questions on prompt files in VS Code (batch 2c), Local sessions only until February 2027 | recheck in February 2027 |
+| cism bank | References of the rewritten questions: check that each one still supports the point tested (batch 2a did not reopen its sources) | to do after the rewrite |
