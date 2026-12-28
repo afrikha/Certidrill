@@ -185,7 +185,7 @@ gh api --method PUT "/repos/$REPO/actions/secrets/DEPLOY_KEY" \
   -f encrypted_value="$ENCRYPTED" -f key_id="$KEY_ID"
 ```
 
-At organization level, the body also needs `visibility`: `all`, `private` or `selected`. With `selected`, add `selected_repository_ids`. The list can be changed later through `.../secrets/{name}/repositories`; that call answers 409 if the visibility isn't `selected`.
+At organization level, the body also needs `visibility`: `all`, `private` or `selected`. With `selected`, add `selected_repository_ids`. The list can be changed later through `.../secrets/{name}/repositories`. Adding or removing one repository answers 409 if the visibility isn't `selected`.
 
 With a classic personal access token, organization endpoints need the `admin:org` scope, and repository and environment endpoints the `repo` scope.
 
