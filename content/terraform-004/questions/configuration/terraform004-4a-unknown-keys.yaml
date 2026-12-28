@@ -1,0 +1,52 @@
+id: terraform004-4a-unknown-keys
+objective: "4.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    In a new configuration, this block makes the plan fail:
+
+    ```text
+    resource "terraform_data" "link" {
+      for_each = toset([random_pet.a.id, random_pet.b.id])
+      input    = each.value
+    }
+    ```
+
+    The two `random_pet` resources don't exist yet. Terraform reports that the keys can't be determined until the apply.
+
+    Which change lets the plan succeed in a single run?
+body:
+  options:
+  - id: a
+    text:
+      en: "Add `depends_on = [random_pet.a, random_pet.b]` to the block"
+  - id: b
+    text:
+      en: "Replace `toset([...])` with `tolist([...])`"
+  - id: c
+    text:
+      en: "Replace `input = each.value` with `input = each.key`"
+  - id: d
+    text:
+      en: "Use `for_each = { a = random_pet.a.id, b = random_pet.b.id }`"
+answer:
+  optionId: d
+explanation:
+  correct:
+    en: |
+      The keys of `for_each` form the addresses of the instances, so they must be known during the plan. In a map with fixed keys, `a` and `b` are known, and only the values wait for the apply, which is allowed.
+  options:
+    a:
+      en: |
+        A dependency sets the order of the operations. The IDs are still unknown while the plan is being computed.
+    b:
+      en: |
+        `for_each` refuses lists, and the elements would still be unknown.
+    c:
+      en: |
+        In a set, the key and the value are the same. The problem is in `for_each`, not in `input`.
+references:
+- title: "for_each meta-argument reference"
+  url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/for_each

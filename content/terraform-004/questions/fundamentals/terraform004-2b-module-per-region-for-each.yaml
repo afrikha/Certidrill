@@ -1,0 +1,56 @@
+id: terraform004-2b-module-per-region-for-each
+objective: "2.1.3"
+type: multi
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team wants to deploy the same local module in two regions. `terraform init` rejects the configuration in the exhibit with the error `Invalid provider configuration reference`.
+
+    Which two changes together give a valid configuration that deploys the module in both regions? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "main.tf" }
+    body: |
+      ```text
+      provider "aws" {
+        alias  = "paris"
+        region = "eu-west-3"
+      }
+
+      provider "aws" {
+        alias  = "dublin"
+        region = "eu-west-1"
+      }
+
+      module "site" {
+        source   = "./modules/site"
+        for_each = toset(["paris", "dublin"])
+
+        providers = {
+          aws = aws[each.key]
+        }
+      }
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "Write `aws = \"aws.${each.key}\"` in the `providers` map, so that the reference is a string" } }
+    - { id: b, text: { en: "Replace the call with two `module` blocks, one for each region, without `for_each`" } }
+    - { id: c, text: { en: "Move the two `provider` blocks into the module, and keep `for_each` in the call" } }
+    - { id: d, text: { en: "Give each `module` block a fixed reference, such as `aws = aws.paris`" } }
+    - { id: e, text: { en: "Replace `for_each` with `count = 2`, and write `aws = aws[count.index]`" } }
+answer: { optionIds: [b, d] }
+explanation:
+  correct:
+    en: |
+      The association between a module and its provider configurations is static: Terraform must know it when it builds the dependency graph, before it evaluates `each.key`. All the instances of one `module` block therefore share the same configurations. Two regions need two `module` blocks, each with its own `providers` map and a literal reference.
+  options:
+    a: { en: "The map takes references, not computed strings. The value still depends on an expression." }
+    c: { en: "A module that contains its own `provider` blocks can't be called with `for_each`, `count` or `depends_on`." }
+    e: { en: "`count` has the same limit as `for_each`: a configuration can't be chosen for each instance, and aliases aren't elements of a list." }
+references:
+  - title: "Providers Within Modules"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/modules/develop/providers
+  - title: "providers reference"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/providers

@@ -1,0 +1,71 @@
+id: terraform004-2b-which-objects-default-region
+objective: "2.1.3"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A team applies the configuration in the exhibit. The local module contains AWS resources and no `provider` argument.
+
+    Which two items use the Paris region? (Choose two.)
+exhibits:
+  - id: ex1
+    title: { en: "main.tf" }
+    body: |
+      ```text
+      provider "aws" {
+        region = "eu-west-3" # Paris
+      }
+
+      provider "aws" {
+        alias  = "dr"
+        region = "eu-central-1" # Frankfurt
+      }
+
+      resource "aws_sns_topic" "orders" {
+        name = "orders"
+      }
+
+      resource "aws_sns_topic" "billing" {
+        provider = aws.dr
+        name     = "billing"
+      }
+
+      data "aws_availability_zones" "zones" {
+        provider = aws.dr
+      }
+
+      module "logs" {
+        source = "./modules/logs"
+      }
+
+      module "audit" {
+        source = "./modules/logs"
+
+        providers = {
+          aws = aws.dr
+        }
+      }
+      ```
+body:
+  choose: 2
+  options:
+    - { id: a, text: { en: "`aws_sns_topic.orders`" } }
+    - { id: b, text: { en: "`aws_sns_topic.billing`" } }
+    - { id: c, text: { en: "`data.aws_availability_zones.zones`" } }
+    - { id: d, text: { en: "The resources of `module.logs`" } }
+    - { id: e, text: { en: "The resources of `module.audit`" } }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: |
+      The block without an alias, for Paris, is the default configuration. A resource without a `provider` argument uses it, and so does `aws_sns_topic.orders`. A module without a `providers` argument inherits its parent's default configurations, so the resources of `module.logs` are in Paris too.
+  options:
+    b: { en: "This resource sets `provider = aws.dr`, so it's created in Frankfurt." }
+    c: { en: "Data sources accept the `provider` argument as well. This one reads the availability zones of Frankfurt." }
+    e: { en: "The `providers` map gives `aws.dr` to the module as its default `aws` configuration: its resources are in Frankfurt." }
+references:
+  - title: "provider block reference"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/providers/configuration
+  - title: "providers reference"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/providers

@@ -1,0 +1,59 @@
+id: terraform004-4a-cbd-propagation
+objective: "4.1.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    This configuration has been applied:
+
+    ```text
+    resource "random_pet" "base" {
+      keepers = { release = var.release }
+    }
+
+    resource "terraform_data" "app" {
+      triggers_replace = random_pet.base.id
+
+      lifecycle {
+        create_before_destroy = true
+      }
+    }
+    ```
+
+    A new value of `release` forces the replacement of both resources.
+
+    In which order does Terraform work?
+body:
+  options:
+  - id: a
+    text:
+      en: "Create new `base`, create new `app`, destroy old `app`, destroy old `base`"
+  - id: b
+    text:
+      en: "Destroy old `base`, create new `base`, create new `app`, destroy old `app`"
+  - id: c
+    text:
+      en: "Destroy old `app`, destroy old `base`, create new `base`, create new `app`"
+  - id: d
+    text:
+      en: "Create new `app`, destroy old `app`, destroy old `base`, create new `base`"
+answer:
+  optionId: a
+explanation:
+  correct:
+    en: |
+      Terraform extends `create_before_destroy` to the resources that `app` depends on, so `base` is also created before it is destroyed. The creations follow the dependencies, `base` then `app`, and the destructions follow the reverse order.
+  options:
+    b:
+      en: |
+        `base` doesn't keep the default order: it receives the setting from `app`. Otherwise the graph would contain a cycle.
+    c:
+      en: |
+        This is the default order, without `create_before_destroy` on any resource.
+    d:
+      en: |
+        The new `app` needs the ID of the new `base`, so it can't be created first.
+references:
+- title: "lifecycle meta-argument reference"
+  url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/lifecycle

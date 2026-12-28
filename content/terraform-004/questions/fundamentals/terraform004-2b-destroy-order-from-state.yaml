@@ -1,0 +1,57 @@
+id: terraform004-2b-destroy-order-from-state
+objective: "2.2.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A team deletes the last two `resource` blocks from its configuration, `terraform_data.network` and `terraform_data.server`, and runs `terraform apply`. An extract of the state before this run is in the exhibit.
+
+    How does Terraform decide which of the two objects to destroy first?
+exhibits:
+  - id: ex1
+    title: { en: "terraform.tfstate (extract)" }
+    body: |
+      ```text
+      "resources": [
+        {
+          "mode": "managed",
+          "type": "terraform_data",
+          "name": "network",
+          "instances": [ ... ]
+        },
+        {
+          "mode": "managed",
+          "type": "terraform_data",
+          "name": "server",
+          "instances": [
+            {
+              ...
+              "dependencies": [
+                "terraform_data.network"
+              ]
+            }
+          ]
+        }
+      ]
+      ```
+body:
+  options:
+    - { id: a, text: { en: "It follows the order in which the two objects appear in the state, so it destroys the network first" } }
+    - { id: b, text: { en: "It uses the dependency recorded in the state, so it destroys the server first" } }
+    - { id: c, text: { en: "It asks the provider which type of object must go first, and then sorts the two objects by name" } }
+    - { id: d, text: { en: "It destroys the two objects at the same time, because the configuration no longer links them" } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      Terraform normally reads dependencies in the configuration. When the blocks are gone, only the state still knows that the server depended on the network: this is why Terraform keeps a copy of the latest dependencies there. The destruction goes in the reverse order of the creation, so the dependent object goes first.
+  options:
+    a: { en: "The position in the file has no meaning. Here it would even give the wrong order, since the server needs the network." }
+    c: { en: "Terraform has no such ordering rules by type. They would have to exist for every resource of every provider." }
+    d: { en: "The link has disappeared from the code but not from the state. Terraform waits for the server's destruction before it destroys the network." }
+references:
+  - title: "Purpose of Terraform State"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/state/purpose
+  - title: "Manage resources in Terraform state"
+    url: https://developer.hashicorp.com/terraform/tutorials/state/state-cli

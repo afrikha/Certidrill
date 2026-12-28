@@ -1,0 +1,60 @@
+id: terraform004-5a-only-the-subnet-is-awaited
+objective: "5.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    The `network` module contains a subnet and a flow log, which don't refer to each other. Its only output, `subnet_id`, is the ID of the subnet. The `web` module contains a server that uses its `subnet_id` input.
+
+    ```text
+    module "network" {
+      source = "./modules/network"
+    }
+
+    module "web" {
+      source = "./modules/web"
+
+      subnet_id = module.network.subnet_id
+    }
+    ```
+
+    Which order does Terraform guarantee when it creates these objects?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          The server is created after the subnet, but may be created before the flow log.
+    - id: b
+      text:
+        en: |-
+          The server is created after both the subnet and the flow log.
+    - id: c
+      text:
+        en: |-
+          The server, the subnet and the flow log can be created in any order.
+    - id: d
+      text:
+        en: |-
+          The flow log is created after the subnet, and the server is created last.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Terraform orders objects, not whole modules. The server depends on the output, and the output depends on the subnet only. The flow log is outside this chain, so Terraform can create it at the same time as the server.
+  options:
+    b:
+      en: |-
+        This would require `depends_on = [module.network]`. A reference to an output waits only for what this output needs.
+    c:
+      en: |-
+        The reference to `subnet_id` creates a dependency between the server and the subnet.
+    d:
+      en: |-
+        The two objects of `network` don't refer to each other, so nothing orders them.
+references:
+  - title: "References to Values - Configuration Language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/references
+  - title: "depends_on reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/depends_on
