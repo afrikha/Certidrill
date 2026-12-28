@@ -17,3 +17,7 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 |---|---|
 | Orchestrator | vendors HashiCorp and Scrum.org added (lib/vendors.ts, messages) |
 | A-mla-c02 | 4 domains, 107 objectives, 13 chapters, bank of 683 planned; duration of 130 min to check on the AWS page from 2027-01-14 |
+| A-ms-2027 | PL-300: 4 domains, 78 objectives, 15 chapters; MD-102: 5 domains, 83 objectives, 14 chapters; French terms settled in the tasks |
+| A-psm-i | 7 domains, 54 objectives, 14 chapters, our weights |
+| A-terraform-004 | 8 domains, 38 objectives, 12 chapters, our weights, 70 % practice threshold |
+| C-psm-i-2, 3, 4 | 10 chapters, 0 problem; inferences beyond the Guide listed in the reports |

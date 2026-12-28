@@ -1,0 +1,16 @@
+# Task K-md-102-cs1 — role CASES, certification MD-102
+
+Read `factory/BRIEF.md` (rules + roles QUESTIONS and CASES) and `factory/profiles/md-102.md`.
+
+Write **3 case studies**, each with **5 or 6 questions** spread over at least three domains of `content/md-102/objectives.yaml`, in a different industry and architecture each (list the existing files of `content/md-102/case-studies/` first and choose other companies).
+Id prefix for case studies and their questions: `md102-cs1` (e.g. `md102-cs1a-<company>`, questions `md102-cs1a-<topic>`).
+Check: `CERT=md-102 npx tsx factory/validate.ts --prefix md102-cs1` → `0 problem(s)`.
+
+## Addenda for this batch
+
+- Read also `factory/reports/A-ms-2027.md` (renamed, retired and preview features).
+- Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
+- Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
+- Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
+- French terms settled: enrollment time grouping = « regroupement au moment de l'inscription (enrollment time grouping) » ; Quiet Time = « temps silencieux (Quiet Time) ». Other Intune terms: those of Learn fr-fr, English in parentheses at first mention; list new ones in your report.
+- The trap list of the profile was not checked on Learn: check a trap before using it.

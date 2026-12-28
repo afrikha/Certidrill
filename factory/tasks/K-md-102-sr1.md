@@ -1,0 +1,16 @@
+# Task K-md-102-sr1 — role CASES, certification MD-102
+
+Read `factory/BRIEF.md` (rules + roles QUESTIONS and CASES) and `factory/profiles/md-102.md`.
+
+Write **6 Yes/No series** of exactly 3 questions each ("does this solution meet the goal?"), each on a different objective and domain of `content/md-102/objectives.yaml`.
+Id prefix for series and their questions: `md102-sr1`.
+Check: `CERT=md-102 npx tsx factory/validate.ts --prefix md102-sr1` → `0 problem(s)`.
+
+## Addenda for this batch
+
+- Read also `factory/reports/A-ms-2027.md` (renamed, retired and preview features).
+- Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
+- Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
+- Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
+- French terms settled: enrollment time grouping = « regroupement au moment de l'inscription (enrollment time grouping) » ; Quiet Time = « temps silencieux (Quiet Time) ». Other Intune terms: those of Learn fr-fr, English in parentheses at first mention; list new ones in your report.
+- The trap list of the profile was not checked on Learn: check a trap before using it.

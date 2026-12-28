@@ -1,0 +1,16 @@
+# Task K-pl-300-cs3 — role CASES, certification PL-300
+
+Read `factory/BRIEF.md` (rules + roles QUESTIONS and CASES) and `factory/profiles/pl-300.md`.
+
+Write **3 case studies**, each with **5 or 6 questions** spread over at least three domains of `content/pl-300/objectives.yaml`, in a different industry and architecture each (list the existing files of `content/pl-300/case-studies/` first and choose other companies).
+Id prefix for case studies and their questions: `pl300-cs3` (e.g. `pl300-cs3a-<company>`, questions `pl300-cs3a-<topic>`).
+Check: `CERT=pl-300 npx tsx factory/validate.ts --prefix pl300-cs3` → `0 problem(s)`.
+
+## Addenda for this batch
+
+- Read also `factory/reports/A-ms-2027.md`.
+- Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
+- Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
+- Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
+- French terms settled: drillthrough = « extraction (drillthrough) » at first mention, then « extraction », as in DP-600. Other Power BI terms: those of Learn fr-fr, English in parentheses at first mention; list new ones in your report.
+- The trap list of the profile was not checked on Learn: check a trap before using it.
