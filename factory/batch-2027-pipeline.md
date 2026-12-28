@@ -139,3 +139,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | F-pl-300 | 13 questions replaced, chapters, French terms and references completed |
 | Q-md-102-1b | 42 questions, 0 problem |
 | BLIND-pl-300-lot1, lot2 | launched (Sonnet) |
+| Q-md-102-1c | 36 questions, 0 problem |
+| Q-md-102-1a | 42 questions, 0 problem |
