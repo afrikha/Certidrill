@@ -21,7 +21,7 @@
 - The outputs page doesn't say in so many words that a child's resources are invisible to its parent. The questions rest on the error observed and on the references page (`module.<NAME>` contains the outputs).
 - The override files page doesn't mention child modules; that wrong option rests on the error observed ("Missing resource to override").
 - The sensitive data pages say that expressions using a sensitive value are sensitive, without mentioning child modules: observed.
-- `validate` accepts `module.orders.queue.main.arn` (a wrong option of `output-that-returns-a-resource`) because the output isn't known yet at that stage. The question asks for the expression that gives the ARN, not what `validate` says.
+- `validate` accepts `module.orders.queue.main.arn` (a wrong option of `output-that-returns-a-resource`) because the output isn't known yet at that stage; the same form with `random_pet` fails when the value is known ("Unsupported attribute"). The question asks for the expression that gives the ARN, not what `validate` says.
 - `terraform.workspace` in a child: works, but the documentation advises against it in shared modules; said in the explanation.
 
 ## Duplicates

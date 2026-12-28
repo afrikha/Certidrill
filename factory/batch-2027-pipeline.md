@@ -92,3 +92,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | BLIND-mla-c02-lot4 | 137 answers |
 | BLIND-mla-c02-lot5 | 135 answers |
 | Blind check, MLA-C02 bank | 681/683 confirmed; 2 gaps + 1 ambiguous settled with the AWS pages: keys right |
+| Q-terraform-004-5b | 36 questions, 0 problem |
+| Q-terraform-004-6b | 36 questions, 0 problem; bank complete |
+| F-terraform-004 | launched |
