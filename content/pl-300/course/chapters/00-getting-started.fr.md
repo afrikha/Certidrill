@@ -67,7 +67,7 @@ Lisez le code en entier dans les questions à compléter. En DAX, les mots autou
 | Distinct | Unique | Dans la distribution des colonnes, distinct compte les valeurs différentes ; unique compte les valeurs qui n'apparaissent qu'une fois |
 | Import | DirectQuery | Import copie les données et demande une actualisation ; DirectQuery interroge la source à chaque interaction |
 | DirectQuery | Direct Lake | DirectQuery envoie des requêtes à une source ; Direct Lake charge en mémoire des colonnes de tables Delta depuis OneLake |
-| Direction du filtre croisé À sens unique (Single) | Les deux (Both) | À sens unique filtre du côté « un » vers le côté « plusieurs » ; Les deux filtre aussi en retour, au prix de performances et d'ambiguïtés |
+| Direction du filtrage croisé À sens unique (Single) | Les deux (Both) | À sens unique filtre du côté « un » vers le côté « plusieurs » ; Les deux filtre aussi en retour, au prix de performances et d'ambiguïtés |
 | Mesure | Calcul visuel | Une mesure appartient au modèle et se réutilise ; un calcul visuel vit dans un seul visuel |
 | Rôle d'espace de travail | Audience d'application | Un rôle donne accès à l'espace de travail où l'on construit le contenu ; une audience reçoit l'application publiée |
 | Rôle Viewer | Autorisation Build | Viewer lit le contenu ; Build permet de créer de nouveaux rapports sur le modèle sémantique |

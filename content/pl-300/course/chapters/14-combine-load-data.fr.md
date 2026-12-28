@@ -18,7 +18,7 @@ Aucune propriété ne marque une table comme fait ou dimension : c'est la cardin
 Les fichiers et les exports sont souvent dénormalisés : une seule table large répète les détails du client et du produit sur chaque ligne de vente. Pour la découper dans Power Query :
 
 1. Cliquez avec le bouton droit sur la requête large et sélectionnez **Référence** ; nommez la nouvelle requête `Product`.
-2. Ne gardez que les colonnes du produit (**Choisir les colonnes**).
+2. Ne gardez que les colonnes du produit (**Choisir des colonnes**).
 3. Sélectionnez la colonne clé, puis **Supprimer les lignes** > **Supprimer les doublons**.
 4. Recommencez pour les autres dimensions.
 5. Dans une dernière référence nommée `Sales`, gardez les clés et les colonnes numériques.

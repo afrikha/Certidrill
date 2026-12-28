@@ -100,7 +100,7 @@ Un rapport peut se trouver dans un espace de travail et utiliser un modèle sém
 La sécurité au niveau des lignes (RLS) filtre les **lignes** qu'une personne peut lire. Elle se met en place en quatre étapes :
 
 1. Dans Power BI Desktop, sélectionnez **Modélisation > Gérer les rôles**, créez un rôle, choisissez une table et écrivez le filtre.
-2. Testez-le avec **Afficher comme** (View as) dans Desktop.
+2. Testez-le avec **Afficher en tant que** (View as) dans Desktop.
 3. Publiez le modèle sémantique.
 4. Dans le service, ouvrez **Plus d'options > Sécurité** sur le modèle sémantique et ajoutez les membres. **Tester en tant que rôle** (Test as role) y vérifie le résultat.
 
@@ -128,7 +128,7 @@ Les règles qui décident des réponses :
 
 > **Piège d'examen.** Un responsable ajouté comme Contributor « pour qu'il puisse voir les rapports » n'est pas filtré par RLS. Donnez-lui le rôle **Viewer** ou un accès par l'application, puis ajoutez-le au rôle RLS.
 
-> **Conseil d'examen.** Avec RLS dynamique, Tester en tant que rôle évalue dans le service **votre propre** nom de connexion. Pour vérifier la vue d'une autre personne, utilisez **Afficher comme** dans Desktop, où vous pouvez transmettre un autre nom d'utilisateur, ou demandez à cette personne de tester.
+> **Conseil d'examen.** Avec RLS dynamique, Tester en tant que rôle évalue dans le service **votre propre** nom de connexion. Pour vérifier la vue d'une autre personne, utilisez **Afficher en tant que** dans Desktop, où vous pouvez transmettre un autre nom d'utilisateur, ou demandez à cette personne de tester.
 
 <!-- section: rls-membership | objectives: 4.2.5 -->
 ## Configurer l'appartenance aux rôles de sécurité au niveau des lignes
@@ -166,7 +166,7 @@ Une étiquette de confidentialité (sensitivity label), définie dans Microsoft 
 | Où | Comment |
 | --- | --- |
 | Service | Paramètres de l'élément > Étiquette de confidentialité |
-| Power BI Desktop | Accueil > Confidentialité, sur le fichier ouvert |
+| Power BI Desktop | Accueil > Sensibilité (Sensitivity), sur le fichier ouvert |
 
 **Prérequis.** L'administrateur active les étiquettes dans les paramètres du locataire, et les étiquettes sont publiées pour l'utilisateur. Il faut à l'utilisateur une licence Pro ou PPU et l'autorisation de modifier l'élément.
 

@@ -1,0 +1,155 @@
+id: pl300-cs3c-city-power-light
+status: draft
+title:
+  en: City Power & Light
+  fr: City Power & Light
+tabs:
+- key: overview
+  title:
+    en: Overview
+    fr: Vue d'ensemble
+  body:
+    en: |
+      City Power & Light distributes electricity to 480,000 customers in eight cities in Ireland. The network is divided into 60 districts. Each district belongs to one city.
+
+      The control center in Cork follows the outages. When an outage occurs, it sends field crews to repair the network. A regulator checks the reliability of the network each year.
+    fr: |
+      City Power & Light distribue l'électricité à 480 000 clients dans huit villes d'Irlande. Le réseau est divisé en 60 districts. Chaque district appartient à une seule ville.
+
+      Le centre de contrôle de Cork suit les coupures. Quand une coupure survient, il envoie des équipes de terrain pour réparer le réseau. Une autorité de régulation vérifie chaque année la fiabilité du réseau.
+- key: existing
+  title:
+    en: Existing environment
+    fr: Environnement existant
+  body:
+    en: |
+      **Database**
+
+      All the data is in an Azure SQL database named **OutageDB**. The Power BI service can reach the database directly. All the times are stored in UTC.
+
+      | Table | Rows | Columns |
+      | --- | --- | --- |
+      | **Outage** | One row per outage | OutageID, DistrictID, CauseID, CrewID, StartTimeUTC, EndTimeUTC, CustomersOut, CustomerMinutes |
+      | **OutageEvent** | One row per event | OutageID, EventType, EventTime |
+      | **District** | One row per district | DistrictID, DistrictName, City, CustomersServed |
+      | **Cause** | One row per cause | CauseID, CauseName |
+      | **Crew** | One row per field crew | CrewID, CrewName, HomeCity |
+
+      - EndTimeUTC is blank while an outage is ongoing.
+      - CustomerMinutes is the number of customers without power multiplied by the duration of the outage. The database computes it when the outage ends.
+      - EventType contains the value Reported, Dispatched or Restored. An outage can have several Dispatched events, because several crews can be sent.
+
+      **Semantic models**
+
+      The two models are published to a workspace on a Fabric capacity.
+
+      | Model | Storage mode | Tables |
+      | --- | --- | --- |
+      | **GridNow** | DirectQuery | Outage, District, Crew |
+      | **Reliability** | Import | Outage, District, Cause, Date |
+
+      The relationships of Reliability are one-to-many:
+
+      | From (one side) | To (many side) | Cross-filter direction |
+      | --- | --- | --- |
+      | District | Outage | Both |
+      | Cause | Outage | Single |
+      | Date | Outage | Single |
+
+      In GridNow, the data category City is set on the District[City] and Crew[HomeCity] columns. The names of the cities are in English in both columns.
+
+      No data gateway is installed.
+
+      **Reports**
+
+      | Report | Model | Readers |
+      | --- | --- | --- |
+      | **Field** | GridNow | The field crews, in the Power BI mobile app on Android phones |
+      | **Yearly Reliability** | Reliability | The management team |
+    fr: |
+      **Base de données**
+
+      Toutes les données se trouvent dans une base de données Azure SQL nommée **OutageDB**. Le service Power BI peut accéder directement à la base. Toutes les heures sont enregistrées en UTC.
+
+      | Table | Lignes | Colonnes |
+      | --- | --- | --- |
+      | **Outage** | Une ligne par coupure | OutageID, DistrictID, CauseID, CrewID, StartTimeUTC, EndTimeUTC, CustomersOut, CustomerMinutes |
+      | **OutageEvent** | Une ligne par événement | OutageID, EventType, EventTime |
+      | **District** | Une ligne par district | DistrictID, DistrictName, City, CustomersServed |
+      | **Cause** | Une ligne par cause | CauseID, CauseName |
+      | **Crew** | Une ligne par équipe de terrain | CrewID, CrewName, HomeCity |
+
+      - EndTimeUTC est vide tant qu'une coupure est en cours.
+      - CustomerMinutes est le nombre de clients privés d'électricité multiplié par la durée de la coupure. La base de données le calcule à la fin de la coupure.
+      - EventType contient la valeur Reported, Dispatched ou Restored. Une coupure peut avoir plusieurs événements Dispatched, car plusieurs équipes peuvent être envoyées.
+
+      **Modèles sémantiques**
+
+      Les deux modèles sont publiés dans un espace de travail sur une capacité Fabric.
+
+      | Modèle | Mode de stockage | Tables |
+      | --- | --- | --- |
+      | **GridNow** | DirectQuery | Outage, District, Crew |
+      | **Reliability** | Import | Outage, District, Cause, Date |
+
+      Les relations de Reliability sont de type un-à-plusieurs :
+
+      | De (côté un) | Vers (côté plusieurs) | Direction du filtre croisé |
+      | --- | --- | --- |
+      | District | Outage | Les deux (Both) |
+      | Cause | Outage | À sens unique (Single) |
+      | Date | Outage | À sens unique (Single) |
+
+      Dans GridNow, la catégorie de données Ville (City) est définie sur les colonnes District[City] et Crew[HomeCity]. Les noms des villes sont en anglais dans les deux colonnes.
+
+      Aucune passerelle de données n'est installée.
+
+      **Rapports**
+
+      | Rapport | Modèle | Lecteurs |
+      | --- | --- | --- |
+      | **Field** | GridNow | Les équipes de terrain, dans l'application mobile Power BI sur des téléphones Android |
+      | **Yearly Reliability** | Reliability | La direction |
+- key: requirements
+  title:
+    en: Requirements
+    fr: Exigences
+  body:
+    en: |
+      **Reliability model**
+
+      1. A new table named **OutageTimes** must contain one row per outage, with the columns OutageID, Reported, Dispatched and Restored. If an event occurs several times for an outage, the table must contain the time of the first one.
+      2. The **interruption index** is the total of CustomerMinutes divided by the number of customers served in the selected districts. All the customers of these districts must be counted, even if they had no outage.
+      3. In a table that shows the index by cause, the sum of the causes must be equal to the total.
+
+      **GridNow model**
+
+      4. A measure must return the average duration of the outages, in minutes. For an ongoing outage, the duration must be counted up to the current time.
+
+      **Field report**
+
+      5. The mobile app must offer the crews a filter on the city where their phone is located.
+
+      **Freshness of the data**
+
+      6. The management team must see the outages of the previous day in Yearly Reliability every morning.
+      7. The control center must be able to pin visuals of GridNow to a dashboard.
+    fr: |
+      **Modèle Reliability**
+
+      1. Une nouvelle table nommée **OutageTimes** doit contenir une ligne par coupure, avec les colonnes OutageID, Reported, Dispatched et Restored. Si un événement se produit plusieurs fois pour une coupure, la table doit contenir l'heure du premier.
+      2. L'**indice d'interruption** est le total de CustomerMinutes divisé par le nombre de clients desservis dans les districts sélectionnés. Tous les clients de ces districts doivent être comptés, même s'ils n'ont subi aucune coupure.
+      3. Dans une table qui présente l'indice par cause, la somme des causes doit être égale au total.
+
+      **Modèle GridNow**
+
+      4. Une mesure doit renvoyer la durée moyenne des coupures, en minutes. Pour une coupure en cours, la durée doit être comptée jusqu'à l'heure actuelle.
+
+      **Rapport Field**
+
+      5. L'application mobile doit proposer aux équipes un filtre sur la ville où se trouve leur téléphone.
+
+      **Fraîcheur des données**
+
+      6. La direction doit voir les coupures de la veille dans Yearly Reliability chaque matin.
+      7. Le centre de contrôle doit pouvoir épingler des visuels de GridNow à un tableau de bord.

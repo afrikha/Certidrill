@@ -29,7 +29,7 @@ Start from the question the reader asks, not from the data type.
 
 A **KPI** visual needs three things: a value, a trend axis and a target. Sort by the trend axis **before** you convert the visual to a KPI: a KPI has no sort option.
 
-**Small multiples** split a bar, column, line or area chart into a grid by a field. The axes are synchronized; the grid is 2 x 2 by default and goes up to 6 x 6, the rest loads as you scroll.
+**Small multiples** split a bar, column, line or area chart into a grid by a field. The axes are synchronized; the grid goes up to 6 x 6, and the rest loads as you scroll. The default grid depends on the base theme: 1 x 4 or 4 x 1, depending on the orientation, with **Fluent 2** (new reports); 2 x 2 with the Classic themes. You can change the rows and columns in the **Small multiples** card.
 
 **Maps**: a filled map shades regions, a bubble map sizes points, a shape map (preview) compares custom regions (floor plans, sales territories) from a TopoJSON or GeoJSON file. The Bing maps visuals are scheduled for deprecation, without a firm date: choose Azure Maps for new reports. An administrator can disable the Azure Maps visual in the tenant.
 
@@ -207,7 +207,7 @@ Select an empty area of the canvas, then open the **Format** pane:
 Clues in the stem that point to a paginated report: "print all rows", "page headers and footers", "pixel-perfect", "one invoice per customer", "export to Word", "existing SSRS reports".
 
 - No Premium capacity is required: paginated reports follow the same license rules as Power BI reports. Publishing to a shared workspace needs Pro or PPU, and at least the Contributor role.
-- To keep interactivity **and** a printable list, add the **paginated report visual** to a Power BI report: fields of the semantic model feed the parameters of the paginated report.
+- To keep interactivity **and** a printable list, add the **paginated report visual** to a Power BI report: fields of the semantic model feed the parameters of the paginated report. This visual does need a capacity: publish the report to a workspace on a **Premium or F64+ capacity**. It isn't rendered in subscriptions or exports of the Power BI report, and an app must also contain the paginated report.
 
 <!-- section: key-points -->
 ## Key points

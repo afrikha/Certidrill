@@ -93,7 +93,7 @@ Select a visual and open the **Analytics** pane, in Power BI Desktop or in the s
 | Trend line | The general direction over time | Line, area, clustered column, line and clustered column charts, with time data |
 | Error bars | The uncertainty around each value | Clustered bar and column, line, line and clustered column charts |
 | Forecast | Future values, with a confidence interval | **Line chart only**, with time data |
-| Find anomalies | Unexpected spikes and dips | **Line chart only**, with time data |
+| Anomalies | Unexpected spikes and dips | **Line chart only**, with time data |
 
 - You can add several lines of the same type, for example the 25th, 50th and 75th percentiles.
 - **Percentile** lines need imported data or a live connection to an Analysis Services model or a published semantic model. They aren't available in DirectQuery.
@@ -126,7 +126,7 @@ RETURN
     IF ( [Return Rate] > Threshold, [Return Rate] )
 ```
 
-**Anomalies.** On a line chart, turn on **Find anomalies** in the Analytics pane. The visual marks the anomalies and shades the **expected range**.
+**Anomalies.** On a line chart, turn on **Anomalies** in the Analytics pane. The visual marks the anomalies and shades the **expected range**.
 
 - **Sensitivity**: a higher value detects more anomalies, because even a slight deviation is marked.
 - **Explain by**: the fields that Power BI may use to explain an anomaly. If the well is empty, it tests all the fields of the model.

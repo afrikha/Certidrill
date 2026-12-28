@@ -131,3 +131,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | K-pl-300-cs1 | 3 cases, 16 questions, 0 problem |
 | BLIND-quiz-terraform-004 | 110 answers |
 | Blind check, Terraform quizzes | 109/110 confirmed; the gap is a course fact (lock file records providers only): key right |
+| K-pl-300-cs2 | 3 cases, 15 questions, 0 problem |
+| K-pl-300-sr2 | 5 series, 15 questions, 0 problem |

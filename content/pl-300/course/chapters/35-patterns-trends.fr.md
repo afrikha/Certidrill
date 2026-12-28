@@ -9,7 +9,7 @@ La fonctionnalité Analyser (Analyze) applique l'apprentissage automatique à **
 | --- | --- |
 | Pourquoi cette valeur est plus élevée que la précédente | Analyser > Expliquer l'augmentation |
 | Pourquoi cette valeur est plus basse que la précédente | Analyser > Expliquer la diminution |
-| Quelles catégories s'écartent de la distribution d'ensemble | Analyser > Rechercher où cette distribution est différente (Find where this distribution is different) |
+| Quelles catégories s'écartent de la distribution d'ensemble | Analyser > Trouver où cette distribution est différente (Find where this distribution is different) |
 
 - La comparaison se fait toujours avec le **point de données immédiatement précédent** : l'entrée n'est donc pas disponible sur le premier point du visuel.
 - Power BI teste les autres colonnes du modèle et retient celles dont la **contribution relative** a le plus changé, ce qui n'est pas toujours la plus grande variation absolue.
@@ -93,13 +93,13 @@ Sélectionnez un visuel et ouvrez le volet **Analytique** (Analytics), dans Powe
 | Courbe de tendance (trend line) | La direction générale dans le temps | Courbes, aires, histogramme groupé, courbes et histogramme groupé, avec des données temporelles |
 | Barres d'erreur | L'incertitude autour de chaque valeur | Barres et histogrammes groupés, courbes, courbes et histogramme groupé |
 | Prévision (Forecast) | Des valeurs futures, avec un intervalle de confiance | **Graphique en courbes uniquement**, avec des données temporelles |
-| Rechercher des anomalies (Find anomalies) | Les pics et les baisses inattendus | **Graphique en courbes uniquement**, avec des données temporelles |
+| Anomalies | Les pics et les baisses inattendus | **Graphique en courbes uniquement**, avec des données temporelles |
 
 - Vous pouvez ajouter plusieurs lignes du même type, par exemple les 25e, 50e et 75e centiles.
 - Les lignes de **centile** demandent des données importées ou une connexion active à un modèle Analysis Services ou à un modèle sémantique publié. Elles ne sont pas disponibles en DirectQuery.
 - Un graphique en cascade n'accepte qu'une ligne constante sur l'axe Y. Les cartes géographiques n'acceptent aucune ligne d'analytique.
 
-Les **barres d'erreur** se définissent de deux façons. **Par champ** utilise deux champs pour les limites supérieure et inférieure, en valeurs absolues ou relatives à la mesure. **Par pourcentage** applique le même pourcentage à chaque point. Sur un graphique en courbes, l'intervalle peut aussi s'afficher comme une **bande d'erreur** ombrée.
+Les **barres d'erreur** se définissent de deux façons. **Par champ** utilise deux champs pour les limites supérieure et inférieure, en valeurs absolues ou relatives à la mesure. **Par pourcentage** applique le même pourcentage à chaque point. Sur un graphique en courbes, l'intervalle peut aussi s'afficher comme une **bande d'erreurs** ombrée.
 
 La **prévision** a deux paramètres utiles aux questions : la **longueur de la prévision** (le nombre de points ou de périodes à prédire) et l'**intervalle de confiance** (la largeur de la zone ombrée). Un niveau de confiance plus élevé donne une zone plus large.
 
@@ -126,7 +126,7 @@ RETURN
     IF ( [Return Rate] > Threshold, [Return Rate] )
 ```
 
-**Anomalies.** Sur un graphique en courbes, activez **Rechercher des anomalies** dans le volet Analytique. Le visuel marque les anomalies et ombre la **plage attendue** (expected range).
+**Anomalies.** Sur un graphique en courbes, activez **Anomalies** dans le volet Analytique. Le visuel marque les anomalies et ombre la **plage attendue** (expected range).
 
 - **Sensibilité** : une valeur plus élevée détecte plus d'anomalies, car même un léger écart est marqué.
 - **Expliquer par** : les champs que Power BI peut utiliser pour expliquer une anomalie. Si la zone est vide, il teste tous les champs du modèle.

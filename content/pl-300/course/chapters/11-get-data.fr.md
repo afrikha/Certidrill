@@ -62,7 +62,7 @@ Dans Power BI Desktop, ouvrez **Fichier > Options et paramètres > Paramètres d
 | Oublier les informations d'identification enregistrées d'une source | **Effacer les autorisations** |
 | Changer une seule requête | L'icône d'engrenage de l'étape **Source**, ou l'éditeur avancé |
 
-Les types d'authentification dépendent du connecteur. SQL Server accepte **Windows**, **Base de données** (nom d'utilisateur et mot de passe), **Compte professionnel** et **Principal de service** ; une page web publique utilise **Anonyme**. Pour une URL, vous choisissez aussi le **niveau** : les informations d'identification s'appliquent à cette adresse et à tout ce qui se trouve en dessous ; choisissez donc un niveau plus profond quand deux dossiers d'un même site demandent des comptes différents.
+Les types d'authentification dépendent du connecteur. SQL Server accepte **Windows**, **Base de données** (nom d'utilisateur et mot de passe), **Compte d'organisation** et **Principal de service** ; une page web publique utilise **Anonyme**. Pour une URL, vous choisissez aussi le **niveau** : les informations d'identification s'appliquent à cette adresse et à tout ce qui se trouve en dessous ; choisissez donc un niveau plus profond quand deux dossiers d'un même site demandent des comptes différents.
 
 Après la publication, le service n'utilise pas les informations d'identification de votre ordinateur. Ouvrez les **Paramètres** du modèle sémantique :
 

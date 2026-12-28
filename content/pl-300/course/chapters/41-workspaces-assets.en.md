@@ -38,10 +38,13 @@ You can also **import** files directly into a workspace: .pbix files, Excel work
 
 | File stored in | Update in the service |
 | --- | --- |
-| OneDrive for work or school, or SharePoint | Synchronized about **every hour** |
+| OneDrive for work or school, or SharePoint: Excel workbook | Synchronized about **every hour** |
+| OneDrive for work or school, or SharePoint: .pbix file | New semantic models use **Restrict updates**: changes to the file arrive only when the owner refreshes the model manually |
 | A local folder | None: upload the file again |
 
-> **Exam trap.** The hourly OneDrive synchronization copies the **file**. If the .pbix file itself imports data from a database, that data still needs a scheduled refresh.
+To synchronize a .pbix file about every hour, open the semantic model settings, expand **Sync with OneDrive and SharePoint** and select **Automatic updates**. An administrator can block this choice for the whole organization. Models created before this setting existed keep the hourly synchronization (**Default updates**).
+
+> **Exam trap.** A new page saved in a .pbix file on SharePoint doesn't appear in the service by itself: select **Automatic updates**. Synchronization copies only the **file**. The data that the file imports from a database still needs a scheduled refresh.
 
 <!-- section: dashboards | objectives: 4.1.4 -->
 ## Create dashboards
@@ -194,6 +197,7 @@ A scheduled refresh concerns models in **Import** mode. In the semantic model se
 
 - Create workspaces in the service with a Pro or PPU license. Free readers need F64 or higher, or a P capacity.
 - Publishing the same file name replaces the model and the report. Changes made in the service don't return to the .pbix file.
+- A new model from a .pbix file on OneDrive or SharePoint isn't synchronized every hour until you select **Automatic updates**.
 - A dashboard is one page, in the service only, with no slicer unless you pin a live page.
 - Workspace app: one per workspace, up to 25 audiences, and layout changes appear only after Update app.
 - Workspace role to edit together, app for a large audience, share for one item, Publish to web only for public data.

@@ -29,7 +29,7 @@ Partez de la question que se pose le lecteur, pas du type de données.
 
 Un visuel **KPI** demande trois éléments : une valeur, un axe de tendance et une cible. Triez selon l'axe de tendance **avant** de convertir le visuel en KPI : un KPI n'a pas d'option de tri.
 
-Les **petits multiples** divisent un graphique à barres, un histogramme, un graphique en courbes ou en aires en une grille selon un champ. Les axes sont synchronisés ; la grille est de 2 x 2 par défaut et va jusqu'à 6 x 6, le reste se charge en faisant défiler.
+Les **petits multiples** divisent un graphique à barres, un histogramme, un graphique en courbes ou en aires en une grille selon un champ. Les axes sont synchronisés ; la grille va jusqu'à 6 x 6, et le reste se charge en faisant défiler. La grille par défaut dépend du thème de base : 1 x 4 ou 4 x 1, selon l'orientation, avec **Fluent 2** (nouveaux rapports) ; 2 x 2 avec les thèmes Classic. Vous pouvez changer les lignes et les colonnes dans la carte **Petits multiples**.
 
 **Cartes géographiques** : une carte choroplèthe (filled map) colore des régions, une carte à bulles donne une taille à des points, une carte de formes (shape map, préversion) compare des zones personnalisées (plans d'étage, territoires commerciaux) à partir d'un fichier TopoJSON ou GeoJSON. L'abandon des visuels de carte Bing est prévu, sans date ferme : choisissez Azure Maps pour les nouveaux rapports. Un administrateur peut désactiver le visuel Azure Maps dans le locataire.
 
@@ -207,7 +207,7 @@ L'**affichage de la page** (onglet Affichage) ne change que la façon dont la pa
 Indices de l'énoncé qui orientent vers un rapport paginé : « imprimer toutes les lignes », « en-têtes et pieds de page », « au pixel près », « une facture par client », « exporter vers Word », « rapports SSRS existants ».
 
 - Aucune capacité Premium n'est exigée : les rapports paginés suivent les mêmes règles de licence que les rapports Power BI. Publier dans un espace de travail partagé demande une licence Pro ou PPU, et au moins le rôle Contributor.
-- Pour garder l'interactivité **et** une liste imprimable, ajoutez le **visuel de rapport paginé** à un rapport Power BI : des champs du modèle sémantique alimentent les paramètres du rapport paginé.
+- Pour garder l'interactivité **et** une liste imprimable, ajoutez le **visuel de rapport paginé** à un rapport Power BI : des champs du modèle sémantique alimentent les paramètres du rapport paginé. Ce visuel exige, lui, une capacité : publiez le rapport dans un espace de travail sur une **capacité Premium ou F64 et plus**. Il n'est pas rendu dans les abonnements ni dans les exportations du rapport Power BI, et une application doit aussi contenir le rapport paginé.
 
 <!-- section: key-points -->
 ## Points clés

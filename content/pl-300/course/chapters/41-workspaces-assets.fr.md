@@ -38,10 +38,13 @@ Vous pouvez aussi **importer** des fichiers directement dans un espace de travai
 
 | Fichier stocké dans | Mise à jour dans le service |
 | --- | --- |
-| OneDrive professionnel ou scolaire, ou SharePoint | Synchronisé environ **toutes les heures** |
+| OneDrive professionnel ou scolaire, ou SharePoint : classeur Excel | Synchronisé environ **toutes les heures** |
+| OneDrive professionnel ou scolaire, ou SharePoint : fichier .pbix | Les nouveaux modèles sémantiques utilisent **Restreindre les mises à jour** (Restrict updates) : les modifications n'arrivent que si le propriétaire actualise manuellement le modèle |
 | Un dossier local | Aucune : chargez de nouveau le fichier |
 
-> **Piège d'examen.** La synchronisation horaire de OneDrive copie le **fichier**. Si le fichier .pbix importe lui-même des données d'une base de données, ces données ont toujours besoin d'une actualisation planifiée.
+Pour synchroniser un fichier .pbix environ toutes les heures, ouvrez les paramètres du modèle sémantique, développez **Synchroniser avec OneDrive et SharePoint** et sélectionnez **Mises à jour automatiques** (Automatic updates). Un administrateur peut bloquer ce choix. Les modèles créés avant ce paramètre gardent la synchronisation horaire (**Mises à jour par défaut**).
+
+> **Piège d'examen.** Une nouvelle page enregistrée dans un fichier .pbix sur SharePoint n'apparaît pas d'elle-même dans le service : sélectionnez **Mises à jour automatiques**. La synchronisation ne copie que le **fichier**. Les données que le fichier importe d'une base de données ont toujours besoin d'une actualisation planifiée.
 
 <!-- section: dashboards | objectives: 4.1.4 -->
 ## Créer des tableaux de bord
@@ -175,7 +178,7 @@ L'actualisation planifiée concerne les modèles en mode **Import**. Dans les pa
 | Actualisations planifiées par jour | **8** | **48** |
 | Durée maximale | 2 heures | 5 heures sur une capacité Premium |
 
-- Seul le **propriétaire** du modèle sémantique définit les informations d'identification et la planification. Un collègue qui doit les changer utilise d'abord **Prendre le contrôle** (Take over).
+- Seul le **propriétaire** du modèle sémantique définit les informations d'identification et la planification. Un collègue qui doit les changer utilise d'abord **Prendre en charge** (Take over).
 - Une actualisation démarre dans les 15 minutes environ qui suivent son créneau, et jusqu'à une heure plus tard quand le service est chargé.
 - La planification est désactivée après **quatre échecs consécutifs**, et tout de suite lorsqu'une nouvelle tentative ne peut pas corriger l'erreur, comme des informations d'identification expirées.
 - Elle est suspendue après **deux mois** sans aucune visite d'un rapport ou d'un tableau de bord créé sur le modèle.
@@ -194,6 +197,7 @@ L'actualisation planifiée concerne les modèles en mode **Import**. Dans les pa
 
 - Créez les espaces de travail dans le service avec une licence Pro ou PPU. Les lecteurs gratuits ont besoin de F64 ou supérieure, ou d'une capacité P.
 - Publier le même nom de fichier remplace le modèle et le rapport. Les modifications faites dans le service ne reviennent pas dans le fichier .pbix.
+- Un nouveau modèle issu d'un fichier .pbix sur OneDrive ou SharePoint n'est pas synchronisé toutes les heures par défaut.
 - Un tableau de bord tient en une page, uniquement dans le service, sans segment sauf si vous épinglez une page dynamique.
 - Application d'espace de travail : une par espace de travail, 25 audiences au plus, et les changements de mise en page n'apparaissent qu'après Mettre à jour l'application.
 - Rôle d'espace de travail pour modifier ensemble, application pour un large public, partage pour un seul élément, Publier sur le web uniquement pour des données publiques.

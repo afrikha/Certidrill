@@ -88,7 +88,7 @@ Dans Power BI Desktop, les boîtes de dialogue Colonne personnalisée et Colonne
 | La partie avant « @ » d'une adresse e-mail | **Extraire > Texte avant le délimiteur** |
 | Supprimer un préfixe | **Remplacer les valeurs** par rien |
 | Arrondir, multiplier, prendre la valeur absolue | **Transformer > Colonne Nombre** |
-| Ne garder que les colonnes utiles | **Choisir les colonnes** ou **Supprimer les autres colonnes** |
+| Ne garder que les colonnes utiles | **Choisir des colonnes** ou **Supprimer les autres colonnes** |
 
 Pour un fractionnement, choisissez l'endroit : au délimiteur **le plus à gauche**, au délimiteur **le plus à droite**, ou à **chaque occurrence**. « 1001 Main Street Store » fractionné à chaque espace donne quatre colonnes ; fractionné à l'espace le plus à gauche, il donne le numéro et le nom complet.
 
