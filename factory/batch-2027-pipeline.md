@@ -185,3 +185,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-md-102 ch. 52 | done; 2 course sentences fixed after checking Learn |
 | QZ-md-102 ch. 13, 21 | done; 2 course points completed after checking Learn |
 | QZ-md-102 ch. 11, 12 | done; 5 course points corrected or completed after checking Learn; afw#setup on COPE limited to Android 8-10 confirmed |
+| QZ-md-102 ch. 22, 23, 32, 41, 42, 51 | done; 9 course points corrected or completed after checking Learn |

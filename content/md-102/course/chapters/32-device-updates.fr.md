@@ -164,7 +164,7 @@ L'optimisation de la distribution permet aux appareils Windows de partager entre
 | Mode de téléchargement | Pairs |
 | --- | --- |
 | HTTP Only (0) | Aucun |
-| LAN (1), par défaut | Appareils derrière la même adresse IP publique |
+| LAN (1), par défaut | Appareils derrière la même adresse IP publique ; sur Windows 11, seulement ceux du même sous-réseau par défaut |
 | Group (2) | Appareils du même groupe : site AD, domaine, locataire Entra ou GUID choisi |
 | Internet (3) | Tout appareil sur internet |
 | Simple (99) | Aucun, sans le service cloud, pour les réseaux fermés |

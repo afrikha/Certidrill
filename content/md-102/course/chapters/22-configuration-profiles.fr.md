@@ -17,7 +17,7 @@ Dans le catalogue de paramètres, un paramètre ajouté est imposé. Si vous le 
 
 **Quand les profils se contredisent.** Deux profils de configuration qui donnent des valeurs différentes au même paramètre produisent un **Conflit** dans les rapports, et c'est à vous de le résoudre. Les bases de référence de sécurité, les stratégies de sécurité des points de terminaison et les paramètres de stratégie de groupe migrés comptent aussi. Si une stratégie de conformité vérifie le même paramètre, c'est la valeur de conformité qui l'emporte.
 
-**Quand les appareils appliquent les profils.** Une nouvelle affectation envoie une notification aux appareils en ligne. Sans notification, un appareil se synchronise environ toutes les huit heures, et bien plus souvent pendant les deux heures qui suivent son inscription.
+**Quand les appareils appliquent les profils.** Une nouvelle affectation envoie une notification aux appareils en ligne. Sans notification, un appareil se synchronise environ toutes les huit heures (environ toutes les heures pour un Mac), et bien plus souvent pendant les deux heures qui suivent son inscription.
 
 > **Piège d'examen.** Les profils personnalisés ne sont pas un endroit sûr pour des mots de passe et des clés. Un administrateur qui a accès en lecture aux configurations d'appareil peut récupérer leur contenu. Utilisez les modèles intégrés Wi-Fi, VPN et certificats.
 
@@ -142,7 +142,7 @@ Affectez le compte de ressource dans le portail Teams Rooms Pro Management pour 
 | Point sur OEMConfig | Détail |
 | --- | --- |
 | Taille | 500 Ko par profil |
-| Plusieurs profils sur un appareil | Zebra uniquement ; ailleurs, un profil par appareil |
+| Plusieurs profils sur un appareil | Seulement avec l'application *Legacy Zebra OEMConfig* (Android 11 et antérieur) ; ailleurs, prévoyez un profil par appareil |
 | Même groupe de paramètres dans deux profils | Conflit : aucun des deux n'est déployé |
 | Ordre entre les profils | Non garanti ; utiliser les étapes de transaction de Zebra dans un seul profil |
 

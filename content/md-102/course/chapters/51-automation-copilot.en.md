@@ -102,7 +102,7 @@ The agent advises; it never changes a device. The decision and the deployment ar
 | Suggestion that starts with **Expedite** (CVSS 9.0 or higher) | Deploy an expedite policy now instead of waiting for the rings |
 | **Configurations** section | Create a settings catalog policy with the listed settings and values |
 
-A sound review follows the same path each time: check the exposed devices and the impact, read the source of each recommended setting (the citation icon), test on a pilot group, deploy widely, then select **Mark as applied**.
+A sound review follows the same path each time: check the exposed devices and the impact, read the description of each recommended setting (the citation icon), test on a pilot group, deploy widely, then select **Mark as applied**.
 
 **Mark as applied** is a statement by the administrator. It records a date, triggers nothing on devices and does not prove that the vulnerability is gone. Marked suggestions stay in the list, so later runs can be compared with them; if the guidance changed, select **Mark update as applied**. Verify the result in Defender Vulnerability Management and in the update or app reports.
 

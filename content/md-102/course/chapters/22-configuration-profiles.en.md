@@ -17,7 +17,7 @@ In the settings catalog, a setting that you add is enforced. If you remove it fr
 
 **When profiles disagree.** Two configuration profiles that set different values for the same setting produce a **Conflict** in the reports, and you have to resolve it by hand. Security baselines, endpoint security policies and migrated Group Policy settings count too. If a compliance policy checks the same setting, the compliance value wins.
 
-**When devices apply profiles.** A new assignment notifies online devices. Without a notification, a device checks in about every eight hours, and much more often during its first two hours after enrollment.
+**When devices apply profiles.** A new assignment notifies online devices. Without a notification, a device checks in about every eight hours (about every hour for a Mac), and much more often during its first two hours after enrollment.
 
 > **Exam trap.** Custom profiles are not a safe place for passwords and keys. An administrator with read access to device configurations can retrieve their content. Use the built-in Wi-Fi, VPN and certificate templates.
 
@@ -142,7 +142,7 @@ Assign the resource account in the Teams Rooms Pro Management portal so that the
 | OEMConfig fact | Detail |
 | --- | --- |
 | Size | 500 KB per profile |
-| Several profiles on one device | Zebra only; elsewhere, one profile per device |
+| Several profiles on one device | Only with the *Legacy Zebra OEMConfig* app (Android 11 and earlier); elsewhere, plan one profile per device |
 | Same settings group in two profiles | Conflict: neither is deployed |
 | Order between profiles | Not guaranteed; use Zebra's transaction steps in one profile |
 

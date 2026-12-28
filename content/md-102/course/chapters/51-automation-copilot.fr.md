@@ -102,7 +102,7 @@ L'agent conseille ; il ne modifie jamais un appareil. La décision et le déploi
 | Suggestion qui commence par **Accélérer (Expedite)** (CVSS de 9,0 ou plus) | Déployer dès maintenant une stratégie de mise à jour accélérée au lieu d'attendre les anneaux |
 | Section **Configurations** | Créer une stratégie du catalogue de paramètres avec les paramètres et les valeurs indiqués |
 
-Un bon examen suit toujours le même chemin : vérifiez les appareils exposés et l'impact, lisez la source de chaque paramètre recommandé (icône de citation), testez sur un groupe pilote, déployez largement, puis sélectionnez **Marquer comme appliqué (Mark as applied)**.
+Un bon examen suit toujours le même chemin : vérifiez les appareils exposés et l'impact, lisez la description de chaque paramètre recommandé (icône de citation), testez sur un groupe pilote, déployez largement, puis sélectionnez **Marquer comme appliqué (Mark as applied)**.
 
 **Marquer comme appliqué** est une déclaration de l'administrateur. Elle enregistre une date, ne déclenche rien sur les appareils et ne prouve pas que la vulnérabilité a disparu. Les suggestions marquées restent dans la liste, ce qui permet de leur comparer les exécutions suivantes ; si les conseils ont changé, sélectionnez **Marquer la mise à jour comme appliquée (Mark update as applied)**. Vérifiez le résultat dans Defender Vulnerability Management et dans les rapports de mises à jour ou d'applications.
 

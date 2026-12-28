@@ -164,7 +164,7 @@ Delivery Optimization lets Windows devices share downloaded content with each ot
 | Download mode | Peers |
 | --- | --- |
 | HTTP Only (0) | None |
-| LAN (1), the default | Devices behind the same public IP address |
+| LAN (1), the default | Devices behind the same public IP address; on Windows 11, only those of the same subnet by default |
 | Group (2) | Devices of the same group: AD site, domain, Entra tenant or a chosen GUID |
 | Internet (3) | Any device on the internet |
 | Simple (99) | None, without the cloud service, for closed networks |

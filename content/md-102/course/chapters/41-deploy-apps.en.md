@@ -95,7 +95,7 @@ An exclusion wins only between groups of the same kind.
 
 For a Win32 app, an assignment can also set a start time, an installation deadline, a restart grace period (24 hours by default) and the Delivery Optimization priority. With a deadline, the content is downloaded first and installed at that time.
 
-Removing an assignment doesn't normally uninstall the app: assign it as *Uninstall*.
+Removing an assignment doesn't normally uninstall the app: assign it as *Uninstall*. The exception is Android Enterprise dedicated, fully managed and corporate-owned work profile devices, where the app is removed.
 
 <!-- section: platform-stores | objectives: 4.1.8 -->
 ## Apple Business Manager and Managed Google Play
@@ -175,7 +175,7 @@ The other ODT modes are `/download`, which fetches the files to a local source, 
 | Share of devices with the latest security update | **Security update status** |
 | Create an installation XML file | **Office Customization Tool** |
 
-The admin center is at `config.office.com`. Cloud Policy is also available in Intune, under **Apps** > **Policies for Microsoft 365**. The least-privileged role is **Office Apps Administrator**.
+The admin center is at `config.office.com`. Cloud Policy is also available in Intune, under **Apps** > **Policy** > **Policies for Office apps**. The least-privileged role is **Office Apps Administrator**.
 
 **Cloud Policy** contains user settings only and targets users: device objects in a group are ignored. If a user receives several configurations, the priority decides, and **0** is the highest. Cloud Policy wins over Group Policy. Office checks for policies every 90 minutes, or every 24 hours if the user has none, and applies them when the app restarts. Microsoft 365 Apps for business supports only the privacy settings.
 

@@ -72,7 +72,7 @@ Catalog apps can be blocking apps in the Enrollment Status Page and can be selec
 <!-- section: remote-help | objectives: 2.3.3 -->
 ## Remote Help
 
-Remote Help connects a **helper** and a **sharer** of the same tenant, both signed in with Microsoft Entra ID and both licensed. Order of configuration:
+Remote Help connects a **helper** and a **sharer** of the same tenant, both signed in with Microsoft Entra ID and both licensed (only the helper on Android Enterprise dedicated devices). Order of configuration:
 
 1. Turn it on in **Tenant administration > Remote Help**. It is disabled by default.
 2. Decide whether unenrolled devices are allowed. They are blocked by default.
@@ -117,7 +117,7 @@ Implementation order:
 
 Cloud PKI doesn't issue the RADIUS server's own TLS certificate, and it doesn't serve unenrolled devices.
 
-**Monitoring certificate health.** Open the issuing CA to see counts of **active, expired and revoked** certificates and to revoke one; figures can take 24 hours to update. The revocation list is published every 3.5 days and is valid for 7. If a user leaves, revoke the certificate **and** remove the SCEP assignment, or the device receives a new certificate at its next check-in.
+**Monitoring certificate health.** Open the issuing CA to see counts of **active, expired and revoked** certificates and to revoke one; figures can take 24 hours to update. The revocation list is published every 3.5 days and at each revocation, and is valid for 7 days. If a user leaves, revoke the certificate **and** remove the SCEP assignment, or the device receives a new certificate at its next check-in.
 
 <!-- section: tunnel-mam | objectives: 2.3.5 -->
 ## Microsoft Tunnel for MAM

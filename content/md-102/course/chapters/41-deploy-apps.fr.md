@@ -95,7 +95,7 @@ Une exclusion ne l'emporte qu'entre groupes de même nature.
 
 Pour une application Win32, l'affectation peut aussi fixer une heure de début, une échéance d'installation, une période de grâce avant redémarrage (24 heures par défaut) et la priorité de l'optimisation de la distribution. Avec une échéance, le contenu est d'abord téléchargé, puis installé à ce moment-là.
 
-Retirer une affectation ne désinstalle normalement pas l'application : affectez-la en *Uninstall*.
+Retirer une affectation ne désinstalle normalement pas l'application : affectez-la en *Uninstall*. Exception : sur les appareils Android Enterprise dédiés, entièrement gérés ou professionnels avec profil professionnel, l'application est supprimée.
 
 <!-- section: platform-stores | objectives: 4.1.8 -->
 ## Apple Business Manager et Google Play géré
@@ -175,7 +175,7 @@ Les autres modes de l'ODT sont `/download`, qui télécharge les fichiers vers u
 | Part des appareils qui ont la dernière mise à jour de sécurité | **Security update status** |
 | Créer un fichier XML d'installation | **Office Customization Tool** |
 
-Le centre d'administration se trouve à l'adresse `config.office.com`. Cloud Policy est aussi accessible dans Intune, sous **Apps** > **Policies for Microsoft 365**. Le rôle le moins privilégié est **Office Apps Administrator**.
+Le centre d'administration se trouve à l'adresse `config.office.com`. Cloud Policy est aussi accessible dans Intune, sous **Apps** > **Policy** > **Policies for Office apps**. Le rôle le moins privilégié est **Office Apps Administrator**.
 
 **Cloud Policy** ne contient que des paramètres utilisateur et cible les utilisateurs : les objets appareil d'un groupe sont ignorés. Si un utilisateur reçoit plusieurs configurations, la priorité décide, et **0** est la plus haute. Cloud Policy l'emporte sur la stratégie de groupe. Office vérifie les stratégies toutes les 90 minutes, ou toutes les 24 heures si l'utilisateur n'en a aucune, et les applique au redémarrage de l'application. Microsoft 365 Apps for business ne prend en charge que les paramètres de confidentialité.
 

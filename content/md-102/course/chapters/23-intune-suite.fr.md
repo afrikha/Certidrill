@@ -72,7 +72,7 @@ Les applications du catalogue peuvent être bloquantes dans la page d'état de l
 <!-- section: remote-help | objectives: 2.3.3 -->
 ## Remote Help
 
-Remote Help relie un **assistant** (helper) et un **partageur** (sharer) du même locataire, tous deux connectés avec Microsoft Entra ID et tous deux titulaires d'une licence. Ordre de configuration :
+Remote Help relie un **assistant** (helper) et un **partageur** (sharer) du même locataire, tous deux connectés avec Microsoft Entra ID et tous deux titulaires d'une licence (l'assistant seul sur les appareils Android Enterprise dédiés). Ordre de configuration :
 
 1. Activez-le dans **Administration du locataire > Remote Help**. Il est désactivé par défaut.
 2. Décidez si les appareils non inscrits sont autorisés. Ils sont bloqués par défaut.
@@ -117,7 +117,7 @@ Ordre d'implémentation :
 
 Cloud PKI n'émet pas le certificat TLS du serveur RADIUS lui-même, et ne sert pas les appareils non inscrits.
 
-**Surveiller l'intégrité des certificats.** Ouvrez l'autorité émettrice pour voir le nombre de certificats **actifs, expirés et révoqués**, et pour en révoquer un ; les chiffres peuvent mettre 24 heures à s'actualiser. La liste de révocation est publiée tous les 3,5 jours et reste valable 7 jours. Si un utilisateur part, révoquez le certificat **et** retirez l'affectation SCEP, sinon l'appareil reçoit un nouveau certificat à la synchronisation suivante.
+**Surveiller l'intégrité des certificats.** Ouvrez l'autorité émettrice pour voir le nombre de certificats **actifs, expirés et révoqués**, et pour en révoquer un ; les chiffres peuvent mettre 24 heures à s'actualiser. La liste de révocation est publiée tous les 3,5 jours et à chaque révocation, et reste valable 7 jours. Si un utilisateur part, révoquez le certificat **et** retirez l'affectation SCEP, sinon l'appareil reçoit un nouveau certificat à la synchronisation suivante.
 
 <!-- section: tunnel-mam | objectives: 2.3.5 -->
 ## Microsoft Tunnel pour MAM
