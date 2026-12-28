@@ -1,0 +1,351 @@
+chapter: 12-virtual-warehouses
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer runs this statement:
+
+        ```sql
+        CREATE WAREHOUSE trial_wh GENERATION = '1';
+        ```
+
+        The new warehouse then runs for three hours without interruption. How many credits does it use?
+    body:
+      options:
+        - { id: a, text: { en: "1" } }
+        - { id: b, text: { en: "3" } }
+        - { id: c, text: { en: "6" } }
+        - { id: d, text: { en: "12" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The statement gives no size, so the warehouse is an X-Small. It also has a single cluster by default. A Gen1 standard warehouse of this size uses 1 credit per hour, so three hours cost 3 credits.
+      options:
+        a: { en: "This is the use of an X-Small in one hour. The warehouse ran for three hours, and each hour is billed." }
+        c: { en: "This would be right for a Small, at 2 credits per hour. The size must be written in the statement to get a Small." }
+        d: { en: "This would be right for a Medium, at 4 credits per hour. Medium is the default of Snowpark-optimized warehouses, not of standard ones." }
+    references:
+      - title: "Overview of warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-overview
+      - title: "CREATE WAREHOUSE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-warehouse
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-12-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A standard warehouse was created with a `CREATE WAREHOUSE` statement that contains its name, its size and nothing else. At 14:00, its last query of the day ends. Nobody changes anything afterwards.
+
+        When does the warehouse stop running?
+    body:
+      options:
+        - { id: a, text: { en: "At about 14:01" } }
+        - { id: b, text: { en: "At about 14:05" } }
+        - { id: c, text: { en: "At about 14:10" } }
+        - { id: d, text: { en: "At about 15:00" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without a value in the statement, `AUTO_SUSPEND` is 600 seconds. The warehouse suspends after about ten minutes without activity, and these ten minutes are billed like the others.
+      options:
+        a: { en: "This needs `AUTO_SUSPEND = 60`. One minute is the minimum billed at each start, not the default delay before suspension." }
+        b: { en: "This needs `AUTO_SUSPEND = 300`, which suits some ad hoc work, but somebody has to set it." }
+        d: { en: "This needs `AUTO_SUSPEND = 3600`. One hour is not the default of a standard warehouse." }
+    references:
+      - title: "CREATE WAREHOUSE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-warehouse
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-12-03
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A stored procedure trains a model on one node. It needs about 200 GB of memory on this node. The team wants the smallest warehouse that can run it, and keeps the default memory configuration of the type that it chooses.
+
+        Which properties should the team put in its `CREATE WAREHOUSE` statement?
+    body:
+      options:
+        - id: a
+          text: { en: "`WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'` and `WAREHOUSE_SIZE = 'LARGE'`" }
+        - id: b
+          text: { en: "`WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'` and `WAREHOUSE_SIZE = 'SMALL'`" }
+        - id: c
+          text: { en: "`WAREHOUSE_TYPE = 'STANDARD'` and `WAREHOUSE_SIZE = 'LARGE'`" }
+        - id: d
+          text: { en: "`WAREHOUSE_TYPE = 'SNOWPARK-OPTIMIZED'` and `WAREHOUSE_SIZE = 'MEDIUM'`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          By default, a Snowpark-optimized warehouse gives 16 times the memory of a standard warehouse on each node, up to 256 GB. This configuration exists from Medium upwards, so Medium is the smallest size that meets the need.
+      options:
+        a: { en: "This warehouse can run the procedure too, but it isn't the smallest one: the same memory for each node is already available at Medium." }
+        b: { en: "The type is right, but the size is below the minimum of the default configuration. Below Medium, this type only offers up to 16 GB on a node, with another configuration." }
+        c: { en: "A larger standard warehouse has more compute resources, which helps queries that can be spread. This procedure works on one node, and needs the memory there." }
+    references:
+      - title: "Snowpark-optimized warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-12-04
+    objective: "1.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an Enterprise account, a Gen1 standard warehouse will serve dashboards. Tests show that their queries are too slow on a Medium, and fast enough on a Large. The number of users changes a lot during the day.
+
+        The clusters must never use more than 32 credits in an hour, and as few as possible in quiet hours. Which configuration should be chosen?
+    body:
+      options:
+        - { id: a, text: { en: "Medium, with 1 to 8 clusters" } }
+        - { id: b, text: { en: "Large, with 1 to 8 clusters" } }
+        - { id: c, text: { en: "Large, with 1 to 4 clusters" } }
+        - { id: d, text: { en: "X-Large, with 1 to 2 clusters" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Large uses 8 credits per hour for each cluster. Four clusters reach the limit of 32 credits, and a single one runs in quiet hours, for 8 credits. The maximum number of clusters, multiplied by the rate of the size, gives the highest use in an hour.
+      options:
+        a: { en: "Eight clusters at 4 credits also stay at 32. But more clusters help with more users, not with slow queries, and the tests rule out Medium." }
+        b: { en: "Eight clusters at 8 credits can use 64 credits in an hour, twice the limit. This would fit a limit of 64." }
+        d: { en: "Two clusters at 16 credits stay at 32, and the queries are fast. But quiet hours cost 16 credits, twice as much as with a Large that is fast enough." }
+    references:
+      - title: "Multi-cluster warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-multicluster
+      - title: "Overview of warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-overview
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-12-05
+    objective: "1.2.5"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The role `SHIFT_LEAD` can already run queries on the warehouse `NIGHT_WH`. On busy nights, it must also be able to change the size of this warehouse, and to cancel queries that colleagues have started on it. It must not receive rights on other warehouses, nor be able to drop `NIGHT_WH`.
+
+        Which two privileges should the role receive? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`OPERATE` on `NIGHT_WH`" } }
+        - { id: b, text: { en: "`MONITOR` on `NIGHT_WH`" } }
+        - { id: c, text: { en: "`OWNERSHIP` of `NIGHT_WH`" } }
+        - { id: d, text: { en: "`MODIFY` on `NIGHT_WH`" } }
+        - { id: e, text: { en: "`MANAGE WAREHOUSES` on the account" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `MODIFY` allows a role to change the properties of a warehouse, and its size is one of them. `OPERATE` allows it to suspend and resume the warehouse, and to abort the queries that run on it. Granted on `NIGHT_WH`, neither one reaches the other warehouses.
+      options:
+        b: { en: "This lets the role see the queries of its colleagues and the use of the warehouse, but not cancel anything. `OPERATE` already includes this view of the queries." }
+        c: { en: "This gives full control, so the role could also drop the warehouse, which the stem excludes." }
+        e: { en: "This is the same as `MODIFY`, `MONITOR` and `OPERATE` on every warehouse of the account. It would suit a central team that manages them all." }
+    references:
+      - title: "Access control privileges"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-privileges
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-12-06
+    objective: "1.2.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An analyst must run a report that takes 40 minutes on either of two warehouses, without waiting in a queue. The analyst can change parameters of the session, but not of the warehouses. `STATEMENT_TIMEOUT_IN_SECONDS` has these values:
+
+        | Level | Value |
+        | --- | --- |
+        | Session | 1200 |
+        | `ADHOC_WH` | 900 |
+        | `REPORT_WH` | 7200 |
+
+        What should the analyst do so that the report can finish?
+    body:
+      options:
+        - { id: a, text: { en: "Set 1800 for the session, and use `ADHOC_WH`" } }
+        - { id: b, text: { en: "Set 3600 for the session, and use `REPORT_WH`" } }
+        - { id: c, text: { en: "Set 1800 for the session, and use `REPORT_WH`" } }
+        - { id: d, text: { en: "Set 3600 for the session, and use `ADHOC_WH`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          When the session and the warehouse both have a timeout, the lowest value other than zero applies. The report needs 2,400 seconds, so both values must be higher. With 3600 for the session and 7200 for `REPORT_WH`, the limit is one hour.
+      options:
+        a: { en: "The lowest value is the 900 of the warehouse, so the report is canceled after 15 minutes. This would do for a query of ten minutes." }
+        c: { en: "The warehouse allows two hours, but the session now stops the report after 1,800 seconds, ten minutes too early." }
+        d: { en: "The session allows one hour, but it can't raise the limit of the warehouse: 900 seconds still apply on `ADHOC_WH`." }
+    references:
+      - title: "Parameters"
+        url: https://docs.snowflake.com/en/sql-reference/parameters
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-12-07
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On an Enterprise account, `PREP_WH` is a Snowpark-optimized warehouse of size Medium, with one cluster. It runs only DataFrame joins and filters, which use little memory. Its users have two complaints:
+
+        - after each pause, it takes longer to start than the standard warehouses of the company;
+        - at 9:00, dozens of short queries queue, although each one is fast once it runs.
+
+        The warehouse must still stop during pauses. Which two changes should the administrator make? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set `AUTO_SUSPEND` to 0" } }
+        - { id: b, text: { en: "Set `MAX_CLUSTER_COUNT` to 4" } }
+        - { id: c, text: { en: "Set `SCALING_POLICY` to `ECONOMY`" } }
+        - { id: d, text: { en: "Set `MAX_CONCURRENCY_LEVEL` to 2" } }
+        - { id: e, text: { en: "Set `WAREHOUSE_TYPE` to `STANDARD`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Snowpark-optimized warehouses can take longer to resume, and their extra memory isn't used here: DataFrame code becomes SQL that a standard warehouse runs well. The queue has another cause, too many short queries at once. More clusters in auto-scale mode absorb this peak, then stop.
+      options:
+        a: { en: "The warehouse would no longer have to start again, but it would run during pauses. This suits a steady load that accepts no delay." }
+        c: { en: "With a single cluster, the policy has no effect. With several, this one accepts a longer queue to save credits, the opposite of what the users ask for." }
+        d: { en: "Fewer queries would run together, so more of them would queue. This is worth a test when a few heavy queries slow each other down." }
+    references:
+      - title: "Snowpark-optimized warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-snowpark-optimized
+      - title: "Multi-cluster warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-multicluster
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-12-08
+    objective: "1.2.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The warehouse `CALL_WH` has these properties: `MIN_CLUSTER_COUNT = 4`, `MAX_CLUSTER_COUNT = 4`, `SCALING_POLICY = 'ECONOMY'`. Four clusters are enough at any time, and nobody waits.
+
+        The company now wants a single cluster to run at night. In the day, peaks of two or three minutes must still get more clusters as soon as queries queue. Which properties should be set with `ALTER WAREHOUSE`?
+    body:
+      options:
+        - { id: a, text: { en: "`MIN_CLUSTER_COUNT = 1 MAX_CLUSTER_COUNT = 8`" } }
+        - { id: b, text: { en: "`MIN_CLUSTER_COUNT = 1 AUTO_SUSPEND = 60`" } }
+        - { id: c, text: { en: "`MAX_CLUSTER_COUNT = 8 SCALING_POLICY = 'STANDARD'`" } }
+        - { id: d, text: { en: "`MIN_CLUSTER_COUNT = 1 SCALING_POLICY = 'STANDARD'`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With equal minimum and maximum, all the clusters run and the scaling policy has no effect. A minimum of 1 switches the warehouse to auto-scale mode, and the policy begins to count. `ECONOMY` starts a cluster only for at least six minutes of work, so short peaks would wait; `STANDARD` starts one when queries queue.
+      options:
+        a: { en: "One cluster can run at night, but `ECONOMY` now applies, and short peaks wait. A higher maximum helps when all the clusters are busy, and four are enough here." }
+        b: { en: "One cluster can run at night, but `ECONOMY` now applies to the peaks. `AUTO_SUSPEND` concerns the whole warehouse, not each cluster." }
+        c: { en: "This also gives auto-scale mode and the right policy, but the minimum stays at 4, so four clusters run at night." }
+    references:
+      - title: "Multi-cluster warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-multicluster
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-12-09
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The warehouse `LOAD_WH` is running. At 14:00, an administrator changes its size from Medium to X-Large, and the added resources are ready at 14:01. That afternoon, five jobs work on the same tables:
+
+        | Job | How it runs | Time |
+        | --- | --- | --- |
+        | Orders | `COPY INTO` on `LOAD_WH` | Runs from 13:50 to 14:40 |
+        | Prices | `MERGE` on `LOAD_WH` | Sent at 13:55, queued until 14:01 |
+        | Clicks | Snowpipe | Loads files from 14:10 |
+        | Totals | Task with `WAREHOUSE = LOAD_WH` | Starts at 14:15 |
+        | Alerts | Task without a warehouse | Starts at 14:20 |
+
+        Which two jobs use the added resources? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Orders" } }
+        - { id: b, text: { en: "Prices" } }
+        - { id: c, text: { en: "Clicks" } }
+        - { id: d, text: { en: "Totals" } }
+        - { id: e, text: { en: "Alerts" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Once they are ready, the added resources serve the statements that wait in the queue of the warehouse and those that arrive later. Prices was still queued when they were ready, and Totals is a task that runs on `LOAD_WH` after the change.
+      options:
+        a: { en: "This statement was already running when the size changed, so it ends with the resources it had. To benefit, it would have to be canceled and started again." }
+        c: { en: "Snowpipe uses compute that Snowflake provides, not a warehouse of the account. The size of `LOAD_WH` changes nothing for it." }
+        e: { en: "A task without a warehouse is serverless: Snowflake chooses its compute. It would use `LOAD_WH` if the task named this warehouse." }
+    references:
+      - title: "Working with warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-tasks
+      - title: "Introduction to tasks"
+        url: https://docs.snowflake.com/en/user-guide/tasks-intro
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-12-10
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A Gen1 standard warehouse of size Small runs in auto-scale mode. Its log for one day shows:
+
+        | Time | Event |
+        | --- | --- |
+        | 8:00 | The warehouse resumes with one cluster |
+        | 9:00 | A second cluster starts |
+        | 10:00 | The size becomes Medium; the resources are ready at once |
+        | 11:30 | The second cluster stops |
+        | 12:00 | The last query ends |
+        | 12:30 | The warehouse suspends |
+
+        How many credits do its clusters use on this day?
+    body:
+      options:
+        - { id: a, text: { en: "19" } }
+        - { id: b, text: { en: "20" } }
+        - { id: c, text: { en: "22" } }
+        - { id: d, text: { en: "28" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A Small uses 2 credits per hour for each cluster, a Medium 4, and the new size applies to both clusters. First cluster: 2 hours at 2, then 2.5 hours at 4, so 14 credits, idle time included. Second cluster: 1 hour at 2, then 1.5 hours at 4, so 8 credits. The total is 22.
+      options:
+        a: { en: "This keeps the second cluster at the rate of a Small until 11:30. A change of size applies to every cluster, including those that are running." }
+        b: { en: "This stops counting at 12:00. A warehouse uses credits until it suspends, even without a query, so the last half hour adds 2 credits." }
+        d: { en: "This applies the rate of a Medium from 8:00. The higher rate begins when the added resources are provisioned, at 10:00." }
+    references:
+      - title: "Multi-cluster warehouses"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-multicluster
+      - title: "Warehouse considerations"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-considerations
