@@ -1,0 +1,396 @@
+chapter: 14-contexts-expressions
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-14-01
+    objective: "1.2.8"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The last step of the job `build` has the condition `if: ${{ always() }}`. It sends one word to a chat: `success`, `failure` or `cancelled`. The word must describe the job itself, whichever of its earlier steps failed.
+
+        Which expression should this step send?
+    body:
+      options:
+        - { id: a, text: "`${{ steps.compile.outcome }}`" }
+        - { id: b, text: "`${{ job.status }}`" }
+        - { id: c, text: "`${{ needs.build.result }}`" }
+        - { id: d, text: "`${{ jobs.build.result }}`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The `job` context describes the job that is running. Its property `status` gives the current status of this job, with exactly the three values that the message needs.
+      options:
+        a: { en: "This gives the result of the step `compile` alone. A failure of another step wouldn't appear in the message." }
+        c: { en: "This is the right expression in a later job that has `needs: build`. A job doesn't find itself in its own `needs` context." }
+        d: { en: "The `jobs` context is used in the outputs of a reusable workflow, not in a step." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-14-02
+    objective: "1.2.12"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A deployment received an empty version number, although all the jobs were green. The cause was a typing mistake in `${{ needs.pakage.outputs.version }}`: the job is named `package`. The team wants this kind of mistake to be reported before anyone pushes the file.
+
+        What should the team use?
+    body:
+      options:
+        - { id: a, text: { en: "A generic YAML linter, started by a commit hook" } }
+        - { id: b, text: { en: "Step debug logging, enabled in the repository" } }
+        - { id: c, text: { en: "The GitHub Actions extension, installed in VS Code" } }
+        - { id: d, text: { en: "A step that prints `toJSON(needs)`, placed first in the job" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The extension understands the workflow, not only its YAML syntax. It follows the references between jobs, steps and outputs, and reports a name that doesn't exist while the file is being edited. At run time, the same mistake only gives an empty string.
+      options:
+        a: { en: "A linter does run before the push, but it checks only the YAML syntax. For it, the wrong expression is ordinary text." }
+        b: { en: "Debug logging helps to understand a run that behaves badly. The file has already been pushed at that moment." }
+        d: { en: "This shows the names and values that the job really receives, but only during a run, so after the push." }
+    references:
+      - title: Announcing the GitHub Actions extension for VS Code
+        url: https://github.blog/news-insights/product-news/announcing-the-github-actions-extension-for-vs-code/
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-14-03
+    objective: "1.2.9"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The maintainer of the action `example-org/pack` is preparing a correction. The new code is on the branch `fix-cache`, without a tag, and changes several times a day. You offered to test it in a sandbox repository without secrets. Each run must use the latest state of the correction, without an edit of the workflow.
+
+        Which reference should you use in the sandbox?
+    body:
+      options:
+        - { id: a, text: { en: "`example-org/pack@fix-cache`" } }
+        - { id: b, text: { en: "`example-org/pack@v4`" } }
+        - { id: c, text: { en: "`example-org/pack@` followed by the full SHA of the last commit" } }
+        - { id: d, text: { en: "`example-org/pack@v4.1.0`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A reference to a branch always runs the code that is on this branch at the time of the run. This would be risky in production, because a breaking change arrives without notice, but it is what a test of moving code needs.
+      options:
+        b: { en: "The major tag follows the published versions. It would suit normal use of the action, but the correction has no tag yet." }
+        c: { en: "A SHA is the safest choice when the code must not change. Here, you would have to edit the workflow after each new commit." }
+        d: { en: "An exact tag designates one published version, which doesn't contain the correction." }
+    references:
+      - title: Using pre-written building blocks in your workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-14-04
+    objective: "1.2.11"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The script of this step sends the variable `CONTEXT` to the monitoring platform of a supplier, which displays the name of the event and the commit:
+
+        ```yaml
+        - env:
+            CONTEXT: ${{ toJSON(github) }}
+          run: ./send-to-monitoring.sh
+        ```
+
+        A review finds a credential in the data that the supplier receives. No credential may leave GitHub, and the platform must still display its two values.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `add-mask` on `${{ github.token }}` in an earlier step of the job." } }
+        - { id: b, text: { en: "Set `CONTEXT` to `${{ toJSON(github.event) }}`." } }
+        - { id: c, text: { en: "Set `permissions` to `contents: read` on the job." } }
+        - { id: d, text: { en: "Set `CONTEXT` to `${{ github.event_name }} ${{ github.sha }}`." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `github` context contains `github.token`, the token of the job. When the variable holds only the two useful properties, the token is no longer part of the data that is sent.
+      options:
+        a: { en: "A mask hides a value in the log of the job, where this token is already masked. It doesn't change what a script sends to another server." }
+        b: { en: "This would suit a platform that needs the details of the event. The payload doesn't contain the name of the event, which is in `github.event_name`." }
+        c: { en: "This is a good practice that limits what a stolen token can do. The supplier would still receive the token." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-14-05
+    objective: "1.2.10"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow starts when a pull request is opened, when it receives commits, and when a label is added to it. In each of these runs, the job `preview` must run if the pull request has the label `preview`. Pull requests often have several labels, and the repository also has a label `preview-docs`, which must not start the job.
+
+        Which condition should you set on the job?
+    body:
+      options:
+        - { id: a, text: "`github.event.label.name == 'preview'`" }
+        - { id: b, text: "`contains(toJSON(github.event.pull_request.labels), 'preview')`" }
+        - { id: c, text: "`contains(github.event.pull_request.labels.*.name, 'preview')`" }
+        - { id: d, text: "`github.event.pull_request.labels[0].name == 'preview'`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The filter `*` collects the names of all the labels in an array. With an array, `contains()` looks for an element that is equal to the text, so `preview-docs` doesn't match. The labels are in the payload for the three types of activity.
+      options:
+        a: { en: "This property is the label that has just been added. It suits a workflow that reacts only to this activity; after a new commit, it is empty." }
+        b: { en: "`toJSON()` returns text, and in a text `contains()` accepts a part of a word. The label `preview-docs` would start the job." }
+        d: { en: "This reads only the first label. The condition would be false when `preview` comes after another label." }
+    references:
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-14-06
+    objective: "1.2.8"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        GitHub refuses this workflow, because two of its lines use a context that isn't available there:
+
+        ```yaml
+        run-name: Package ${{ env.PRODUCT }} ${{ inputs.version }}
+        on:
+          workflow_dispatch:
+            inputs:
+              version: { type: string, required: true }
+        env:
+          PRODUCT: shop
+        concurrency: package-${{ inputs.version }}
+        jobs:
+          package:
+            if: matrix.os != 'macos-15' || github.ref_name == 'main'
+            strategy:
+              matrix:
+                os: [ubuntu-24.04, macos-15]
+            runs-on: ${{ matrix.os }}
+            steps:
+              - uses: actions/checkout@v6
+              - if: env.PRODUCT == 'shop' && runner.os == 'Linux'
+                run: ./prepare.sh
+              - run: ./package.sh
+        ```
+
+        Which two lines must you change? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`run-name: Package ${{ env.PRODUCT }} ${{ inputs.version }}`" }
+        - { id: b, text: "`concurrency: package-${{ inputs.version }}`" }
+        - { id: c, text: "`if: matrix.os != 'macos-15' || github.ref_name == 'main'`" }
+        - { id: d, text: "`runs-on: ${{ matrix.os }}`" }
+        - { id: e, text: "`if: env.PRODUCT == 'shop' && runner.os == 'Linux'`" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The name of the run is computed before any job, and `env` isn't available in `run-name`, even for a variable of the same file. The `if` of a job is evaluated before the matrix is applied, so `matrix` doesn't exist there: the restriction on macOS must go to the steps, or to the way the matrix is built.
+      options:
+        b: { en: "The `concurrency` key of a workflow accepts `github`, `inputs` and `vars`." }
+        d: { en: "When GitHub chooses the runner, the combination of the matrix is known. `matrix` is available in `runs-on`." }
+        e: { en: "The `if` of a step is evaluated during the job, on the runner. Both `env` and `runner` are available, unlike in the `if` of a job." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-14-07
+    objective: "1.2.10"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A job on an Ubuntu runner starts `install.sh` on a remote Linux server, and must give it the version as an argument:
+
+        ```yaml
+        - env:
+            VERSION: ${{ needs.build.outputs.version }}
+          run: # command to write
+        ```
+
+        The output contains a number such as `4.2.0`. The variable `HOST` is defined in the `env` of the job. The repository has no configuration variable, and `VERSION` doesn't exist on the server.
+
+        Which two commands pass the version to the script? (Choose two.) Each correct answer presents a complete solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`ssh \"$HOST\" './install.sh $VERSION'`" }
+        - { id: b, text: "`ssh \"$HOST\" \"./install.sh $VERSION\"`" }
+        - { id: c, text: "`ssh \"$HOST\" \"./install.sh \\$VERSION\"`" }
+        - { id: d, text: "`ssh \"$HOST\" './install.sh ${{ vars.VERSION }}'`" }
+        - { id: e, text: "`ssh \"$HOST\" './install.sh ${{ env.VERSION }}'`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The version must be in the text before `ssh` sends it. With double quotes, the shell of the runner replaces `$VERSION`. An expression is replaced even earlier, before the shell starts, so the single quotes of Bash don't protect it, and `env` contains the variables of the step itself.
+      options:
+        a: { en: "Single quotes stop the shell of the runner from replacing `$VERSION`. The server receives this name and finds no such variable. This form is right for a variable defined on the server." }
+        c: { en: "The backslash has the same effect as single quotes here: the name is sent to the server, which doesn't know it." }
+        d: { en: "The expression is replaced in time, but `vars` reads configuration variables. This one doesn't exist, so the argument is empty." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Variables reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/variables
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-14-08
+    objective: "1.2.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company sets two rules for the reference of each action:
+
+        - its publisher can't make it designate other code;
+        - Dependabot can raise an alert when the version used is vulnerable.
+
+        A team checks five references:
+
+        | Reference | Situation in the repository of the action |
+        | --- | --- |
+        | `org-a/build@v3.1.0` | Immutable release, whose notes were edited last week |
+        | `org-b/scan@<full SHA>` | Commit of the immutable release `v2.4.0` |
+        | `org-c/sign@v5` | Tag without a release, on the commit of the immutable release `v5.2.0` |
+        | `org-d/pack@v1.8.2` | Release published before immutability was enabled, tag never moved |
+        | `org-e/send@v0.9.0` | Immutable release, marked as a pre-release |
+
+        Which two references follow both rules? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`org-a/build@v3.1.0`" }
+        - { id: b, text: "`org-b/scan@<full SHA>`" }
+        - { id: c, text: "`org-c/sign@v5`" }
+        - { id: d, text: "`org-d/pack@v1.8.2`" }
+        - { id: e, text: "`org-e/send@v0.9.0`" }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          An immutable release locks its tag to one commit, and the tag is a version number that Dependabot alerts can use. Immutability concerns the tag and the attached files: the notes and the pre-release mark can still be edited, without any effect on the code.
+      options:
+        b: { en: "A full SHA follows the first rule better than any tag. For actions, however, Dependabot alerts rely on version numbers and not on SHAs." }
+        c: { en: "The lock covers only the tag of the release, `v5.2.0`. The publisher can move `v5` to another commit at any time." }
+        d: { en: "The setting applies only to releases published after it was enabled. This tag hasn't moved yet, but nothing prevents it." }
+    references:
+      - title: Immutable releases
+        url: https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases
+      - title: Using pre-written building blocks in your workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-14-09
+    objective: "1.2.11"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A job on an Ubuntu runner contains this step:
+
+        ```yaml
+        - run: printf '%s' '${{ secrets.DB_PASSWORD }}' | ./login.sh --password-stdin
+        ```
+
+        Each month, a tool generates a new password and updates the secret. The step has worked for a year. Since the last change, it stops with a syntax error from Bash, before `login.sh` starts.
+
+        Which value did the tool generate?
+    body:
+      options:
+        - { id: a, text: '`North"Gate-24`' }
+        - { id: b, text: '`North''Gate-24`' }
+        - { id: c, text: "`North$HOME-24`" }
+        - { id: d, text: "`North Gate-24`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The expression is replaced before Bash starts, so the password becomes part of the script. Its apostrophe closes the text opened by the first single quote, and the last quote opens another one that never ends. The lasting correction is to map the secret to a variable with `env` and to write `"$DB_PASSWORD"` in the script: Bash doesn't interpret the content of a variable as code.
+      options:
+        a: { en: "Between single quotes, a double quote is an ordinary character. This value would break a script that puts the expression in double quotes." }
+        c: { en: "Bash doesn't replace `$HOME` between single quotes. With double quotes, the script would send a different password, without a syntax error." }
+        d: { en: "The quotes keep the space. Without any quotes, the password would be cut into two arguments." }
+    references:
+      - title: Using secrets in GitHub Actions
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-14-10
+    objective: "1.2.10"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A job contains these steps, followed by others that must run even when the scanner crashes:
+
+        ```yaml
+        - id: scan
+          continue-on-error: true
+          run: ./scan.sh
+        - name: Publish
+          if: steps.scan.outputs.critical == 0
+          run: ./publish.sh
+        ```
+
+        At the end of its work, `scan.sh` writes the number of critical vulnerabilities, for example `critical=3`, to `GITHUB_OUTPUT`. Yesterday, it crashed with exit code 1 before this line, and `Publish` ran.
+
+        `Publish` must run only when the scanner has counted zero critical vulnerabilities. Which condition should you write?
+    body:
+      options:
+        - { id: a, text: "`steps.scan.conclusion == 'success' && steps.scan.outputs.critical == 0`" }
+        - { id: b, text: "`success() && steps.scan.outputs.critical == 0`" }
+        - { id: c, text: "`steps.scan.outputs.critical < 1`" }
+        - { id: d, text: "`steps.scan.outputs.critical == '0'`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          After the crash, the output doesn't exist and gives an empty string. Compared with the number `0`, an empty string is converted to `0`, so the condition was true. Compared with the text `'0'`, nothing is converted: an empty string is different, and only a real count of zero matches.
+      options:
+        a: { en: "`conclusion` is the result after `continue-on-error`, so it is `success` even after the crash. The same condition with `outcome` would work." }
+        b: { en: "GitHub already applies `success()` to a condition without a status function. This one is equivalent to the current condition, which was true yesterday." }
+        c: { en: "This comparison also converts the empty string to `0`, which is less than 1. `Publish` would run after a crash." }
+    references:
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
