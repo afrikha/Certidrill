@@ -129,7 +129,7 @@ Dans **Options > Confidentialité**, pour le fichier actuel ou globalement, vous
 
 Le mode de stockage d'une table se lit dans **Vue Modèle > Propriétés > Avancé > Mode de stockage**. Une table DirectQuery peut aussi devenir **Double (Dual)** : elle répond alors depuis le cache ou depuis la source, selon la requête, ce qui convient aux dimensions partagées par des tables Import et DirectQuery.
 
-> **Piège d'examen.** Dans Power BI Desktop, vous pouvez passer une table de DirectQuery à Import, mais **jamais l'inverse**. Un modèle entièrement importé ne peut pas non plus passer en DirectQuery : on ajoute de nouveau les tables avec une connexion DirectQuery. Enregistrez une copie du fichier avant de changer le mode.
+> **Piège d'examen.** Dans un fichier Power BI Desktop local, vous pouvez passer une table de DirectQuery à Import, mais **pas l'inverse**. Seules la modélisation web et l'édition en direct dans Power BI Desktop le permettent, parce que leur historique des versions peut rétablir le mode précédent. Un modèle entièrement importé ne peut pas non plus passer en DirectQuery : on ajoute de nouveau les tables avec une connexion DirectQuery. Enregistrez une copie du fichier avant de changer le mode.
 
 <!-- section: parameters | objectives: 1.1.4 -->
 ## Créer et modifier des paramètres
@@ -175,5 +175,5 @@ Après la publication, changez la valeur dans les **Paramètres** du modèle sé
 - Paramètres de source de données : Changer la source pour un emplacement, Modifier les autorisations pour les informations d'identification et le niveau de confidentialité. Dans le service, passez par les paramètres du modèle sémantique.
 - Les données Privé ne vont vers aucune autre source ; les données Organisationnel restent entre sources Privé et Organisationnel ; les données Public peuvent aller partout.
 - Import par défaut ; DirectQuery pour des données à jour ou impossibles à copier ; Direct Lake pour de grandes tables Delta dans Fabric, avec une capacité Fabric.
-- Passer de DirectQuery à Import est sans retour dans Power BI Desktop.
+- Passer de DirectQuery à Import est sans retour dans un fichier Power BI Desktop local.
 - Les paramètres se créent dans Power BI Desktop, se modifient dans le service, et s'utilisent par leur Valeur actuelle.

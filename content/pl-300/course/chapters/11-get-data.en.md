@@ -129,7 +129,7 @@ In **Options > Privacy**, for the current file or globally, you can also choose 
 
 You see the storage mode of a table in **Model view > Properties > Advanced > Storage mode**. A DirectQuery table can also become **Dual**: it then answers from the cache or from the source, depending on the query, which suits dimensions shared by Import and DirectQuery tables.
 
-> **Exam trap.** In Power BI Desktop, you can change a table from DirectQuery to Import, but **never back**. A model that was fully imported can't be switched to DirectQuery either: you add the tables again with a DirectQuery connection. Save a copy of the file before you change the mode.
+> **Exam trap.** In a local Power BI Desktop file, you can change a table from DirectQuery to Import, but **not back**. Only web modeling and live editing in Power BI Desktop allow it, because their version history can restore the previous mode. A model that was fully imported can't be switched to DirectQuery either: you add the tables again with a DirectQuery connection. Save a copy of the file before you change the mode.
 
 <!-- section: parameters | objectives: 1.1.4 -->
 ## Create and modify parameters
@@ -175,5 +175,5 @@ After publishing, change the value in the **Settings** of the semantic model, un
 - Data source settings: Change Source for a location, Edit Permissions for credentials and privacy level. In the service, use the settings of the semantic model.
 - Private data goes to no other source; Organizational data stays among Private and Organizational sources; Public data can go anywhere.
 - Import by default; DirectQuery for current data or data that can't be copied; Direct Lake for large Delta tables in Fabric, with a Fabric capacity.
-- DirectQuery to Import is a one-way change in Power BI Desktop.
+- DirectQuery to Import is a one-way change in a local Power BI Desktop file.
 - Parameters are created in Power BI Desktop, edited in the service, and used through their Current Value.

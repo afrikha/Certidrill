@@ -164,3 +164,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | K-md-102-sr1 | 6 series, 18 questions, 0 problem |
 | K-md-102-cs2 | 3 cases, 15 questions, 0 problem; cs3 must replace chart-licenses |
 | K-md-102-cs3 | 3 cases, 16 questions, 0 problem |
+| QZ-pl-300-11, 12 | 2 quizzes, 0 problem; ch. 11 to correct: Import back to DirectQuery |
