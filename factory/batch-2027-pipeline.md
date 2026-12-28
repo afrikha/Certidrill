@@ -254,3 +254,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-900-2a, 2b | 31 + 28 questions, 0 problem |
 | Q-gh-900-3a | 31 questions, 0 problem |
 | CISM options-only test | 117/120 found without the stem: distractors too weak; baseline being measured |
+| Q-gh-900-3b | 28 questions, 0 problem |
+| RW-cism-3a | pilot of the rewrite launched |
+| options-only baseline | psm-i 35/40, ccna 33/40, gh-900 24/40, az-900 24/40; target for CISM, CISA, PMP: 65% or less, with a normal blind check still above 95% |
