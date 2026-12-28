@@ -524,3 +524,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-pmp-21 | 10 questions, 0 problem |
 | QZ-snowpro-core-23 | 10 questions, 0 problem |
 | QZ-pmp-15 | 10 questions, 0 problem |
+| QZ-pmp-22 | 10 questions, 0 problem |
