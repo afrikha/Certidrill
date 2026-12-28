@@ -11,7 +11,7 @@ A Snowflake bill is the sum of a few components that follow different rules. The
 | **AI services** | Credits, mainly from tokens | Cortex AI Functions |
 | **Cloud services** | Credits for coordination work: compilation, metadata, authentication | `SHOW` commands, very small frequent queries |
 | **Storage** | A flat rate per terabyte, on the **average of daily bytes** in the month | Tables, Time Travel, Fail-safe, files in internal stages |
-| **Data transfer** | Bytes that **leave** for another region or another cloud | Unload to a remote bucket, replication |
+| **Data transfer** | Bytes that **leave** for another region or another cloud | Unload to a remote bucket; replication, billed to the **target** account |
 
 Rules worth knowing by heart:
 
