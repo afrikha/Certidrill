@@ -350,3 +350,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh300-3 tests | options only 40/51 (78 %, accepted: product knowledge); blind check 68/68 |
 | Q-gh-200-5b | 40 questions, 0 problem; bank complete (601), 0 shortfall in 10 simulated exams |
 | snowprocore-1a tests | options only 17/37 (46 %); blind check 48/48, 1 ambiguous settled for the key by the edition matrix of Snowflake |
+| DR-cism-risk | 12 rewritten, 5 references or titles corrected, 3 close pairs left; blind check with the other domains |
