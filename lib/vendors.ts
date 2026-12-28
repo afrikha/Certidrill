@@ -6,7 +6,7 @@
  */
 import type { BlueprintFile, ScoringRules } from "@/lib/content/schema";
 
-export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco";
+export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco" | "hashicorp" | "scrum";
 type DocsLocale = "en" | "fr";
 
 export interface Vendor {
@@ -336,9 +336,36 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     glossary: null,
     catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "aitech", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "wlsd", "clcor", "clhct", "spcor", "spri"],
   },
+  hashicorp: {
+    key: "hashicorp",
+    name: "HashiCorp",
+    docsName: "HashiCorp Developer",
+    // Terraform's documentation and registry; Git for the version control workflow.
+    docsHosts: ["developer.hashicorp.com", "registry.terraform.io", "git-scm.com"],
+    docsPaths: { "git-scm.com": ["/docs", "/book/"] },
+    // English only: the exam is not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // HashiCorp publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  scrum: {
+    key: "scrum",
+    name: "Scrum.org",
+    docsName: "Scrum Guide",
+    // The Scrum Guide (CC BY-SA 4.0). Scrum.org forbids automated extraction of its site: its articles are not sources here.
+    docsHosts: ["scrumguides.org"],
+    // English only: the exam is not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Scrum.org publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
 };
 
-const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco" };
+const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco", hashicorp: "hashicorp", "scrum.org": "scrum" };
 
 /** The vendor named in blueprint.yaml (any case), or null when it has no entry here. */
 export function knownVendor(vendor: string): Vendor | null {

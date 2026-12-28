@@ -1,0 +1,14 @@
+# Task A-mla-c02 — role ARCHITECT for: AWS Certified Machine Learning Engineer – Associate (MLA-C02)
+
+Read `factory/BRIEF.md`, `factory/BRIEF-AWS.md`, then `factory/BRIEF-EN-ONLY.md`: the exam is not offered in French, so **English only** (`certification.languages: [en]`). Model for structure: `content/dea-c01/` (blueprint, objectives, course) and, for the English-only form, `content/gcp-ace/`. Work in `content/mla-c02/`. Facts current on 2026-12-28.
+
+1. WebFetch the official exam guide: `https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html`, its page per domain, its in-scope / out-of-scope service pages and the comparison with MLA-C01 (`mla-02-comparison.html`, same folder). Also `https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/`. MLA-C02 replaces MLA-C01 on 2027-01-14.
+2. Exam facts: 65 questions (50 scored + 15 unscored), 720/1000, multiple choice and multiple response. The duration at general availability was not printed on 2026-12-27: use the value of the page if there is one, else 130 minutes (the MLA-C01 value) and say so in the header comment. One page of AWS writes "ME1-C02": the code stays `mla-c02`.
+3. `blueprint.yaml`: structure of `content/dea-c01/blueprint.yaml` (keep `readiness`, `progression`, `scoring`), code `mla-c02`, official title, vendor `AWS`, `active: false`, `questionCount {min: 65, max: 65}`, `typeMix` single 0.78–0.88 / multi 0.12–0.22, no case study, no series, domains with the published weights (28, 24, 24, 24 %), 10 level titles for a machine learning engineer.
+4. `objectives.yaml`: one group per task statement, every bullet verbatim, codes `<domain>.<task>.<n>`.
+5. `course/course.yaml`: modules `intro` + domains; `00-getting-started` + one chapter per task statement (split above 12 objectives), `free: true` on `00-getting-started` and the first domain chapter only, `status: draft`, `references: []`.
+6. `factory/plans/mla-c02.json`: `{"level": "associate", "chapters": [...]}`, every objective in exactly one chapter.
+7. `factory/profiles/mla-c02.md` (250–450 words): format, stem style, deciding qualifiers, traps, what C02 changes compared with C01 (generative AI, RAG, agents), renamed or closed services (check each on AWS pages: SageMaker AI and Unified Studio names, Bedrock Agents and AgentCore, services closed to new customers), in-scope and out-of-scope lists. No commercial comparison of model brands: a question rests on AWS features, not on a model's version.
+8. Check: `npx tsx factory/check-cert.ts mla-c02` prints `referential OK` (missing chapters are expected).
+
+The knowledge of the exam comes only from the public guide and the documentation: do not open sample questions, practice sets or any third-party question site. Do not edit `lib/`, `messages/` or any other shared file. Report file: `factory/reports/A-mla-c02.md`.

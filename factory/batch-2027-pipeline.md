@@ -1,0 +1,19 @@
+# Batch of 2026-12-28 — PL-300, MD-102, MLA-C02, Terraform Associate (004), PSM I
+
+Set up on the owner's instruction "Fais les 3 démarrer et les 9 après vérifications" (2026-12-28), after the scoping document of 2026-12-27 (24 exams studied).
+
+## Decisions
+- To produce now: `pl-300`, `md-102` (EN + FR), `mla-c02` (EN only). After reading the trademark policies on 2026-12-28: `terraform-004` and `psm-i` (EN only), drafts.
+- Waiting for the owner: GitHub Foundations / Actions / Copilot (written permission), CISM and CISA (ISACA's permission), SnowPro Core (official guide behind a form, trademark rules not readable), PMP (pmi.org refuses access: outline and trademark rules to be supplied). Nothing is written for these before the owner's answer. isaca.org, scrum.org, pmi.org and snowflake.com are not read by agents.
+- Everything `draft`, certifications `active: false`. At most 10 agents at once. Pull request only when the owner asks.
+- PSM I: bank of 420 (five exams), sources limited to the Scrum Guide.
+
+## Steps per certification
+A (outline) → C (course) → Q and K (bank, case studies and series for Microsoft) → minutes → QZ (quizzes) → FIX (corrections from the reports) → blind check of the bank → check-cert, content:validate, simulate → `lib/certification-data`, legal texts, docs → commit.
+Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
+
+## Runs
+| Run | Result |
+|---|---|
+| Orchestrator | vendors HashiCorp and Scrum.org added (lib/vendors.ts, messages) |
+| A-mla-c02 | 4 domains, 107 objectives, 13 chapters, bank of 683 planned; duration of 130 min to check on the AWS page from 2027-01-14 |
