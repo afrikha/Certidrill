@@ -37,7 +37,7 @@ SageMaker Feature Store is the shared catalog of features. It prevents **trainin
 
 Feature groups can evolve: `UpdateFeatureGroup` adds features. The **Feature Processor** SDK (`@feature_processor`) turns a transformation function into a scheduled or event-driven SageMaker pipeline with lineage.
 
-**Point-in-time correctness.** A training row dated March 3 must use the feature values known on March 3, not today's. Query the offline store with the event time, or use `create_dataset()` with `point_time_accurate_join`.
+**Point-in-time correctness.** A training row dated March 3 must use the feature values known on March 3, not today's. Query the offline store with the event time, or use `create_dataset()` with `point_time_accurate_join`. If corrections arrive late with their original event time, also filter on `api_invocation_time`, a column of the offline store that says when Feature Store received the record.
 
 > **Exam trap.** The online store holds only the latest values. Building a training set from it, or joining the current value to past labels, leaks future information: use the offline store with a point-in-time join.
 
@@ -183,7 +183,7 @@ The order is parse, clean, chunk, add metadata, embed, index.
 }
 ```
 
-A chunk that is too small loses context; one that is too large mixes topics, dilutes the embedding and costs more prompt tokens. Overlap protects sentences cut at a boundary.
+A chunk that is too small loses context; one that is too large mixes topics, dilutes the embedding and costs more prompt tokens. Overlap protects sentences cut at a boundary. You can't change the chunking of an existing data source: create a new one. Hierarchical chunking isn't recommended when the vector store is Amazon S3 Vectors.
 
 **Metadata extraction.** Record title, date, department, product and language for each document, from the source system, Amazon Comprehend entities or an FM. In an S3 data source, a file named `<document>.metadata.json` beside the document carries the attributes used as filters.
 

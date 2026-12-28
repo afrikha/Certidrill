@@ -48,7 +48,7 @@ A canary answers "is the new version healthy?". A shadow test answers "how would
 | A connection created by CLI or CloudFormation never works | It stays `PENDING` until someone completes the authorization in the console |
 | CodeBuild: "Cannot connect to the Docker daemon" | Enable **privileged mode** to build images |
 | CodeBuild can't pull its image | Permissions on the ECR repository for the service role |
-| Build queued with `INSUFFICIENT_SUBNET` | No free IP address in the VPC subnets |
+| Build queued with `INSUFFICIENT_SUBNET` | The VPC CIDR block uses a reserved IP address: the first four and the last address of each subnet aren't available |
 | A variable is lost between commands | `version: 0.2` in the buildspec |
 | Access denied on a parameter | `ssm:GetParameters` on the CodeBuild service role |
 | The build needs Git history | Full clone output (`CODEBUILD_CLONE_REF`), with connection permission on the CodeBuild role |

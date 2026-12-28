@@ -108,7 +108,7 @@ With **network isolation**, SageMaker AI still downloads the data and uploads th
 
 - **Private subnets**, with at least 2 free IP addresses for each training instance (5 with an Elastic Fabric Adapter).
 - **Gateway endpoint** for Amazon S3, associated with the route tables, with an endpoint policy limited to your buckets.
-- **Interface endpoints** for the other services: `sagemaker.api`, `sagemaker.runtime`, `sts`, `logs`. With private DNS enabled, the code doesn't change.
+- **Interface endpoints** for the other services: `sagemaker.api`, `sagemaker.runtime`, `sts`, `logs`.
 - **NAT gateway** only when a job needs a resource with no VPC endpoint, such as a public package index.
 - **Security groups**: distributed training needs a rule that allows inbound traffic from **the same security group**. Studio in VPC only mode needs TCP 2049 (NFS) to Amazon EFS and TCP 8192–65535 inside the group.
 
@@ -210,7 +210,7 @@ The same permissions govern `Converse` and `ConverseStream`. Callers also need `
 | Encrypt traffic **between training nodes** | `EnableInterContainerTrafficEncryption` |
 | Keep requests in one geography | A **geographic** cross-Region inference profile, not a global one |
 
-SageMaker AI encrypts artifacts and output by default; a customer managed key adds control of the key policy and sharing across accounts. Encryption between nodes needs UDP 500 and protocol ESP (50) inside the security group. It can lengthen distributed training. Amazon Bedrock doesn't share prompts or responses with model providers.
+SageMaker AI encrypts artifacts and output by default; a customer managed key adds control of the key policy and sharing across accounts. Encryption between nodes needs UDP 500 and protocol ESP (50) inside the security group. Amazon Bedrock doesn't share prompts or responses with model providers.
 
 > **Exam trap.** A fine-tuned model can repeat its training data. Redact **before** training: masking responses afterward reduces the exposure, but the data stays in the model.
 
@@ -224,11 +224,11 @@ SageMaker AI encrypts artifacts and output by default; a customer managed key ad
 | **Indirect prompt injection** | A retrieved page or tool result carries instructions | Treat retrieved text as untrusted, evaluate it, limit the tools of the agent |
 | **Excessive agency** | An agent performs an action that it shouldn't | Least privilege role, **Policy in AgentCore** on the gateway, human approval for sensitive actions |
 | **Model theft or extraction** | Artifacts are copied, or the endpoint is queried at scale | IAM, KMS, private endpoints, API throttling, CloudTrail |
-| **Malicious model or package** | A serialized file or a library runs code when loaded | Trusted sources, private registry, scanning, network isolation |
+| **Malicious model or package** | A serialized file, such as a pickle checkpoint, or a library runs code when loaded | Weights in Safetensors format, trusted sources, private registry, scanning, network isolation |
 
 **Policy in AgentCore** intercepts the calls that pass through AgentCore Gateway and evaluates them against Cedar policies, outside the agent's code. The decision is deterministic and can use the user's identity and the input parameters, for example "refund only under 500". Test policies in `LOG_ONLY` mode, which logs decisions without blocking, then switch to `ENFORCE`.
 
-> **Exam tip.** Under the shared responsibility model, AWS secures the infrastructure of Amazon Bedrock. Preventing prompt injection is the job of the **customer**, like SQL injection with Amazon RDS.
+> **Exam tip.** Under the shared responsibility model, AWS secures the infrastructure of Amazon Bedrock. Preventing prompt injection is the job of the **customer**.
 
 <!-- section: audit-compliance | objectives: 4.3.4 -->
 ## Monitoring, auditing and compliance evidence
@@ -277,12 +277,12 @@ Read the error message (principal, action), then the event in CloudTrail. An exp
 | Distributed training nodes can't reach each other | The security group doesn't allow traffic from itself | Add the self-referencing rule |
 | Bedrock AccessDenied with an inference profile only | The policy names the profile but not the FM in each destination Region | Allow both ARNs |
 | First call to a third-party model is denied | Missing `aws-marketplace` subscription permissions, or subscription in progress | Grant `aws-marketplace:Subscribe` and `aws-marketplace:ViewSubscriptions`, retry after some minutes |
-| Calls fail after a VPC endpoint is added | The policy tests `aws:SourceIp`, which is absent from requests through a VPC endpoint | Test `aws:SourceVpc` or `aws:SourceVpce` |
+| Calls fail after a VPC endpoint is added | The policy tests `aws:SourceIp`, which is absent from requests through a VPC endpoint | Add a test on `aws:SourceVpc` or `aws:SourceVpce`; replacing the IP test would block users outside the VPC |
 | Bedrock calls fail after a guardrail is enforced | The caller lacks `bedrock:ApplyGuardrail`, or omits the guardrail in the request | Grant the action, or pass the guardrail ID and version |
 
 **AccessDenied** is a question of permissions; a **timeout** is a question of network (route, security group, DNS). Always ask **which identity** made the failing call: the user, the execution role or the application.
 
-> **Exam tip.** To check whether security groups or network ACLs drop the traffic, read the `REJECT` records of VPC Flow Logs. CloudTrail doesn't show packets.
+> **Exam tip.** To check whether security groups or network ACLs drop the traffic, read the `REJECT` records of VPC Flow Logs.
 
 <!-- section: key-points -->
 ## Key points

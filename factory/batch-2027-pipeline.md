@@ -106,3 +106,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | BLIND-quiz-mla-c02 | 120 answers |
 | Q-pl-300-1b | 49 questions, 0 problem; to replace in the F-pl-300 pass: `pl300-1c-key-datetime-match` (repeats `pl300-1b-type-timestamp-relationship`) |
 | Blind check, MLA-C02 quizzes | 120/120 confirmed |
+| Q-pl-300-1a | 54 questions, 0 problem; 5 points to check first in the report |
+| F-terraform-004 | 15 questions replaced, chapters and references completed |
+| BLIND-terraform-004-lot1 | launched (Sonnet) |

@@ -133,7 +133,7 @@ Settings that decide questions:
 
 - **Dimensions.** The index must have exactly the dimensions of the embedding model. Changing the embedding model means a new index and full re-embedding.
 - **OpenSearch engine.** Use `faiss`; `nmslib` doesn't support metadata filtering here.
-- **S3 Vectors.** Declare the Bedrock text and metadata keys as non-filterable, because filterable metadata is small. Hierarchical chunking isn't recommended with this store.
+- **S3 Vectors.** Declare `AMAZON_BEDROCK_TEXT` and `AMAZON_BEDROCK_METADATA` as non-filterable when you create the index. Filterable metadata is limited to 2 KB per vector on a `CLASSIC` index and 40 KB on an `ENHANCED` one, the only mode in vector buckets created since September 30, 2026. Hierarchical chunking isn't recommended with this store.
 - **Chunking** is fixed when the data source is created: default (about 300 tokens), fixed-size, hierarchical (small child retrieved, larger parent returned), semantic (extra model cost), none, or your own Lambda function.
 - **Parsing.** The default parser reads text only. For tables, figures or scans, choose Bedrock Data Automation or a foundation model parser.
 
@@ -192,7 +192,7 @@ The Runtime container listens on 8080 at `/invocations` for HTTP agents, 8000 at
 | Need | Answer |
 | --- | --- |
 | Large cluster for a training run with a fixed window | EC2 Capacity Blocks for ML |
-| The same for SageMaker training jobs or HyperPod | Flexible training plans |
+| The same for SageMaker training jobs, HyperPod, inference endpoints or Studio apps | Flexible training plans (GPU and Trainium instances, up to 182 days, paid upfront) |
 | Guaranteed GPUs in one zone, no end date | On-Demand Capacity Reservation, billed even when unused |
 | Interruptible training with checkpoints | Spot |
 | Several small models on one GPU instance | Inference components, each with its own share |

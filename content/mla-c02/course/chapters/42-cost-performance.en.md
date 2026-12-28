@@ -166,13 +166,13 @@ A growing number of model calls per task is the main warning sign: it reveals lo
 | Tokens | Input and output tokens per request, cache read share | Caching, shorter context, smaller model |
 | Attribution | Application inference profiles with tags; `requestMetadata` in logs | One profile per application or team |
 | Embeddings | Tokens embedded per sync, full re-embeddings | Incremental sync, batch inference, no duplicates, stable chunking |
-| Vector storage | Vectors × dimensions, index memory | Fewer dimensions, quantized or binary vectors, delete old versions |
+| Vector storage | Vectors × dimensions, index memory | Fewer dimensions, quantized or binary vectors, disk-based search, delete old versions |
 | Idle vector store | Minimum capacity of the collection | OpenSearch Serverless minimum capacity (OCU) of 0 where cold starts are accepted; S3 Vectors |
 | Logs | Volume of prompts stored | Retention period, S3 for long texts, sampling |
 
 An application inference profile is a tagged ARN that you pass as `modelId`: its cost appears under the tag in Cost Explorer. `requestMetadata` appears in invocation logs, with tokens but not dollars.
 
-Choose the vector store by query rate: S3 Vectors costs least for large volumes with infrequent queries; OpenSearch gives lower latency at high query rates, with a higher compute cost.
+Choose the vector store by query rate: S3 Vectors costs least for large volumes with infrequent queries; OpenSearch gives lower latency at high query rates, with a higher compute cost. In OpenSearch Serverless, **NextGen** collections compress vectors 32 times by default and scale to zero when idle. **Classic** collections support disk-based search (`on_disk` mode), which needs less memory in exchange for some latency.
 
 > **Exam trap.** Changing the embedding model to save on dimensions means embedding the whole corpus again. Include that one-time cost, and evaluate retrieval quality before the switch.
 

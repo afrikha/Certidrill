@@ -123,7 +123,7 @@ Save a copy of the state before migrating. If the backend can't be reached at th
 
 **Reading the state of another configuration.** The `terraform_remote_state` data source reads the **root outputs** of another state, never its resources. The reader nevertheless needs access to the whole state, secrets included.
 
-**CLI workspaces.** `terraform workspace new test` creates a second state for the same configuration and the same backend, and switches to it; `terraform.workspace` returns the current name. The `default` workspace cannot be deleted. For the others, run `terraform destroy`, select another workspace, then run `terraform workspace delete test`. All these workspaces share the backend and its access rights, so they are a poor way to separate production from tests when the permissions must differ.
+**CLI workspaces.** `terraform workspace new test` creates a second state for the same configuration and the same backend, and switches to it; `terraform.workspace` returns the current name. The `default` workspace cannot be deleted. For another one, run `terraform destroy` while it is selected, switch to a different workspace, then run `terraform workspace delete test`. All these workspaces share the backend and its access rights, so they are a poor way to separate production from tests when the permissions must differ.
 
 <!-- section: drift | objectives: 6.2.1 -->
 ## Drift: when reality has changed

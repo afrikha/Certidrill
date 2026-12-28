@@ -134,7 +134,7 @@ Four settings must match the application:
 3. **Index type**: exact search compares everything; HNSW is approximate, fast and memory hungry. Raising `m` and `ef_construction` improves recall and costs memory and build time.
 4. **Metadata**: attributes such as department, date or tenant, stored for filtering.
 
-In S3 Vectors, dimension, distance metric and non-filterable metadata keys can't be changed after creation: you create a new index. As a vector store for Bedrock Knowledge Bases, S3 Vectors accepts floating-point embeddings only.
+In S3 Vectors, dimension, distance metric and non-filterable metadata keys can't be changed after creation: you create a new index. Full-text and hybrid queries need an index in `ENHANCED` mode, which also applies the metadata filter before the vector search. A `CLASSIC` index can move to this mode in place, without loading the vectors again. As a vector store for Bedrock Knowledge Bases, S3 Vectors accepts floating-point embeddings only.
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -189,7 +189,7 @@ runtime.put_record(
 )
 ```
 
-The online store keeps the record with the latest event time; a late record with an older event time does not replace it, but it is appended to the offline store. A record can't exceed 350 KB.
+The online store keeps the record with the latest event time; a late record with an older or equal event time does not replace it, but it is appended to the offline store. A record can't exceed 350 KB.
 
 > **Exam trap.** Backfilling years of history through `PutRecord` is slow, and historical writes consume extra write capacity in the online store. Write history directly to the offline store with the Spark connector.
 
@@ -209,7 +209,7 @@ The online store keeps the record with the latest event time; a late record with
 | EFS slow under spikes | Bursting credits exhausted | Elastic throughput mode |
 | Feature Store write throttling during backfill | Provisioned capacity too low | On-demand mode, or raise write capacity before the load |
 
-> **Exam trap.** On-demand Kinesis streams still throttle when traffic more than doubles its previous peak within 15 minutes. And adding shards doesn't help when one partition key carries most records: change the key.
+> **Exam trap.** On-demand Kinesis streams still throttle when traffic more than doubles its previous peak within 15 minutes. For a known peak, the account-level **On-demand Advantage** mode lets you set a warm throughput in advance, in exchange for a minimum usage commitment. And adding shards doesn't help when one partition key carries most records: change the key.
 
 <!-- section: key-points -->
 ## Key points

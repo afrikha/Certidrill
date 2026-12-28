@@ -153,7 +153,7 @@ Fraud, defects and rare diseases produce datasets in which 1 % of rows carry the
 | Paraphrase, back-translation, FM-generated text | Text | Review samples; keep them out of the test set |
 | Threshold adjustment | Any | Moves the trade-off between precision and recall without retraining |
 
-Data Wrangler's **Balance data** transform offers random oversampling, random undersampling and SMOTE for a binary target.
+Data Wrangler's **Balance data** transform offers random oversampling, random undersampling and SMOTE for a binary target. Its SMOTE also accepts tables with non-numeric columns, but it calculates the distances between rows on the numeric features only.
 
 Order matters: split first, then resample the **training set only**. The validation and test sets keep the real proportions. Measure with precision, recall, F1 or the area under the precision-recall curve.
 

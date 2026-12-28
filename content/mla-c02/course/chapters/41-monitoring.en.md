@@ -104,7 +104,9 @@ Main CloudWatch metrics in `AWS/Bedrock`:
 | `InputTokenCount`, `OutputTokenCount` | Cost and quota |
 | `CacheReadInputTokenCount` | Benefit of prompt caching |
 | `InvocationThrottles` | Requests refused; not counted in `Invocations` |
-| `EstimatedTPMQuotaUsage` | How close you are to the tokens-per-minute quota |
+| `EstimatedTPMQuotaUsage` | Approximate use of the tokens-per-minute quota, not a throttling predictor |
+
+Bedrock throttles on the tokens reserved at the start of each request: input tokens plus `max_tokens`. `EstimatedTPMQuotaUsage` doesn't reflect this reservation, so requests can be throttled while it looks low. Read it with `InvocationThrottles`, and don't set `max_tokens` higher than necessary.
 
 If `InvocationLatency` rises while `TimeToFirstToken` is stable, compute the output tokens per second. A stable rate means that answers got longer; a falling rate means slower generation.
 

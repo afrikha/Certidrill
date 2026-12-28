@@ -37,7 +37,7 @@ Services are chained: Transcribe then Comprehend gives the sentiment of recorded
 
 Textract now has two parts. **Textract Core** offers synchronous responses, cell-level tables and all key-value pairs of a form. **Textract Insights** is an asynchronous generative AI feature that splits mixed packets, fills your own schema and returns Markdown for RAG, in a limited set of Regions.
 
-Some features no longer accept new customers: Comprehend topic modeling and event detection, Rekognition streaming video events and batch image content moderation. Amazon Kendra, Amazon Forecast and Amazon Fraud Detector are closed too. For new work, the replacements to think of are SageMaker AI topic algorithms (LDA, NTM) or an FM for topics, Bedrock Knowledge Bases for enterprise search, and SageMaker AI or Canvas for forecasts and fraud models.
+Some features no longer accept new customers: Comprehend topic modeling, event detection and prompt safety classification, Rekognition streaming video events and batch image content moderation. Amazon Kendra, Amazon Forecast and Amazon Fraud Detector are closed too. For new work, the replacements to think of are SageMaker AI topic algorithms (LDA, NTM) or an FM for topics, an FM for events, Bedrock Guardrails for prompt safety, Bedrock Knowledge Bases for enterprise search, and SageMaker AI or Canvas for forecasts and fraud models.
 
 > **Exam trap.** Textract reads the document; Comprehend understands the text. A scanned PDF that needs entity detection usually needs both. Rekognition detects text in photos (signs, plates), but it doesn't return the tables or key-value pairs of a form.
 
