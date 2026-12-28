@@ -19,3 +19,4 @@ Write only the quiz file and `factory/reports/QZ-pl-300-22-dax-calculations.md` 
 - In every command that downloads or generates files, give absolute paths: a failed `cd` has already written files into the repository root.
 - The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.
 - The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.
+- Settled French terms: « direction du filtrage croisé » (Cross-filter direction), « Prendre en charge » (Take over), « Supprimer les espaces » (Trim), « Données de référence (Master data) ».

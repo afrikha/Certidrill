@@ -1,0 +1,339 @@
+chapter: 31-write-init-validate
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: terraform004-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the plan stage of the core workflow, what does Terraform compare with the configuration to decide which changes to propose?
+    body:
+      options:
+        - { id: a, text: { en: "The previous commit of the configuration in Git" } }
+        - { id: b, text: { en: "The provider versions listed in the lock file" } }
+        - { id: c, text: { en: "The state and the real objects that it manages" } }
+        - { id: d, text: { en: "The output of the last `terraform plan` command" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A plan reads the managed objects recorded in the state, compares them with what the files describe, and proposes the actions that would remove the differences. Nothing in the infrastructure changes during this stage.
+      options:
+        a: { en: "Terraform doesn't read the Git history. A plan works the same way in a directory that isn't a repository." }
+        b: { en: "The lock file fixes which provider versions are installed. It says nothing about the managed objects." }
+        d: { en: "Each plan is calculated from scratch. Terraform doesn't compare it with an earlier one." }
+    references:
+      - title: "Terraform workflow for provisioning infrastructure"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/run
+
+  # ------------------------------------------------------------------ 2
+  - id: terraform004-qz-31-02
+    objective: "3.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A directory contains `main.tf`, `network.tf` and `outputs.tf`. An engineer runs `terraform fmt` without any option. The command succeeds and displays one line:
+
+        ```text
+        network.tf
+        ```
+
+        What does this line mean?
+    body:
+      options:
+        - { id: a, text: { en: "`network.tf` has just been rewritten in the standard style" } }
+        - { id: b, text: { en: "`network.tf` is badly formatted and still has to be corrected" } }
+        - { id: c, text: { en: "`network.tf` contains a syntax error and was left as it is" } }
+        - { id: d, text: { en: "`network.tf` is the only file that was already well formatted" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          By default, `terraform fmt` corrects the files of the current directory and lists the names of those it had to modify. The two other files were already in the standard style, so they aren't listed.
+      options:
+        b: { en: "That is what the same line would mean with `-check`, which only verifies. Without it, the file is corrected at once." }
+        c: { en: "A syntax error produces an error message and a failed command, not a simple file name." }
+        d: { en: "It's the opposite: files that are already well formatted aren't listed." }
+    references:
+      - title: "terraform fmt command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/fmt
+
+  # ------------------------------------------------------------------ 3
+  - id: terraform004-qz-31-03
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An initialized directory uses a single provider, `hashicorp/random`, and contains only `random_pet` resources. An engineer is about to add one more block.
+
+        Which block can be planned without running `terraform init` again?
+    body:
+      options:
+        - { id: a, text: "`resource \"local_file\" \"note\"`" }
+        - { id: b, text: "`data \"http\" \"status\"`" }
+        - { id: c, text: "`module \"queue\"`" }
+        - { id: d, text: "`resource \"random_password\" \"db\"`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `random_password` is another resource type of the `random` provider, whose plugin is already installed. A new resource of an installed provider doesn't need `terraform init`.
+      options:
+        a: { en: "`local_file` belongs to the `local` provider, which isn't installed. The plan stops until `terraform init` has run." }
+        b: { en: "Data sources come from providers too. This one needs the `http` provider, which has to be installed first." }
+        c: { en: "Every new `module` block has to be installed by `terraform init`, even when its source is a local directory." }
+    references:
+      - title: "Initialize the Terraform working directory"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/init
+
+  # ------------------------------------------------------------------ 4
+  - id: terraform004-qz-31-04
+    objective: "3.1.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An engineer is on a train without any network connection. The laptop holds a fully initialized working directory that manages AWS resources and keeps its state in an S3 bucket.
+
+        Which two commands still do their job in this situation? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`terraform plan`" }
+        - { id: b, text: "`terraform validate`" }
+        - { id: c, text: "`terraform init -upgrade`" }
+        - { id: d, text: "`terraform fmt`" }
+        - { id: e, text: "`terraform apply`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          `terraform validate` works with the files, the modules and the plugins that are already on the disk, and contacts neither the remote state nor the AWS APIs. `terraform fmt` only changes the layout of local files.
+      options:
+        a: { en: "A plan has to read the state in the bucket and the real resources through the AWS APIs." }
+        c: { en: "`-upgrade` looks for newer versions in the registry, and `init` also contacts the backend." }
+        e: { en: "An apply needs the state and the AWS APIs, both to calculate the plan and to carry it out." }
+    references:
+      - title: "terraform validate command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/validate
+      - title: "terraform fmt command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/fmt
+
+  # ------------------------------------------------------------------ 5
+  - id: terraform004-qz-31-05
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        To keep badly formatted code out of its main branch, a team added a job that runs `terraform fmt -recursive` on a temporary runner for each pull request. The job always succeeds, yet badly formatted files are still merged.
+
+        Why doesn't the job stop them?
+    body:
+      options:
+        - { id: a, text: { en: "It skips the files in subdirectories, where the errors are" } }
+        - { id: b, text: { en: "It corrects the runner's copy of the files and returns a success" } }
+        - { id: c, text: { en: "It needs `terraform init` first, and does nothing without it" } }
+        - { id: d, text: { en: "It reports only syntax errors, and leaves the layout to `validate`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Without `-check`, `terraform fmt` rewrites the files and ends with a success, whether or not it had something to correct. The corrections stay on the temporary runner and are lost with it. A verification job should use `terraform fmt -check -recursive`, which modifies nothing and fails when a file isn't in the standard style.
+      options:
+        a: { en: "`-recursive` is exactly the option that includes the subdirectories." }
+        c: { en: "`terraform fmt` needs neither the providers nor the modules, so it works in a directory that isn't initialized." }
+        d: { en: "Layout is the purpose of `fmt`. `terraform validate` ignores it." }
+    references:
+      - title: "terraform fmt command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/fmt
+
+  # ------------------------------------------------------------------ 6
+  - id: terraform004-qz-31-06
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company is designing the pipeline of a configuration that several teams modify through pull requests. The rules are:
+
+        - Reviewers must see the expected effects of a change before it is merged.
+        - The person who authorizes the deployment must see a plan that takes the other merged changes into account.
+        - Exactly this authorized plan must be carried out.
+
+        Which two steps should the pipeline contain? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "For each pull request, save a plan file, and apply this file as soon as the branch is merged" } }
+        - { id: b, text: { en: "After each merge, run `terraform validate`, and ask for the authorization on its result" } }
+        - { id: c, text: { en: "For each pull request, run a plan that won't be applied, and attach its output to the review" } }
+        - { id: d, text: { en: "After each merge, run `terraform apply -auto-approve`, and send its output to the authorizer" } }
+        - { id: e, text: { en: "After each merge, save a new plan from the main branch, and apply this file once authorized" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          The plan of the pull request is only a preview for the reviewers. After the merge, a new plan is calculated from the shared branch and the latest state, so it includes what the other teams have merged. Saving this plan and applying the file guarantees that what was authorized is what is carried out.
+      options:
+        a: { en: "This plan was calculated on the branch, before the merge. It ignores the changes that other teams have merged since." }
+        b: { en: "`terraform validate` says whether the files are consistent. It doesn't show any effect on the infrastructure." }
+        d: { en: "The deployment is finished before the authorizer sees anything, so nobody has authorized the plan." }
+    references:
+      - title: "Overview of the core Terraform workflow"
+        url: https://developer.hashicorp.com/terraform/intro/v1.12.x/core-workflow
+      - title: "Running Terraform in automation"
+        url: https://developer.hashicorp.com/terraform/tutorials/automation/automate-terraform
+
+  # ------------------------------------------------------------------ 7
+  - id: terraform004-qz-31-07
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A repository contains a root module and local modules under `modules/`. A quality job has four requirements:
+
+        - It covers the root module and the directories under `modules/`.
+        - It fails if at least one file isn't in the standard style.
+        - Its log shows the exact lines to correct, not only the file names.
+        - It leaves the files untouched.
+
+        Which command, run at the root of the repository, meets all four requirements?
+    body:
+      options:
+        - { id: a, text: "`terraform fmt -recursive -diff -write=false`" }
+        - { id: b, text: "`terraform fmt -recursive -check -write=false`" }
+        - { id: c, text: "`terraform fmt -recursive -check -diff`" }
+        - { id: d, text: "`terraform fmt -check -diff -write=false`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `-recursive` includes the subdirectories, `-diff` displays the lines to correct, and `-check` makes the command fail when a file needs a correction. `-check` also turns off writing, so `-write=false` isn't needed.
+      options:
+        a: { en: "It displays the differences without changing the files, but it returns a success even when it finds some. Only `-check` makes the job fail." }
+        b: { en: "It fails when it should, but its log contains only the names of the files, because `-diff` is missing." }
+        d: { en: "Without `-recursive`, only the files at the root are examined, and `modules/` is ignored." }
+    references:
+      - title: "terraform fmt command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/fmt
+
+  # ------------------------------------------------------------------ 8
+  - id: terraform004-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pipeline initializes a directory, then runs `terraform validate` and `terraform plan -input=false`. The root module declares `variable "size"` with `type = number` and no default value, and uses it in a resource. The credentials and the backend work.
+
+        Which two mistakes get past `terraform validate` and stop only `terraform plan`? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "An argument of type number is set to the literal list `[\"two\"]`" } }
+        - { id: b, text: { en: "The file `terraform.tfvars` contains `size = \"large\"`" } }
+        - { id: c, text: { en: "A resource refers to `local.prefix`, which isn't defined" } }
+        - { id: d, text: { en: "A `module` block leaves out a required input of the module" } }
+        - { id: e, text: { en: "Nothing in the pipeline gives a value to `size`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `terraform validate` checks the code independently of the values of the root module's variables. It notices neither that `size` has no value, nor that a `.tfvars` file gives it a text that can't be converted to a number. The plan needs the real value, so it fails in both cases; with `-input=false`, it can't ask for the missing one.
+      options:
+        a: { en: "The type of an argument is known from the provider's plugin, and the wrong value is written in the code, so `validate` reports it." }
+        c: { en: "A reference to something that isn't declared is an internal inconsistency, which `validate` reports." }
+        d: { en: "The module is installed and its variables are known. The input must appear in the `module` block, so `validate` reports that it's missing." }
+    references:
+      - title: "terraform validate command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/validate
+      - title: "terraform plan command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/plan
+
+  # ------------------------------------------------------------------ 9
+  - id: terraform004-qz-31-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The state of a configuration is in an S3 bucket, declared in a `backend "s3"` block. For each pull request, a job starts from a fresh clone and runs these commands successfully:
+
+        ```bash
+        terraform init -backend=false -input=false
+        terraform validate
+        ```
+
+        To show the expected changes to the reviewers, an engineer adds `terraform plan` at the end of the job. All variables have values, and the job has credentials for the bucket and the cloud account.
+
+        What is the result of the new command?
+    body:
+      options:
+        - { id: a, text: { en: "It proposes to create every resource, because it starts from an empty local state" } }
+        - { id: b, text: { en: "It connects to the bucket by itself and shows the changes, because credentials are present" } }
+        - { id: c, text: { en: "It shows the changes without a refresh, because the state can't be read from the bucket" } }
+        - { id: d, text: { en: "It stops with an error, because the backend in the configuration hasn't been initialized" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `-backend=false` installs the providers and the modules but leaves the backend aside. That is enough for `terraform validate`, which doesn't need the state. A plan does need it, so Terraform stops with "Backend initialization required". The job must run `terraform init` without `-backend=false` before the plan.
+      options:
+        a: { en: "Terraform doesn't replace a declared backend with a local state on its own. It refuses to continue." }
+        b: { en: "Only `terraform init` configures the backend. Valid credentials don't replace this step." }
+        c: { en: "A plan can't do without the state. Skipping the refresh is a separate choice (`-refresh=false`), and it still reads the state." }
+    references:
+      - title: "terraform init command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/init
+      - title: "terraform validate command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/validate
+
+  # ------------------------------------------------------------------ 10
+  - id: terraform004-qz-31-10
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An initialized directory uses the `random` provider with the constraint `~> 3.5.1`. The lock file records version 3.5.1, which is installed. The registry also offers 3.9.1.
+
+        An engineer changes the constraint to `~> 3.5`, saves the file and runs nothing else yet.
+
+        Which two statements are correct? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`terraform plan` works immediately and uses version 3.5.1" } }
+        - { id: b, text: { en: "`terraform plan` stops until `terraform init` has been run again" } }
+        - { id: c, text: { en: "A plain `terraform init` succeeds and installs version 3.9.1" } }
+        - { id: d, text: { en: "A plain `terraform init` succeeds and keeps version 3.5.1" } }
+        - { id: e, text: { en: "A plain `terraform init` fails and asks for the `-upgrade` option" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `~> 3.5` accepts every 3.x version from 3.5, so the recorded version 3.5.1 still fits. The plan therefore has nothing to complain about, and a plain `init` selects the recorded version again, even though a newer one is available. Moving to 3.9.1 takes `terraform init -upgrade`.
+      options:
+        b: { en: "That happens when the recorded version no longer fits the new constraint, for example with `~> 3.6`. Here it still fits." }
+        c: { en: "Without `-upgrade`, `init` follows the lock file and doesn't look for the newest version allowed." }
+        e: { en: "`init` fails in this way only when the recorded version is outside the new constraint. The new constraint is wider, not different." }
+    references:
+      - title: "Dependency Lock File (.terraform.lock.hcl) - Configuration Language"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/files/dependency-lock
+      - title: "terraform init command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/init

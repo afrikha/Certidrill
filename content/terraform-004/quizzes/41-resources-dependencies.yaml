@@ -1,0 +1,448 @@
+chapter: 41-resources-dependencies
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: terraform004-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        True or false: if the object described by a `data` block doesn't exist yet, Terraform creates it during the next apply.
+    body:
+      options:
+        - { id: a, text: { en: "True" } }
+        - { id: b, text: { en: "False" } }
+      shuffle: false
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A data source only reads. Terraform never creates, updates or destroys an object because of a `data` block. To have Terraform create the object, declare it in a `resource` block.
+      options:
+        a: { en: "Creating an object is the role of a `resource` block. A `data` block that can't read a required object causes an error; it doesn't fill the gap." }
+    references:
+      - title: Query data from external sources
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/data-sources
+
+  # ------------------------------------------------------------------ 2
+  - id: terraform004-qz-41-02
+    objective: "4.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new configuration contains this block:
+
+        ```text
+        resource "aws_instance" "node" {
+          count         = 3
+          ami           = var.ami_id
+          instance_type = "t3.micro"
+
+          tags = {
+            Name = "node-${count.index + 1}"
+          }
+        }
+        ```
+
+        Which values does the `Name` tag take?
+    body:
+      options:
+        - { id: a, text: "`node-0`, `node-1`, `node-2`" }
+        - { id: b, text: "`node-1`, `node-2`, `node-3`" }
+        - { id: c, text: "`node-2`, `node-3`, `node-4`" }
+        - { id: d, text: "`node-3`, `node-3`, `node-3`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `count.index` is the position of each instance and starts at 0. With three instances it takes the values 0, 1 and 2, so adding 1 gives names from `node-1` to `node-3`. The addresses still go from `aws_instance.node[0]` to `aws_instance.node[2]`.
+      options:
+        a: { en: "These are the names without the `+ 1` in the expression." }
+        c: { en: "This would require an index that starts at 1, but `count.index` starts at 0." }
+        d: { en: "`count.index` is different in each instance; it isn't the total number of instances." }
+    references:
+      - title: count meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/count
+
+  # ------------------------------------------------------------------ 3
+  - id: terraform004-qz-41-03
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A root module calls two child modules, `network` and `app`. The code of `app` uses no value from `network`, but its servers download packages when they start, so every resource of `network` must exist before any resource of `app` is created.
+
+        What should the team add?
+    body:
+      options:
+        - { id: a, text: { en: "`depends_on = [module.app]` in the `module \"network\"` block" } }
+        - { id: b, text: { en: "`create_before_destroy = true` in the resources of `network`" } }
+        - { id: c, text: { en: "`depends_on = [module.network]` in the `module \"app\"` block" } }
+        - { id: d, text: { en: "Nothing, if the `module \"network\"` block is written first in the file" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          No expression links the two modules, so the dependency has to be declared. On a `module` block, `depends_on` applies to all the resources and data sources of that module: none of the resources of `app` is created until the whole of `network` is ready.
+      options:
+        a: { en: "This is the reverse order: `network` would wait for `app`." }
+        b: { en: "This setting only changes the order of the two halves of a replacement. It creates no link between the modules." }
+        d: { en: "The position of the blocks has no effect on the order of operations. Without a dependency, the two modules are handled in parallel." }
+    references:
+      - title: depends_on meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/depends_on
+
+  # ------------------------------------------------------------------ 4
+  - id: terraform004-qz-41-04
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A new directory contains only this configuration:
+
+        ```text
+        variable "teams" {
+          type    = list(string)
+          default = ["web", "data", "web"]
+        }
+
+        resource "terraform_data" "team" {
+          for_each = toset(var.teams)
+          input    = each.key
+        }
+        ```
+
+        What does the first `terraform plan` announce?
+    body:
+      options:
+        - { id: a, text: { en: "Two resources to add, with the keys `\"data\"` and `\"web\"`" } }
+        - { id: b, text: { en: "Three resources to add, with the keys `0`, `1` and `2`" } }
+        - { id: c, text: { en: "An error, because the key `\"web\"` appears twice" } }
+        - { id: d, text: { en: "An error, because `for_each` refuses a variable of type `list(string)`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `toset()` turns the list into a set, and a set holds each value only once. The second `"web"` disappears without a message, so there are two instances: `terraform_data.team["data"]` and `terraform_data.team["web"]`.
+      options:
+        b: { en: "Numeric positions belong to `count`. With `for_each`, the keys are the values of the set, and the duplicate has been removed." }
+        c: { en: "The conversion to a set removes duplicates before `for_each` receives the value, so there is no conflict." }
+        d: { en: "A list used directly would be refused, but here `for_each` receives the set returned by `toset()`." }
+    references:
+      - title: for_each meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/for_each
+
+  # ------------------------------------------------------------------ 5
+  - id: terraform004-qz-41-05
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A bakery's new website uses this configuration. Nothing has been created yet, except the shared VPC, which another team manages.
+
+        ```text
+        data "aws_vpc" "shared" {
+          tags = { Name = "shared" }
+        }
+
+        resource "aws_subnet" "app" {
+          vpc_id     = data.aws_vpc.shared.id
+          cidr_block = "10.20.1.0/24"
+        }
+
+        resource "aws_instance" "web" {
+          ami           = var.ami_id
+          instance_type = "t3.micro"
+          subnet_id     = aws_subnet.app.id
+        }
+
+        resource "aws_eip" "web" {
+          instance = aws_instance.web.id
+        }
+
+        resource "aws_s3_bucket" "logs" {
+          bucket = "bakery-web-logs"
+        }
+        ```
+
+        Which two resources can Terraform create without waiting for the creation of another one? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`aws_eip.web`" }
+        - { id: b, text: "`aws_subnet.app`" }
+        - { id: c, text: "`aws_instance.web`" }
+        - { id: d, text: "`aws_s3_bucket.logs`" }
+        - { id: e, text: "`data.aws_vpc.shared`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          References decide the order. The subnet refers only to a data source, which is read and not created, and the bucket refers to nothing. Terraform can create both at once, in parallel. The instance then waits for the subnet, and the address waits for the instance.
+      options:
+        a: { en: "It uses `aws_instance.web.id`, so it is the last of the chain." }
+        c: { en: "It uses `aws_subnet.app.id`, so the subnet must be created first." }
+        e: { en: "This is a data source: Terraform reads the existing VPC and creates nothing." }
+    references:
+      - title: Dependency Graph
+        url: https://developer.hashicorp.com/terraform/internals/v1.12.x/graph
+
+  # ------------------------------------------------------------------ 6
+  - id: terraform004-qz-41-06
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        This configuration has been applied. `terraform_data` updates `input` in place.
+
+        ```text
+        variable "queues" {
+          default = {
+            orders = "small"
+            mail   = "large"
+          }
+        }
+
+        resource "terraform_data" "queue" {
+          for_each = var.queues
+          input    = each.value
+        }
+        ```
+
+        A developer replaces the default value with the following one and changes nothing else:
+
+        ```text
+        {
+          invoices = "small"
+          mail     = "medium"
+        }
+        ```
+
+        What does the last line of the plan announce?
+    body:
+      options:
+        - { id: a, text: "`Plan: 0 to add, 2 to change, 0 to destroy.`" }
+        - { id: b, text: "`Plan: 2 to add, 0 to change, 2 to destroy.`" }
+        - { id: c, text: "`Plan: 0 to add, 1 to change, 0 to destroy.`" }
+        - { id: d, text: "`Plan: 1 to add, 1 to change, 1 to destroy.`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          With a map, the key is the identity of the instance and the value is only data. `["orders"]` no longer has a key and is destroyed, `["invoices"]` is a new instance to create, and `["mail"]` keeps its key, so its new value is a simple update in place.
+      options:
+        a: { en: "This treats `orders` and `invoices` as the same instance. Terraform doesn't guess a renaming from an identical value." }
+        b: { en: "`[\"mail\"]` keeps its key. Its new value doesn't force a replacement, because `input` is updated in place." }
+        c: { en: "This counts only `[\"mail\"]`. The change of key also has an effect: one instance disappears and another one appears." }
+    references:
+      - title: for_each meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/for_each
+
+  # ------------------------------------------------------------------ 7
+  - id: terraform004-qz-41-07
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        This configuration is valid:
+
+        ```text
+        resource "terraform_data" "network" {
+          input = "10.0.0.0/16"
+        }
+
+        resource "terraform_data" "app" {
+          input = terraform_data.network.id
+        }
+        ```
+
+        Each change below is tested alone, starting from this configuration. Which two changes make `terraform validate` fail with `Error: Cycle`? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Add `depends_on = [terraform_data.network]` to `app`" } }
+        - { id: b, text: { en: "Add `depends_on = [terraform_data.app]` to `network`" } }
+        - { id: c, text: { en: "Add a `lifecycle` block with `create_before_destroy = true` to `network`" } }
+        - { id: d, text: { en: "Add a `lifecycle` block with `replace_triggered_by = [terraform_data.network]` to `app`" } }
+        - { id: e, text: { en: "Add a `lifecycle` block with `replace_triggered_by = [terraform_data.app]` to `network`" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          `app` already depends on `network`, because it uses its `id`. Any link in the other direction closes the loop. `depends_on` creates such a link, and so does `replace_triggered_by`: the resource that contains it must be evaluated after the one that it refers to.
+      options:
+        a: { en: "This link has the same direction as the existing reference. It is redundant, but it creates no loop." }
+        c: { en: "`create_before_destroy` refers to no other resource. It changes the order of a replacement and adds no link from `network` to `app`." }
+        d: { en: "`app` already comes after `network`, so this link has the same direction as the reference." }
+    references:
+      - title: lifecycle meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/lifecycle
+      - title: Dependency Graph
+        url: https://developer.hashicorp.com/terraform/internals/v1.12.x/graph
+
+  # ------------------------------------------------------------------ 8
+  - id: terraform004-qz-41-08
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Two servers each follow their own software version, given by a list of two strings:
+
+        ```text
+        resource "terraform_data" "release" {
+          count = 2
+          input = var.releases[count.index]
+        }
+
+        resource "aws_instance" "server" {
+          count         = 2
+          ami           = var.ami_id
+          instance_type = "t3.micro"
+
+          lifecycle {
+            replace_triggered_by = [???]
+          }
+        }
+        ```
+
+        When one version changes, `terraform_data` updates its `input` in place. Only the server with the same position in the list must then be replaced.
+
+        Which expression should replace `???`?
+    body:
+      options:
+        - { id: a, text: "`terraform_data.release`" }
+        - { id: b, text: "`var.releases[count.index]`" }
+        - { id: c, text: "`terraform_data.release[count.index]`" }
+        - { id: d, text: "`terraform_data.release[count.index].id`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `replace_triggered_by` accepts `count.index` to select one instance of another resource. A reference to an instance reacts to any planned update or replacement of this instance, so only the server at the same position is replaced.
+      options:
+        a: { en: "A reference to the whole resource reacts to a change of any instance: both servers would be replaced." }
+        b: { en: "Only managed resources, their instances and their attributes are accepted. A variable is refused with an error." }
+        d: { en: "A reference to an attribute reacts only if this attribute changes. The `id` stays the same during an update in place, so no server would be replaced." }
+    references:
+      - title: lifecycle meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/lifecycle
+
+  # ------------------------------------------------------------------ 9
+  - id: terraform004-qz-41-09
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        This configuration was built in two steps: the resource first, then the data sources and the outputs. After the last apply, with `message = "v1"`, the file `motd.txt` contains `v1` and both outputs display `v1`.
+
+        ```text
+        resource "local_file" "motd" {
+          filename = "${path.module}/motd.txt"
+          content  = var.message
+        }
+
+        data "local_file" "first" {
+          filename = local_file.motd.filename
+        }
+
+        data "local_file" "second" {
+          filename = "${path.module}/motd.txt"
+        }
+
+        output "first" {
+          value = data.local_file.first.content
+        }
+
+        output "second" {
+          value = data.local_file.second.content
+        }
+        ```
+
+        An engineer runs `terraform apply` once with `message = "v2"`. Changing `content` replaces the file. Which two statements describe the result? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The output `first` displays `v2`" } }
+        - { id: b, text: { en: "The output `first` displays `v1`" } }
+        - { id: c, text: { en: "The output `second` displays `v2`" } }
+        - { id: d, text: { en: "The output `second` displays `v1`" } }
+        - { id: e, text: { en: "The apply fails, because two data sources read the same file" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          `first` refers to `local_file.motd`, which has pending changes. Terraform postpones the read to the apply, after the new file has been written, and finds `v2`. `second` contains the same path but no reference, so Terraform sees no dependency: it reads the file during the plan, while it still contains `v1`. The next apply would update this output.
+      options:
+        b: { en: "The path itself is known during the plan, but a direct dependency on a resource with pending changes is enough to postpone the read." }
+        c: { en: "An identical path isn't a reference. Without a dependency on the resource, the file is read during the plan, before its replacement." }
+        e: { en: "Several data sources may read the same object, since reading doesn't modify it." }
+    references:
+      - title: Query data from external sources
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/data-sources
+
+  # ------------------------------------------------------------------ 10
+  - id: terraform004-qz-41-10
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The file `sites.txt` contains `north,south`. A colleague added the `depends_on` line after all the resources had been created, and the plan with `release = "1"` reported no changes.
+
+        ```text
+        resource "terraform_data" "settings" {
+          input = var.release
+        }
+
+        data "local_file" "sites" {
+          filename   = "${path.module}/sites.txt"
+          depends_on = [terraform_data.settings]
+        }
+
+        resource "terraform_data" "site" {
+          for_each = toset(split(",", data.local_file.sites.content))
+          input    = each.key
+        }
+        ```
+
+        An engineer runs `terraform plan` with `release = "2"`. The file `sites.txt` hasn't changed.
+
+        What is the result?
+    body:
+      options:
+        - { id: a, text: { en: "The plan updates `settings` only, because the content of `sites.txt` is the same" } }
+        - { id: b, text: { en: "The plan fails, because the keys of `for_each` can't be determined before the apply" } }
+        - { id: c, text: { en: "The plan updates `settings` and replaces the two instances of `site`" } }
+        - { id: d, text: { en: "The plan updates `settings` and shows the keys of `site` as `(known after apply)`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `settings` has a pending change, so `depends_on` postpones the read of the data source to the apply. Its `content` becomes unknown during the plan, and so do the keys computed from it. Terraform must know the keys of `for_each` to plan the instances, so it stops with `Invalid for_each argument`. The earlier plan worked because `settings` had no pending change.
+      options:
+        a: { en: "This would be the result without `depends_on`. Here, Terraform doesn't read the file during the plan, so it can't know that the content is the same." }
+        c: { en: "An unknown value in an ordinary argument can lead to a replacement, but here the unknown value decides which instances exist, and no plan can be produced for them." }
+        d: { en: "Attributes can be `(known after apply)`, but not instance keys, because they are part of the resource addresses." }
+    references:
+      - title: Query data from external sources
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/data-sources
+      - title: for_each meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/for_each

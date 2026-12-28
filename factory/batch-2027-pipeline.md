@@ -120,3 +120,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-pl-300-3a | 50 questions, 0 problem; two points missing from chapter 31 |
 | Q-pl-300-3b | 50 questions, 0 problem |
 | Q-pl-300-3c | 43 questions, 0 problem |
+| Q-pl-300-4b | 42 questions, 0 problem; F-pl-300: « Prendre en charge » (Take over), as on Learn fr-fr |
+| Q-pl-300-4a | 49 questions, 0 problem; bank complete |
+| F-pl-300 | launched |

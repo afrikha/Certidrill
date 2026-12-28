@@ -19,3 +19,4 @@ Check: `CERT=pl-300 npx tsx factory/validate.ts --prefix pl300-sr1` → `0 probl
 - Last step, once your batch is complete and valid: `python3 factory/dups.py pl-300 0.45 60` lists the close pairs of the whole bank. In each pair where one question is yours and both test the same decision with the same answer, replace yours if the other batch has an earlier task id (a different decision, not a new scenery), then check again.
 - In every command that downloads or generates files, give absolute paths: a failed `cd` has already written files into the repository root.
 - The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.
+- Settled French terms: « direction du filtrage croisé » (Cross-filter direction), « Prendre en charge » (Take over), « Supprimer les espaces » (Trim), « Données de référence (Master data) ».
