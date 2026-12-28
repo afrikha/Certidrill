@@ -397,3 +397,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cism-13 | 10 questions, 0 problem |
 | pmp-1c tests | options only 17/41 (41 %); blind check 50/50 |
 | Q-cisa-2a | 56 questions, 0 problem; both tests launched |
+| snowprocore-1d tests | options only 13/32 (41 %); blind check 42/42 |
