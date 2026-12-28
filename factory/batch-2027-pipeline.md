@@ -355,3 +355,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh300-2b tests | options only 27/41 (66 %, accepted: product knowledge); blind check 54/54 |
 | DR-cism-governance | 12 rewritten, 5 references changed; are-we-secure reworded |
 | RW-gh-300-2a | launched |
+| Q-pmp-1a | 50 questions, 0 problem; both tests launched |
