@@ -109,3 +109,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-pl-300-1a | 54 questions, 0 problem; 5 points to check first in the report |
 | F-terraform-004 | 15 questions replaced, chapters and references completed |
 | BLIND-terraform-004-lot1 | launched (Sonnet) |
+| F2-mla-c02 | chapters corrected, 2 quiz stems corrected, 0 problem |
