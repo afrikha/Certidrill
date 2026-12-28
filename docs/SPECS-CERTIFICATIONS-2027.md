@@ -18,7 +18,7 @@ Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le
 
 | Certification | `content:validate` et `check-cert` | Relecture à l'aveugle de la banque | Relecture à l'aveugle des quiz |
 | --- | --- | --- | --- |
-| `pl-300` | 0 problème | 603 / 611 ; 8 écarts tranchés avec Microsoft Learn, corrigé juste | @PLQ@ |
+| `pl-300` | 0 problème | 603 / 611 ; 8 écarts tranchés avec Microsoft Learn, corrigé juste | 136 / 140 ; écarts tranchés avec Microsoft Learn, corrigé juste, une question précisée |
 | `md-102` | 0 problème | @MDB@ | @MDQ@ |
 | `mla-c02` | 0 problème | 681 / 683 ; écarts tranchés avec la documentation AWS | 120 / 120 |
 | `terraform-004` | 0 problème | 608 / 610 ; écarts reproduits avec Terraform 1.12.2 | 109 / 110 ; écart tranché, corrigé juste |

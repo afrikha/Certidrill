@@ -175,3 +175,7 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-pl-300-23, 31 | 2 quizzes, 0 problem; ch. 23 and 31 and one bank question to correct |
 | F-md-102 | 12 questions replaced, 4 corrected, 7 chapters, French terms, references |
 | BLIND-quiz-pl-300 | launched (Sonnet), 140 questions |
+| BLIND-md-102-lot1 | 120 answers received |
+| BLIND-md-102-lot2 | 122/123 |
+| BLIND-quiz-pl-300 | 140 answers received |
+| Blind check, PL-300 quizzes | 136/140; 4 gaps settled with Learn: keys right; 33-10 made unambiguous. PL-300 content finished |
