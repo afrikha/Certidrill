@@ -480,3 +480,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-cisa-5a | 56 questions, 0 problem; both tests launched |
 | Q-pmp-2f | 27 questions, 0 problem; both tests launched |
 | pmp-2e tests | options only 9/45 (20 %); blind check 54/54, none ambiguous |
+| snowprocore-4c tests | options only 9/27 (33 %); blind check 34/35, 1 ambiguous: Snowflake pages disagree on a UDF in DEFAULT, option replaced; the other key confirmed by the docs |
