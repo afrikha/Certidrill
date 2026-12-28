@@ -6,13 +6,13 @@ GitHub Foundations (GH-900) checks that you know what Git and GitHub do, and tha
 | Item | Value |
 | --- | --- |
 | Duration | 100 minutes |
-| Questions | Not published for this exam; Microsoft, which runs it, says that most of its exams have 40 to 60 |
+| Questions | Not published for this exam; Microsoft, which publishes its study guide, says that most of its exams have 40 to 60 |
 | Passing score | 700 on a scale of 1 to 1,000; it is a scaled score, not 70 % of the questions |
 | Wrong answers | No points deducted: always answer |
 | Documentation | Closed book: Microsoft Learn can't be opened during GitHub exams |
 | Languages | English, Spanish, Portuguese (Brazil), Korean, Japanese |
 | Renewal | None required |
-| Prerequisites | None |
+| Level | Beginner |
 
 The outline in force dates from January 2026. Its seven domains don't weigh the same (the titles below are ours):
 
@@ -26,11 +26,11 @@ The outline in force dates from January 2026. Its seven domains don't weigh the 
 | Accounts, access and administration | 10 to 15 % |
 | Open source and the GitHub community | 5 to 10 % |
 
-Question types aren't announced in advance. Our mock exams use 50 to 60 questions with one answer or several answers; a question with several answers says how many to choose, and each correct choice counts.
+Question types aren't announced in advance. Our mock exams use 50 to 60 questions with one answer or several answers; a question with several answers says how many to choose, and each correct choice usually gives a point.
 
 Most questions cover features that are generally available. A preview feature can appear if it is widely used.
 
-> **Exam tip.** If the exam isn't offered in your preferred language, you can ask for 30 extra minutes. Request it before you book.
+> **Exam tip.** If the exam isn't offered in your preferred language, you can ask for 30 extra minutes.
 
 <!-- section: reading-questions -->
 ## Reading a question

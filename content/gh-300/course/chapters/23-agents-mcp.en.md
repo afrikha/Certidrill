@@ -15,7 +15,7 @@ Plan mode changes no code until you approve the plan. You can then start the imp
 
 Agent mode exists in VS Code, Visual Studio, JetBrains IDEs, Eclipse and Xcode, but not in Neovim. Plan mode is missing from Visual Studio. If the **Agent** option doesn't appear, an administrator has probably disabled agent mode for IDEs.
 
-**Multi-file edits.** You state the result you want; in agent mode Copilot decides which files to change. The edits appear in the editor and in a *working set*, where you keep or undo each change, each file or everything. An older *edit mode*, in which you pick the files yourself, is still in the feature matrix for VS Code and JetBrains IDEs, but the current VS Code documentation describes only Ask, Agent and Plan. For the exam, reason about the need: many files plus commands to run means agent mode.
+**Multi-file edits.** You state the result you want; in agent mode Copilot decides which files to change. The edits appear in the editor and in a *working set*, where you keep or undo each change, each file or everything. An older *edit mode*, in which you pick the files yourself, is no longer described in the VS Code documentation. Reason about the need: many files plus commands to run means agent mode.
 
 > **Exam trap.** Pending edits are already saved to disk. **Keep** only marks them as reviewed: it doesn't stage or commit anything. Files changed by a terminal command may not appear in the working set, so check the Git diff as well.
 
@@ -30,7 +30,7 @@ Agent mode exists in VS Code, Visual Studio, JetBrains IDEs, Eclipse and Xcode, 
 <!-- section: mcp | objectives: 2.3.2 -->
 ## Connecting tools and data with MCP
 
-The **Model Context Protocol (MCP)** is an open standard that connects AI applications to external tools and data. An MCP server exposes mainly *tools* (actions such as "read an issue"), and can also offer *resources* (data) and *prompts*. Instructions tell Copilot how to work; MCP gives it something to work with.
+The **Model Context Protocol (MCP)** is an open standard that connects AI applications to external tools and data. An MCP server exposes mainly *tools* (actions such as "read an issue"), and can also offer *resources* (data) and *prompts*.
 
 | Where | How servers are configured |
 | --- | --- |
@@ -91,7 +91,7 @@ Points to know for the repository setting:
 
 > **Exam trap.** A new Copilot Business member has a valid `.vscode/mcp.json` but no MCP tools, while a colleague on Copilot Pro has them. The file isn't the problem: the organization hasn't enabled the policy.
 
-A server is code from a third party with access to your data. Before enabling one, check its publisher, its tools and its credentials, and use a service account with narrow rights for shared repositories. Reducing the *toolsets* of the GitHub MCP server also helps quality: fewer tools leave more room in the context window and make tool choice more accurate.
+Before enabling a server, check its publisher, its tools and its credentials, and use a service account with narrow rights for shared repositories. Enable only the *toolsets* you need on the GitHub MCP server: fewer tools make tool choice more accurate.
 
 <!-- section: agent-sessions | objectives: 2.3.3 -->
 ## Agent sessions, on your machine or in the cloud
@@ -127,8 +127,8 @@ Local sessions are **not shared** by default. Sharing one gives colleagues a rea
 
 - Commits are signed, authored by Copilot, with the person who started the task as co-author and a link to the session log in the message.
 - Copilot can't approve or merge its own pull request, and **the approval of the person who asked for the work doesn't count** toward the required approvals.
-- GitHub Actions workflows don't run on its pushes until someone with write access clicks **Approve and run workflows**. Look first for changes in `.github/workflows/`.
-- Ask for changes with a comment that mentions `@copilot`, or push commits yourself.
+- By default, GitHub Actions workflows don't run on its pushes until someone with write access clicks **Approve and run workflows**. Look first for changes in `.github/workflows/`.
+- Ask for changes with an `@copilot` comment, or push commits yourself.
 
 > **Exam trap.** Only people with **write access** to the repository can make the cloud agent work. A comment from an outside reader is never passed to it.
 
@@ -150,18 +150,19 @@ Use a subagent to find every place where session tokens are validated.
 Don't change any file. Return the file paths and a short summary.
 ```
 
-Write a complete request: goal, files, whether edits are allowed, expected answer. In the IDE a subagent works without stopping to ask you questions, and you can't count on it knowing the rest of the conversation.
+Write a complete request: goal, files, whether edits are allowed, expected answer. In an IDE, a subagent doesn't stop to ask questions, and it may not know the rest of the conversation.
 
 Limits to remember:
 
-- A subagent in an IDE uses the main session's tools and model by default, and **can't create other subagents**.
+- In an IDE, a subagent by default uses the main session's tools and model, and **can't create other subagents**.
+- In **Copilot CLI**, nesting is allowed: the documented default depth is 6 levels. At the limit, the innermost agent can't start another one.
 - Subagents aren't available in Visual Studio.
 - A smaller main context doesn't mean a smaller bill: each subagent makes its own model requests.
 - Separate context doesn't mean separate files. Two subagents that edit the same folder can collide; use worktrees or separate sessions for isolated changes.
 
-Copilot CLI and the GitHub Copilot app add `/fleet`: the main agent splits the work, runs independent parts in parallel and combines the results. The CLI allows some nesting between agents, up to a depth limit, so read which surface the question names.
+Copilot CLI and the GitHub Copilot app add `/fleet`: the main agent splits the work, runs independent parts in parallel and combines the results.
 
-> **Exam trap.** A **custom agent** is a definition (a Markdown profile in `.github/agents` with instructions and allowed tools). A **subagent** is a running worker. A custom agent can be used as a subagent, but you don't have to write one to delegate a task. And `AGENTS.md` is neither: it holds instructions.
+> **Exam trap.** A **custom agent** is a definition (a Markdown profile in `.github/agents` with instructions and allowed tools). A **subagent** is a running worker, with or without such a profile. `AGENTS.md` is neither: it holds instructions.
 
 | Requirement | Answer |
 | --- | --- |
@@ -179,4 +180,4 @@ Copilot CLI and the GitHub Copilot app add `/fleet`: the main agent splits the w
 - In the cloud, allowed MCP tools run without approval: list only what the task needs.
 - An issue assigned to Copilot becomes a pull request; later issue comments aren't read.
 - The requester's approval of a Copilot pull request doesn't count, and workflows wait for a person.
-- Subagents have their own context, return a result, cost their own requests and, in the IDE, can't create others.
+- Subagents have their own context, return a result, and cost their own requests. Nesting is possible in Copilot CLI, not by default in an IDE.
