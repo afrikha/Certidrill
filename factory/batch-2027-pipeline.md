@@ -448,3 +448,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-300-51 | 10 questions, 0 problem |
 | pmp-2b tests | options only 21/46 (46 %); blind check 55/56, settled for the key (the risk remains, its reserve stays) |
 | QZ-gh-200-13 | 10 questions, 0 problem |
+| Q-cisa-4a | 54 questions, 0 problem; both tests launched |
