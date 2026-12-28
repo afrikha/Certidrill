@@ -146,3 +146,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | BLIND-pl-300-lot3 | 123 answers received |
 | BLIND-pl-300-lot1, lot3, lot4 | 118/122, 121/123, 123/123; 6 gaps to settle |
 | Blind check, PL-300 lots 1-4 | 484/491; 7 gaps settled with Learn: keys right, one stem made more precise (2c-gr-monthly-date-key) |
+| BLIND-pl-300-lot5 | 119/120 |
+| Blind check, PL-300 complete | 603/611 confirmed; the 8 gaps settled with Learn: keys right |
