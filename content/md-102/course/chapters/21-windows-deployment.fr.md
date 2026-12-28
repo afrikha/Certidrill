@@ -119,7 +119,7 @@ Commencez par l'éligibilité : le rapport **Travailler en tout lieu** (Work fro
 Créez ensuite une **stratégie de mise à jour des fonctionnalités** (Appareils > Mises à jour Windows > Mises à jour des fonctionnalités) qui désigne une version de Windows 11 :
 
 - Les appareils doivent être joints à Microsoft Entra ou en jointure hybride, inscrits, et envoyer au moins les données de diagnostic obligatoires. Les éditions LTSC ne sont pas couvertes.
-- Les appareils non éligibles n'installent pas Windows 11. Une option choisie **à la création de la stratégie** leur donne à la place la dernière mise à jour des fonctionnalités de Windows 10 ; elle ne peut pas être ajoutée à une stratégie existante.
+- Les appareils non éligibles n'installent pas Windows 11 : ils restent sur leur version actuelle.
 - Si un anneau de mise à jour s'applique aussi, mettez son report des mises à jour des fonctionnalités à 0 et ne les suspendez pas.
 - La stratégie ne rétrograde jamais un appareil, et la créer revient à accepter les termes du contrat de licence pour vos utilisateurs.
 
@@ -156,12 +156,14 @@ Windows Backup (Sauvegarde Windows pour les organisations, renommée *Windows se
 
 | Moitié | Où | Portée |
 | --- | --- | --- |
-| Sauvegarde | Stratégie du catalogue de paramètres, **Enable Windows backup** | Affectée à des groupes ; appareils joints à Entra ou en jointure hybride |
+| Sauvegarde | Stratégie du catalogue de paramètres, **Enable Windows backup** | Affectée à des groupes ; appareils joints à Entra ou en jointure hybride. Activée par défaut à partir de Windows 11, version 26H2, si la stratégie n'est pas configurée |
 | Restauration | Appareils > Inscription > Windows > **Windows Backup and Restore**, *Show restore page* sur Activé | Tout le locataire ; désactivée par défaut |
 
 La page de restauration apparaît pendant la configuration quand un utilisateur se connecte à un appareil **joint à Microsoft Entra** par un déploiement piloté par l'utilisateur et possède au moins une sauvegarde. Elle n'apparaît pas avec le déploiement automatique, le flux du technicien, la réinitialisation Autopilot ou les appareils partagés.
 
-> **Piège d'examen.** Un PC en jointure hybride peut être sauvegardé, mais la page de restauration pendant la configuration exige la jointure Microsoft Entra. Cela convient à une migration : sauvegardez l'ancien PC hybride, restaurez sur le nouveau, joint à Entra.
+Sur Windows 11 24H2 et 25H2 avec une mise à jour récente, un utilisateur qui possède une sauvegarde et n'a pas vu cette page peut aussi restaurer à la **première connexion après l'inscription**. Cette seconde chance fonctionne sur les appareils joints à Entra et en **jointure hybride**.
+
+> **Piège d'examen.** Un PC en jointure hybride peut être sauvegardé, mais la page de restauration pendant la configuration exige la jointure Microsoft Entra ; seule la restauration à la première connexion accepte la jointure hybride. Cela convient à une migration : sauvegardez l'ancien PC hybride, restaurez sur le nouveau, joint à Entra.
 
 Ordre pour un renouvellement vers Windows 11 chez Contoso : affecter la stratégie de sauvegarde aux anciens PC, attendre une sauvegarde (tous les huit jours, ou lancée par l'utilisateur), activer la page de restauration, puis livrer les nouveaux PC avec Autopilot piloté par l'utilisateur.
 
@@ -175,6 +177,6 @@ Ordre pour un renouvellement vers Windows 11 chez Contoso : affecter la stratég
 - ESP : 60 minutes par défaut, jusqu'à 100 applications sélectionnées, qui doivent aussi être affectées comme requises.
 - Stratégie de mise à jour des fonctionnalités pour la version de Windows 11 ; profil de mise à niveau d'édition ou activation par abonnement pour l'édition.
 - Les PC cloud en jointure hybride ont toujours besoin d'une connexion réseau Azure ; une nouvelle image demande un réapprovisionnement.
-- La sauvegarde est une stratégie ; la restauration est un paramètre du locataire, désactivé par défaut.
+- La sauvegarde est une stratégie, activée par défaut à partir de la version 26H2 ; la restauration est un paramètre du locataire, désactivé par défaut.
 
 Pour aller plus loin : [comparer les solutions Autopilot](https://learn.microsoft.com/en-us/autopilot/device-preparation/compare), [page d'état de l'inscription](https://learn.microsoft.com/en-us/intune/device-enrollment/windows/setup-status-page), [stratégie d'approvisionnement Windows 365](https://learn.microsoft.com/en-us/windows-365/enterprise/create-provisioning-policy).

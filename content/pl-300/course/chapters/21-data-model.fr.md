@@ -121,7 +121,7 @@ Ensuite : **Marquer comme table de dates** (Mark as date table) en sélectionnan
 
 La **date/heure automatique** crée une table masquée pour chaque colonne de date. Elle est activée par défaut, n'utilise que des années civiles, ne permet pas de filtrer deux tables de faits avec une seule sélection et augmente la taille du modèle. Désactivez-la dans **Options** > **Chargement des données** dès que vous avez une table de dates.
 
-> **Piège d'examen.** Le marquage est obligatoire pour les fonctions d'intelligence temporelle classiques quand la relation utilise une clé en nombre entier comme `20261231`. Si une mesure d'intelligence temporelle renvoie des valeurs fausses avec une telle clé, marquez la table de dates. Le marquage supprime aussi les hiérarchies de dates automatiques : les visuels qui les utilisent sont à corriger.
+> **Piège d'examen.** Marquez votre table de dates dès que vous utilisez les fonctions d'intelligence temporelle classiques. L'effet est surtout visible quand la relation utilise une clé en nombre entier comme `20261231` : sans marquage, les mesures renvoient des valeurs fausses. Le marquage supprime aussi les hiérarchies de dates automatiques : les visuels qui les utilisent sont à corriger.
 
 Learn recommande désormais l'**intelligence temporelle basée sur le calendrier** (calendar-based time intelligence), qui prend en charge les calendriers 4-4-5 et autres, mais la fonctionnalité est encore en préversion.
 

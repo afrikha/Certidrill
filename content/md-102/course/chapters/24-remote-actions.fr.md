@@ -46,6 +46,8 @@ Un locataire peut lancer au plus **500 effacements, 1 000 mises hors service et 
 | Rotation du mot de passe d'administrateur local | Non |
 | Analyses Defender et mise à jour de la veille de sécurité | Non, absentes de cette liste |
 
+Les rapports **Active malware** et **Unhealthy endpoints** ont leurs propres actions en bloc : Restart, Quick scan et Full scan, pour 100 appareils sélectionnés au plus.
+
 > **Piège d'examen.** Pour renouveler les clés de 60 PC, *Actions d'appareil en bloc* n'est pas la réponse. Utilisez une stratégie qui effectue la rotation automatiquement, ou un script qui appelle Microsoft Graph pour chaque appareil.
 
 La liste des actions change avec la plateforme : Android n'a ni Synchroniser ni Mettre hors service en bloc, et les appareils Apple ajoutent les notifications personnalisées. Pour cibler des appareils par une condition plutôt qu'à la main, lancez une requête sur plusieurs appareils, ajoutez les résultats à un groupe et affectez-lui une stratégie ou une correction.

@@ -106,12 +106,14 @@ Au-delà de 150 règles, créez plusieurs profils : les règles de tous les prof
 Les règles de réduction de la surface d'attaque (règles ASR) ne fonctionnent que si Microsoft Defender Antivirus est l'antivirus **principal**, en mode actif. Chaque règle a un mode :
 
 - **Audit** : journalise ce qui aurait été bloqué.
-- **Warn** : bloque, mais l'utilisateur peut passer outre. Toutes les règles ne le prennent pas en charge : voir la [référence des règles](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference).
+- **Warn** : bloque, et l'utilisateur peut sélectionner **Unblock** (débloquer) pour passer outre pendant 24 heures. À partir de la version 4.18.26060 de la plateforme Defender, Unblock demande l'approbation d'un administrateur. Pour une exception durable, utilisez une exclusion. Toutes les règles ne le prennent pas en charge : voir la [référence des règles](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference).
 - **Block** : bloque.
 
 L'ordre est le suivant : auditer, examiner les rapports, ajouter les exclusions, puis bloquer, un groupe à la fois. Trois règles de *protection standard* peuvent en général être bloquées sans test : vol d'informations d'identification dans LSASS, exploitation de pilotes signés vulnérables et persistance par WMI.
 
 Les règles de plusieurs stratégies fusionnent tant qu'elles ne se contredisent pas. Excluez un fichier de toutes les règles avec **Attack Surface Reduction Only Exclusions**, ou d'une seule avec l'exclusion par règle.
+
+Le même profil contient l'**accès contrôlé aux dossiers** (controlled folder access), qui empêche les applications non approuvées de modifier les fichiers des dossiers protégés : c'est la réponse quand l'énoncé parle de rançongiciel. Commencez en mode audit, puis autorisez les applications nécessaires.
 
 > **Piège d'examen.** Le profil App and browser isolation reposait sur Application Guard, que Windows 11 24H2 ne contient plus. Ne le choisissez pas pour des appareils actuels.
 

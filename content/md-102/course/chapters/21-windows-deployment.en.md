@@ -119,7 +119,7 @@ Start with eligibility: the **Work from anywhere** report in Endpoint analytics 
 Then create a **feature update policy** (Devices > Windows updates > Feature updates) that names a Windows 11 version:
 
 - Devices must be Microsoft Entra joined or hybrid joined, enrolled, and send at least Required diagnostic data. LTSC editions are not covered.
-- Ineligible devices don't install Windows 11. An option chosen **when the policy is created** gives them the latest Windows 10 feature update instead; it can't be added to an existing policy.
+- Ineligible devices don't install Windows 11: they stay on their current version.
 - If an update ring also applies, set its feature update deferral to 0 and don't pause feature updates.
 - The policy never downgrades a device, and creating it accepts the licence terms for your users.
 
@@ -156,12 +156,14 @@ Windows Backup (Windows Backup for Organizations, renamed *Windows settings back
 
 | Half | Where | Scope |
 | --- | --- | --- |
-| Backup | Settings catalog policy, **Enable Windows backup** | Assigned to groups; Entra joined or hybrid joined devices |
+| Backup | Settings catalog policy, **Enable Windows backup** | Assigned to groups; Entra joined or hybrid joined devices. On by default from Windows 11, version 26H2, if the policy isn't configured |
 | Restore | Devices > Enrollment > Windows > **Windows Backup and Restore**, set *Show restore page* to On | Whole tenant; off by default |
 
 The restore page appears during setup when a user signs in to a **Microsoft Entra joined** device through a user-driven deployment and has at least one backup. It doesn't appear with self-deploying mode, the technician flow, Autopilot Reset or shared devices.
 
-> **Exam trap.** A hybrid joined PC can be backed up, but the restore page during setup requires Microsoft Entra join. That suits a migration: back up the old hybrid PC, restore on the new Entra joined one.
+On Windows 11 24H2 and 25H2 with a recent update, a user who has a backup and missed that page can also restore at the **first sign-in after enrollment**. This second chance works on Entra joined and **hybrid joined** devices.
+
+> **Exam trap.** A hybrid joined PC can be backed up, but the restore page during setup requires Microsoft Entra join; only the restore at first sign-in accepts hybrid join. That suits a migration: back up the old hybrid PC, restore on the new Entra joined one.
 
 Order for a Windows 11 refresh at Contoso: assign the backup policy to the old PCs, wait for a backup (every eight days, or started by the user), enable the restore page, then deliver the new PCs with user-driven Autopilot.
 
@@ -175,6 +177,6 @@ Order for a Windows 11 refresh at Contoso: assign the backup policy to the old P
 - ESP: 60 minutes by default, up to 100 selected apps, which must also be assigned as required.
 - Feature update policy for the Windows 11 version; edition upgrade profile or subscription activation for the edition.
 - Hybrid joined Cloud PCs always need an Azure network connection; a new image needs reprovisioning.
-- Backup is a policy, restore is a tenant setting that is off by default.
+- Backup is a policy, on by default from version 26H2; restore is a tenant setting that is off by default.
 
 Read more: [compare Autopilot solutions](https://learn.microsoft.com/en-us/autopilot/device-preparation/compare), [Enrollment Status Page](https://learn.microsoft.com/en-us/intune/device-enrollment/windows/setup-status-page), [Windows 365 provisioning policy](https://learn.microsoft.com/en-us/windows-365/enterprise/create-provisioning-policy).

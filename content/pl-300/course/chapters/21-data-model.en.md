@@ -121,7 +121,7 @@ Then: **Mark as date table** and select the date column, sort `Month` by `Month 
 
 **Auto date/time** creates one hidden table for each date column. It is on by default, uses calendar years only, can't filter two fact tables with one selection, and increases the model size. Turn it off in **Options** > **Data Load** once you have a date table.
 
-> **Exam trap.** Marking is required for classic time intelligence functions when the relationship uses a whole-number key such as `20261231`. If a time intelligence measure returns wrong values with such a key, mark the date table. Marking a table also removes the automatic date hierarchies: visuals built on them must be fixed.
+> **Exam trap.** Mark your date table whenever you use the classic time intelligence functions. It is most visible when the relationship uses a whole-number key such as `20261231`: without marking, the measures return wrong values. Marking a table also removes the automatic date hierarchies: visuals built on them must be fixed.
 
 Learn now recommends **calendar-based time intelligence**, which supports 4-4-5 and other calendars, but the feature is still in preview.
 

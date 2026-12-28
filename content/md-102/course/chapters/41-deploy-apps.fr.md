@@ -185,7 +185,7 @@ Le centre d'administration se trouve à l'adresse `config.office.com`. Cloud Pol
 | --- | --- | --- |
 | Current Channel | Dès qu'elles sont prêtes | Non |
 | Monthly Enterprise Channel | Deuxième mardi de chaque mois | Oui |
-| Semi-Annual Enterprise Channel | Janvier et juillet | Non géré par un profil cloud update |
+| Semi-Annual Enterprise Channel | Depuis juillet 2026 (version 2606), les mêmes mises à jour mensuelles que Monthly Enterprise Channel | Oui, géré comme Monthly Enterprise Channel |
 
 > **Piège d'examen.** Les vagues de déploiement, les fenêtres d'exclusion, la pause et le retour arrière n'existent que pour Monthly Enterprise Channel.
 

@@ -46,6 +46,8 @@ A tenant can run at most **500 wipes, 1,000 retires and 1,000 deletes per day**,
 | Local administrator password rotation | No |
 | Defender scans and security intelligence update | No, not in this list |
 
+The **Active malware** and **Unhealthy endpoints** reports have their own bulk actions: Restart, Quick scan and Full scan, for up to 100 selected devices.
+
 > **Exam trap.** To rotate keys on 60 PCs, *Bulk device actions* is not the answer. Use a policy that rotates automatically, or a script that calls Microsoft Graph for each device.
 
 The list of actions changes with the platform: Android has neither Sync nor Retire in bulk, and Apple devices add custom notifications. To target devices by a condition rather than by hand, run a query for multiple devices, add the results to a group, and assign a policy or a remediation to it.

@@ -166,3 +166,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | K-md-102-cs3 | 3 cases, 16 questions, 0 problem |
 | QZ-pl-300-11, 12 | 2 quizzes, 0 problem; ch. 11 to correct: Import back to DirectQuery |
 | QZ-pl-300-13, 14 | 2 quizzes, 0 problem |
+| QZ-pl-300-21, 22 | 2 quizzes, 0 problem; ch. 21 date table marking to correct |

@@ -14,4 +14,4 @@ Learn pages fetched on 2026-12-28: DAX overview, SUMX, CALCULATE, FILTER, REMOVE
 - Q5 names the order "ascending" / "descending" in words, because Learn documents 0/FALSE and 1/TRUE and not the keywords `ASC` / `DESC` used in the chapter. It doesn't depend on "every rank is 1 without ALL" (written from knowledge in C-pl-300-2).
 - Q9: the example of Learn (Time Intelligence 20, Averages 10) with the precedences reversed. The bank question `2c-cg-two-groups-result` asks for an arithmetic result, not for the setting to change.
 
-No error found in chapter 22 or in the mock-exam questions of these objectives.
+No error found in chapter 22, nor in the English stems and answers of the mock-exam questions of these objectives (their explanations and French text were not reread).

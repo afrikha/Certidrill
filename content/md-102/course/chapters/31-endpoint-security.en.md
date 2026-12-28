@@ -106,12 +106,14 @@ For more than 150 rules, create several profiles: rules from all assigned profil
 Attack surface reduction (ASR) rules work only when Microsoft Defender Antivirus is the **primary** antivirus, in active mode. Each rule has a mode:
 
 - **Audit**: logs what would have been blocked.
-- **Warn**: blocks, but the user can bypass the block. Not every rule supports it: see the [rules reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference).
+- **Warn**: blocks, and the user can select **Unblock** to bypass the block for 24 hours. From Defender platform version 4.18.26060, Unblock needs the approval of an administrator. For a lasting exception, use an exclusion. Not every rule supports it: see the [rules reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference).
 - **Block**: blocks.
 
 The order is audit, review the reports, add exclusions, then block, one group at a time. Three *standard protection* rules can usually be blocked without testing: LSASS credential stealing, abuse of vulnerable signed drivers, and persistence through WMI.
 
 Rules from several policies merge as long as they don't contradict each other. Exclude a file for all rules with **Attack Surface Reduction Only Exclusions**, or for a single rule with the per-rule exclusion.
+
+The same profile contains **controlled folder access**, which stops untrusted apps from changing files in protected folders: the answer when the stem speaks of ransomware. Start in audit mode, then allow the apps that you need.
 
 > **Exam trap.** The App and browser isolation profile relied on Application Guard, which Windows 11 24H2 no longer includes. Don't choose it for current devices.
 

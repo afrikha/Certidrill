@@ -1,6 +1,6 @@
 # QZ-pl-300-21-data-model — end-of-chapter quiz, 2026-12-28
 
-10 questions, EN + FR, checker: 0 problem, 0 warning. Types: single 7, dropdown, multi, ordering, yesno_statements 1 each. Objectives: 2.1.1 (1, 6), 2.1.2 (4, 9), 2.1.3 (2, 10), 2.1.4 (3, 8), 2.1.5 (5, 7).
+10 questions, EN + FR, checker: 0 problem, 0 warning. Types: single 6, dropdown, multi, ordering, yesno_statements 1 each. Objectives: 2.1.1 (1, 6), 2.1.2 (4, 9), 2.1.3 (2, 10), 2.1.4 (3, 8), 2.1.5 (5, 7).
 
 ## Sources
 Learn pages fetched on 2026-12-28: relationships, one-to-one, active/inactive and bidirectional guidance, star schema, date tables, sort by column, calculation options, Model view, Model explorer, CALENDAR, CALENDARAUTO, USERELATIONSHIP, TODAY. No access refused; one guessed URL returned 404 and was dropped. No DAX was run in Power BI Desktop.

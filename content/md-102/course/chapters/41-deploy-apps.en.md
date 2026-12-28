@@ -185,7 +185,7 @@ The admin center is at `config.office.com`. Cloud Policy is also available in In
 | --- | --- | --- |
 | Current Channel | As soon as ready | No |
 | Monthly Enterprise Channel | Second Tuesday of each month | Yes |
-| Semi-Annual Enterprise Channel | January and July | Not managed by a cloud update profile |
+| Semi-Annual Enterprise Channel | Since July 2026 (version 2606), the same monthly updates as Monthly Enterprise Channel | Yes, managed as Monthly Enterprise Channel |
 
 > **Exam trap.** Rollout waves, exclusion windows, pause and rollback exist only for the Monthly Enterprise Channel.
 
