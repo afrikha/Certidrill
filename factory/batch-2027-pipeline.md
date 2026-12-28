@@ -344,3 +344,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-900-42 | 10 questions, 0 problem; two points added to chapter 42 |
 | QZ-gh-900-51 | 10 questions, 0 problem |
 | Q-gh-300-6b | 33 questions, 0 problem; bank complete |
+| gh300-6 tests | options only 23/51 (45 %); blind check 68/68 |
+| QZ-gh-900-61 | 10 questions, 0 problem |
