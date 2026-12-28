@@ -467,3 +467,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-pmp-2d | 54 questions, 0 problem; both tests launched |
 | QZ-gh-200-22 | 10 questions, 0 problem |
 | snowprocore-3b tests | options only 23/40 (57 %); blind check 52/52, none ambiguous |
+| quiz-gh-300 tests | options only 54/91 (59 %); blind check 129/130, 4 disputed, all four settled for the key by the docs |
+| pmp-2d tests | options only 11/45 (24 %); blind check 53/54, 2 ambiguous; three questions clarified |
