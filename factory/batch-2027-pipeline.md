@@ -519,3 +519,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-snowpro-core-21 | 10 questions, 0 problem |
 | QZ-cisa-21 | 10 questions, 0 problem |
 | QZ-snowpro-core-22 | 10 questions, 0 problem |
+| QZ-cisa-23 | 10 questions, 0 problem |
