@@ -158,3 +158,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-md-102-5a | 37 questions, 0 problem; 5.1.2 and five of 5.1.4 rest on a preview feature (Intune agents) |
 | Q-md-102-3a | 52 questions, 0 problem; course ch. 31 behind Learn on ASR Warn mode (F-md-102) |
 | Q-md-102-4b | 46 questions, 0 problem |
+| Q-md-102-4a | 48 questions, 0 problem; MD-102 bank written (12 batches) |
