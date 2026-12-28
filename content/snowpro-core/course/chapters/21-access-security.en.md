@@ -147,7 +147,7 @@ ALTER USER lina SET MINS_TO_BYPASS_MFA = 30;
 
 Details that decide close questions:
 
-- **Key pair**: Snowflake stores the public key; the client keeps the private key. A user can have two active keys, so a rotation has no interruption: add the new key, change the client, remove the old key.
+- **Key pair**: Snowflake stores the public key; the client keeps the private key. A user can have two active keys (`RSA_PUBLIC_KEY` and `RSA_PUBLIC_KEY_2`), so a rotation has no interruption: add the new key, change the client, remove the old key. Snowflake now recommends **named key pairs** (`ALTER USER ... ADD KEY PAIR`), which can be limited to one role and rotated with one command.
 - **Programmatic access token**: it expires (15 days by default, 365 at most). By default, a **service** user must be subject to a network policy to create or use one, and the token must be restricted to one role.
 - **OAuth** relies on a **security integration**, an account object that stores the configuration.
 - **SSO and SCIM** are complementary. SSO checks identity at sign-in; SCIM makes the account exist, then disables it when the person leaves.
@@ -188,7 +188,7 @@ Network policies control **inbound** traffic. For code that calls **out** to an 
 
 **Private connectivity** (AWS PrivateLink, Azure Private Link, Google Cloud Private Service Connect) keeps traffic off the public internet and requires **Business Critical** or higher. It does not close the public route: also block public addresses with a network policy.
 
-An **authentication policy** can apply to the account or to one user, and the user's policy wins. Before a strict account policy, give one administrator a less strict one, so that an identity provider failure does not lock everyone out.
+An **authentication policy** can apply to the account, to all the users of one type (`FOR ALL SERVICE USERS`) or to one user, and the user's policy wins. Before a strict account policy, give one administrator a less strict one, so that an identity provider failure does not lock everyone out.
 
 <!-- section: key-points -->
 ## Key points
