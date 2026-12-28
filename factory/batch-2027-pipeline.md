@@ -432,3 +432,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cism-41 | 10 questions, 0 problem |
 | Q-pmp-2a | 50 questions, 0 problem; both tests launched |
 | Q-cisa-3b | 35 questions, 0 problem; both tests launched |
+| QZ-gh-300-41 | 10 questions, 0 problem |
