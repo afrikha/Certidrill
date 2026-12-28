@@ -1,0 +1,346 @@
+chapter: 21-access-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-21-01
+    objective: "2.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The table `CALENDAR` lists the public holidays. Each user of the account must be able to read it, whatever role they work with, and so must the users who join later. An administrator wants to grant `SELECT` a single time.
+
+        Which role should receive the privilege?
+    body:
+      options:
+        - { id: a, text: "`USERADMIN`" }
+        - { id: b, text: "`SYSADMIN`" }
+        - { id: c, text: "`PUBLIC`" }
+        - { id: d, text: "`ACCOUNTADMIN`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `PUBLIC` is granted automatically to each user and each role of the account. A privilege given to it therefore reaches everybody, including the users created later. The same holds for the use of the database and the schema, which must be granted too.
+      options:
+        a: { en: "`USERADMIN` creates users, but these users don't receive the role. The grant would reach the people who manage users, and the roles above them." }
+        b: { en: "Privileges go up the hierarchy. A grant to `SYSADMIN` reaches this role and `ACCOUNTADMIN`, not the custom roles below." }
+        d: { en: "It's the top of the hierarchy, so nothing is above it to inherit the privilege. The grant would reach its few holders." }
+    references:
+      - title: "Overview of Access Control"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-overview
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-21-02
+    objective: "2.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A security administrator runs these statements without error. The account had no network policy before.
+
+        ```sql
+        CREATE NETWORK RULE sec.net.paris
+          TYPE = IPV4 MODE = INGRESS
+          VALUE_LIST = ('192.0.2.0/24');
+        CREATE NETWORK POLICY paris_policy
+          ALLOWED_NETWORK_RULE_LIST = ('sec.net.paris');
+        ```
+
+        An hour later, users still connect from other addresses. What remains to be done?
+    body:
+      options:
+        - { id: a, text: { en: "Create the rule again with the mode `EGRESS`" } }
+        - { id: b, text: { en: "Add the other addresses to the blocked list" } }
+        - { id: c, text: { en: "Name the rule in an authentication policy" } }
+        - { id: d, text: { en: "Set the policy on the account" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A network policy restricts nothing until it is activated on an account, a user or a security integration. To cover the users of the account, run `ALTER ACCOUNT SET NETWORK_POLICY = paris_policy`.
+      options:
+        a: { en: "`EGRESS` is for traffic that leaves Snowflake, with an external access integration. Users who connect are inbound traffic, so `INGRESS` is right." }
+        b: { en: "Once the policy is active, an allowed IPv4 range is enough to block the other IPv4 addresses. A blocked list serves to exclude an address inside the range." }
+        c: { en: "An authentication policy controls methods and clients, not addresses. Network rules are listed in network policies." }
+    references:
+      - title: "Controlling network traffic with network policies"
+        url: https://docs.snowflake.com/en/user-guide/network-policies
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-21-03
+    objective: "2.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        During the night, the role `ON_CALL` must be able to abort a query that another user is running on the warehouse `LOAD_WH`. It must not be able to change the size of the warehouse.
+
+        Which privilege on `LOAD_WH` should the role receive?
+    body:
+      options:
+        - { id: a, text: "`MODIFY`" }
+        - { id: b, text: "`OPERATE`" }
+        - { id: c, text: "`MONITOR`" }
+        - { id: d, text: "`USAGE`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `OPERATE` lets a role suspend and resume a warehouse, see its queries and abort those that are running. It doesn't allow a change of properties such as the size.
+      options:
+        a: { en: "`MODIFY` is the privilege that allows a change of size, which the role must not have." }
+        c: { en: "`MONITOR` shows the queries and the usage of the warehouse. It would suit a role that watches without acting." }
+        d: { en: "`USAGE` lets the role run its own queries on the warehouse. It gives no control over the queries of others." }
+    references:
+      - title: "Access control privileges"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-privileges
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-21-04
+    objective: "2.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Ada has the roles `ANALYST` and `ETL`. Both can use the warehouse and create tables in the current schema, but only `ANALYST` can read `ORDERS`. In one session, she will create the empty table `ORDERS_COPY`, then fill it with `INSERT INTO ... SELECT` from `ORDERS`. The new table must belong to `ETL`.
+
+        Which roles should be active in her session?
+    body:
+      options:
+        - { id: a, text: { en: "Primary role `ETL`, secondary role `ANALYST`" } }
+        - { id: b, text: { en: "Primary role `ANALYST`, secondary role `ETL`" } }
+        - { id: c, text: { en: "Primary role `ETL`, no secondary role" } }
+        - { id: d, text: { en: "Primary role `ANALYST`, no secondary role" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The primary role becomes the owner of a new object, so it must be `ETL`. For the insertion, the privileges of the primary and secondary roles count together: `ETL` writes to its own table, and `ANALYST` reads `ORDERS`.
+      options:
+        b: { en: "Both statements would work, but `ORDERS_COPY` would belong to `ANALYST`. A secondary role never becomes the owner of a new object." }
+        c: { en: "The table would belong to `ETL`, but the insertion would fail: no active role could read `ORDERS`." }
+        d: { en: "Both statements would work here too, with `ANALYST` as the owner of the new table instead of `ETL`." }
+    references:
+      - title: "Overview of Access Control"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-overview
+      - title: "USE SECONDARY ROLES"
+        url: https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-21-05
+    objective: "2.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four servers connect as the user `LOADER` with the same key pair. After the last rotation, the public key in use is in the property `RSA_PUBLIC_KEY_2`, and `RSA_PUBLIC_KEY` is empty. A new key pair is ready. The servers will change to it one by one this week, and none may be interrupted.
+
+        Which statement should the administrator run first?
+    body:
+      options:
+        - { id: a, text: "`ALTER USER loader SET RSA_PUBLIC_KEY_2 = '<new key>';`" }
+        - { id: b, text: "`ALTER USER loader UNSET RSA_PUBLIC_KEY_2;`" }
+        - { id: c, text: "`ALTER USER loader SET RSA_PUBLIC_KEY = '<new key>';`" }
+        - { id: d, text: "`ALTER USER loader UNSET RSA_PUBLIC_KEY;`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A user can hold two public keys at once in these properties. The new key goes into the one that is free, here `RSA_PUBLIC_KEY`, so that both key pairs work while the servers change. The old key is removed at the end. Snowflake also offers named key pairs, which have their own rotation statement.
+      options:
+        a: { en: "It would replace the key in use, and the servers that haven't changed yet would be refused. It would be right if `RSA_PUBLIC_KEY_2` were the free property." }
+        b: { en: "This is the last step, once the four servers use the new key. Run first, it removes the only key that works." }
+        d: { en: "This property is already empty, so nothing would change and the new key would still be unknown to Snowflake." }
+    references:
+      - title: "Key-pair authentication and key-pair rotation"
+        url: https://docs.snowflake.com/en/user-guide/key-pair-auth
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-21-06
+    objective: "2.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A night job signs in as the user `IMPORT_JOB`, which was created without a `TYPE`, with a password. Its driver supports passwords and key pairs, and the key pair is ready. From now on, the job must connect without anybody's help, and Snowflake must refuse a password for this user, even if someone tries to set one.
+
+        Which two statements should an administrator run? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`ALTER USER import_job SET MINS_TO_BYPASS_MFA = 480;`" }
+        - { id: b, text: "`ALTER USER import_job SET TYPE = SERVICE;`" }
+        - { id: c, text: "`ALTER USER import_job SET NETWORK_POLICY = job_server;`" }
+        - { id: d, text: "`ALTER USER import_job SET TYPE = LEGACY_SERVICE;`" }
+        - { id: e, text: "`ALTER USER import_job SET RSA_PUBLIC_KEY = '<key>';`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Without a `TYPE`, the user counts as a person, for whom a password remains possible. With `SERVICE`, a password can neither be set nor used, and multifactor authentication doesn't apply. The job then needs another method: its driver supports key pairs, so the public key is registered on the user.
+      options:
+        a: { en: "It opens a limited time during which a person signs in with a password alone, for example after the loss of a phone. The job would still depend on a password." }
+        c: { en: "It would limit the addresses from which the user connects. This is a useful addition, but the password would still be accepted from these addresses." }
+        d: { en: "This type exists for old applications that still need a password during a migration, and it's being deprecated. Here, passwords must be refused." }
+    references:
+      - title: "User management"
+        url: https://docs.snowflake.com/en/user-guide/admin-user-management
+      - title: "Key-pair authentication and key-pair rotation"
+        url: https://docs.snowflake.com/en/user-guide/key-pair-auth
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-21-07
+    objective: "2.1.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The custom role `LEGAL` owns the tables of all contracts and isn't granted to any other role. The two holders of `ACCOUNTADMIN` must now be able to alter these tables, and those that `LEGAL` creates later. Colleagues whose highest role is `SYSADMIN`, `SECURITYADMIN` or `USERADMIN` must not inherit this access.
+
+        Which statement meets these needs?
+    body:
+      options:
+        - { id: a, text: "`GRANT ROLE legal TO ROLE sysadmin;`" }
+        - { id: b, text: "`GRANT ROLE legal TO ROLE accountadmin;`" }
+        - { id: c, text: "`GRANT ROLE legal TO ROLE securityadmin;`" }
+        - { id: d, text: "`GRANT ROLE legal TO ROLE useradmin;`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `ACCOUNTADMIN` doesn't control the objects of an isolated role: it has to inherit that role. The four statements would all give it this inheritance, but three of them would also give it to a role below. Granted directly to the top of the hierarchy, `LEGAL` is inherited by `ACCOUNTADMIN` alone. Snowflake usually prefers a hierarchy under `SYSADMIN`; the separation required here justifies the exception.
+      options:
+        a: { en: "This is the usual recommendation, and `ACCOUNTADMIN` would inherit the access through `SYSADMIN`. But the holders of `SYSADMIN` would get it too, which is excluded here." }
+        c: { en: "`ACCOUNTADMIN` inherits `SECURITYADMIN`, so it would get the access. The holders of `SECURITYADMIN` would get it as well." }
+        d: { en: "`USERADMIN` is granted to `SECURITYADMIN`, which is granted to `ACCOUNTADMIN`. The access would reach `ACCOUNTADMIN`, but also the two roles below it." }
+    references:
+      - title: "Access control best practices"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-considerations
+      - title: "Overview of Access Control"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-overview
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-21-08
+    objective: "2.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Yesterday, an administrator set on the account an authentication policy that accepts the method `SAML` and no other. Since then, the job of the user `LOADER` is refused. `LOADER` is a `SERVICE` user that connects with a key pair. Employees must keep single sign-on as their only method.
+
+        What should the administrator do so that the job works again?
+    body:
+      options:
+        - { id: a, text: { en: "Add the method `KEYPAIR` to the authentication policy of the account" } }
+        - { id: b, text: { en: "Set on `LOADER` a network policy that allows the address of the job" } }
+        - { id: c, text: { en: "Create for `LOADER` a programmatic access token restricted to its role" } }
+        - { id: d, text: { en: "Set on `LOADER` an authentication policy that accepts `KEYPAIR`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The policy of the account applies to all users, service users included, and it doesn't list key pairs. A policy set on a user overrides the one of the account. `LOADER` gets its own list of methods, and the employees stay under the policy of the account.
+      options:
+        a: { en: "The job would work, but the policy of the account also covers the employees. An employee with a registered key could then connect without single sign-on." }
+        b: { en: "Network policies are evaluated first and concern the origin of the connection. The authentication policy would still refuse the key pair afterwards." }
+        c: { en: "A token is another method, `PROGRAMMATIC_ACCESS_TOKEN`, which the policy of the account doesn't list either. It would be refused too." }
+    references:
+      - title: "Authentication policies"
+        url: https://docs.snowflake.com/en/user-guide/authentication-policies
+      - title: "CREATE AUTHENTICATION POLICY"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-authentication-policy
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-21-09
+    objective: "2.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Rosa has two roles, `ANALYST` and `HR_READ`. `READER` and the database role `SALES.REGIONAL` are granted to `ANALYST`, which is itself granted to `MANAGER`. The account roles can all use the warehouse, the database `SALES` and its schema. `SELECT` was granted once on each table:
+
+        | Table | `SELECT` granted to |
+        | --- | --- |
+        | `TARGETS` | the role `MANAGER` |
+        | `REGIONS` | the database role `SALES.REGIONAL` |
+        | `SALARIES` | the role `HR_READ` |
+        | `ORDERS` | the role `READER` |
+        | `DRAFTS` | the user `ROSA` |
+
+        She runs `USE ROLE analyst;` and `USE SECONDARY ROLES NONE;`. Which two tables can she query? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`TARGETS`" }
+        - { id: b, text: "`REGIONS`" }
+        - { id: c, text: "`SALARIES`" }
+        - { id: d, text: "`ORDERS`" }
+        - { id: e, text: "`DRAFTS`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          With no secondary role, only `ANALYST` and what it inherits count. `ANALYST` inherits the roles granted to it: `READER`, which reads `ORDERS`, and the database role `SALES.REGIONAL`, which reads `REGIONS`. A database role can't be activated in a session, but it works through the account role that received it.
+      options:
+        a: { en: "Privileges go from the granted role to the role that receives it. `MANAGER` inherits from `ANALYST`, not the other way round." }
+        c: { en: "`HR_READ` is a role of Rosa, but it's neither her primary role nor active as a secondary role. After `USE SECONDARY ROLES ALL`, she could read the table." }
+        e: { en: "A privilege granted directly to a user counts only when the secondary roles are set to `ALL`. Here they are turned off." }
+    references:
+      - title: "Overview of Access Control"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-overview
+      - title: "USE SECONDARY ROLES"
+        url: https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-21-10
+    objective: "2.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In the regular schema `OPS.RAW`, the role `ETL` owns the existing tables and creates new ones every night with `CREATE TABLE ... AS SELECT`. `ANALYST` and other roles have `SELECT` on each existing table. The database has no future grants. From today:
+
+        - `STEWARD` must own the existing tables and the new ones;
+        - the roles that read the existing tables must keep this access without interruption;
+        - `ANALYST` must be able to read the new tables too.
+
+        Which three statements should `SECURITYADMIN` run? (Choose three.)
+    body:
+      choose: 3
+      options:
+        - id: a
+          text: "`GRANT OWNERSHIP ON FUTURE TABLES IN SCHEMA ops.raw TO ROLE steward;`"
+        - id: b
+          text: "`GRANT OWNERSHIP ON ALL TABLES IN SCHEMA ops.raw TO ROLE steward REVOKE CURRENT GRANTS;`"
+        - id: c
+          text: "`GRANT SELECT ON ALL TABLES IN SCHEMA ops.raw TO ROLE analyst;`"
+        - id: d
+          text: "`GRANT OWNERSHIP ON ALL TABLES IN SCHEMA ops.raw TO ROLE steward COPY CURRENT GRANTS;`"
+        - id: e
+          text: "`GRANT OWNERSHIP ON SCHEMA ops.raw TO ROLE steward COPY CURRENT GRANTS;`"
+        - id: f
+          text: "`GRANT SELECT ON FUTURE TABLES IN SCHEMA ops.raw TO ROLE analyst;`"
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          `ON ALL TABLES` covers what exists today, and `ON FUTURE TABLES` what will be created. The transfer of the existing tables needs `COPY CURRENT GRANTS`, which keeps the access of the readers. The future grant of ownership gives each new table to `STEWARD` instead of `ETL`. These new tables have no reader yet, hence the future grant of `SELECT` to `ANALYST`.
+      options:
+        b: { en: "It transfers the tables, but removes the privileges that the other roles hold on them. It suits a transfer after which the new owner decides again who has access." }
+        c: { en: "`ANALYST` can already read each existing table, and the copy of the grants keeps this access. The statement has no effect on the tables created later." }
+        e: { en: "It changes the owner of the schema, not the owner of the tables inside. In a regular schema, `ETL` would still own the tables that it creates." }
+    references:
+      - title: "GRANT OWNERSHIP"
+        url: https://docs.snowflake.com/en/sql-reference/sql/grant-ownership
+      - title: "Configuring access control"
+        url: https://docs.snowflake.com/en/user-guide/security-access-control-configure
