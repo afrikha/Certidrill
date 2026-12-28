@@ -493,3 +493,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-snowpro-core-5a | 30 questions, 0 problem; both tests launched |
 | Q-snowpro-core-5b | 30 questions, 0 problem; bank complete 600/600; both tests launched |
 | Q-cisa-5b | 56 questions, 0 problem; bank complete 600/600; both tests launched |
+| snowprocore-5a tests | options only 6/23 (26 %); blind check 30/30, none ambiguous |
