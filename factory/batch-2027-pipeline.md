@@ -342,3 +342,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-gh-300-6a | 35 questions, 0 problem; tests with 6b |
 | Q-gh-200-5a | 41 questions, 0 problem |
 | QZ-gh-900-42 | 10 questions, 0 problem; two points added to chapter 42 |
+| QZ-gh-900-51 | 10 questions, 0 problem |

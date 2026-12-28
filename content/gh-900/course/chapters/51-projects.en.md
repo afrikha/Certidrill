@@ -36,7 +36,7 @@ A project accepts up to 50 fields, built-in ones included. Filters understand `@
 
 **Views.** A view is a saved combination of layout, filter, grouping and sorting, shown as a tab. Changes that you don't save stay visible to you alone.
 
-**Visibility and access.** A project is public or private, and people receive the **Read**, **Write** or **Admin** role on it. In an organization, a base role can apply to all members.
+**Visibility and access.** A project is public or private, and people receive the **Read**, **Write** or **Admin** role on it. In an organization, a base role can apply to all members; an outside collaborator needs an individual invitation.
 
 > **Exam trap.** Access to a project and access to a repository are separate. In a public project, visitors still can't see the items that come from a private repository they have no access to.
 
