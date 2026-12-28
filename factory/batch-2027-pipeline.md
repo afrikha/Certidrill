@@ -110,3 +110,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | F-terraform-004 | 15 questions replaced, chapters and references completed |
 | BLIND-terraform-004-lot1 | launched (Sonnet) |
 | F2-mla-c02 | chapters corrected, 2 quiz stems corrected, 0 problem |
+| BLIND-terraform-004-lot1, lot2 | 244 answers, 1 gap |
+| Q-pl-300-2a | 54 questions, 0 problem; 2c to change `rel-both-slicer-options` |
+| BLIND-terraform-004-lot3 | 122 answers |
+| BLIND-terraform-004-lot4, lot5 | 244 answers, 1 gap |
+| Blind check, Terraform bank | 608/610 confirmed; 2 gaps reproduced with Terraform 1.12.2: keys right |
