@@ -410,6 +410,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-300-25 | 10 questions, 0 problem |
 | cisa-2b tests | options only 17/52 (33 %); blind check 52/52, 1 ambiguous, stem clarified |
 | snowprocore-2a tests | options only 14/32 (44 %); blind check 42/42 |
-| gh200-4a tests | scored |
+| gh200-4a tests | options only 25/38 (66 %); blind check 49/50, settled for the key by GitHub Docs (the repository setting overrides) |
 | QZ-cism-23 | 10 questions, 0 problem |
 | gh300-2c-rule-missing-in-editor | moved from VS Code to Copilot CLI: GitHub Docs and the VS Code docs disagree for editors; chapter 25 nuanced |
