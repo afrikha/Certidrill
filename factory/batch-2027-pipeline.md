@@ -95,3 +95,6 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-terraform-004-5b | 36 questions, 0 problem |
 | Q-terraform-004-6b | 36 questions, 0 problem; bank complete |
 | F-terraform-004 | launched |
+| QZ-mla-c02 11, 12 | 0 problem; 3 course gaps noted in the reports |
+| QZ-mla-c02 13, 21 | 0 problem |
+| QZ-mla-c02 22, 23 | 0 problem |
