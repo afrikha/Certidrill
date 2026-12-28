@@ -444,3 +444,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cism-44 | 10 questions, 0 problem |
 | QZ-gh-200-12 | 10 questions, 0 problem |
 | Q-pmp-2b | 56 questions, 0 problem; both tests launched |
+| quiz-cism tests | options only 68/150 (45 %); blind check 149/150 |
+| QZ-gh-300-51 | 10 questions, 0 problem |
