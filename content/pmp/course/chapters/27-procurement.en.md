@@ -71,16 +71,16 @@ One principle explains nearly everything: [the payment method decides who carrie
 
 **Protect yourself on the buyer's risk.** With time and materials, set a ceiling, follow the hours each week and approve them. With reimbursed costs, you need access to the supplier's accounts and the time to check them.
 
-**Incentives** align interests: a bonus for an early date only makes sense if early delivery has value for you. Work one through, with the shares given as buyer / supplier:
+**Incentives** align interests: a bonus for an early date only makes sense if early delivery has value for you. Here is a fixed price with incentive, with the shares given as buyer / supplier:
 
 ```text
-Target cost 200,000   Target fee 20,000   Share 80/20   Ceiling 240,000
+Target cost 200,000   Target profit 20,000   Share 80/20   Ceiling 240,000
 
 Actual cost 180,000: saving 20,000, supplier's share 20 % = 4,000
-  fee = 24,000    buyer pays 204,000
+  profit = 24,000    buyer pays 204,000
 
 Actual cost 230,000: overrun 30,000, supplier's share 20 % = 6,000
-  fee = 14,000    the formula gives 244,000, above the ceiling
+  profit = 14,000    the formula gives 244,000, above the ceiling
   buyer pays 240,000 and the supplier keeps 10,000
 ```
 

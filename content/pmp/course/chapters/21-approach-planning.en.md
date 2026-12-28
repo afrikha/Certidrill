@@ -3,7 +3,7 @@ Before you plan the work, you decide **how** to work. The approach, the authoriz
 <!-- section: choosing-approach | objectives: 2.1.1 -->
 ## Predictive, agile or hybrid
 
-The main criterion is **uncertainty**, about what is wanted and about how to do it. The fashion in the organization isn't a criterion, nor is your own preference.
+The main criterion is **uncertainty**, about what is wanted and about how to do it. Fashion isn't a criterion, nor is your own preference.
 
 | Approach | Scope | Delivery | Change |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ If the approach no longer fits, change it openly. *Half of the requirements have
 <!-- section: starting-project | objectives: 2.1.2 -->
 ## Starting a project properly
 
-A project often begins with a sentence in a meeting. Between this idea and the work, you need a short document that says why, what in broad terms, within which limits and with whose authority. It is commonly called a **project charter**; the names differ from one method to another (Praxis speaks of a [brief](https://www.praxisframework.org/en/method/brief), and [PM²](https://pm2.europa.eu/pm2-artefacts_en) has an initiation request, a business case and a charter).
+A project often begins with a sentence in a meeting. Between this idea and the work, you need a short document that says why, what in broad terms, within which limits and with whose authority. It is commonly called a **project charter**; the names differ from one method to another (the nearest document in Praxis is the [brief](https://www.praxisframework.org/en/method/brief), and [PM²](https://pm2.europa.eu/pm2-artefacts_en) has an initiation request, a business case and a charter).
 
 | Content | Question answered |
 | --- | --- |
@@ -67,11 +67,9 @@ A measurable objective avoids disputes at the end:
 | "Improve the service" | "Reduce the average waiting time from 12 to 6 minutes by 30 September" |
 | "Modernize the tool" | "Replace the tool in 14 agencies, with no data loss, before the support contract ends in December" |
 
-Stable projects can be investigated in two steps: a short study, then a detailed definition, with a decision to continue or not after each one. This prevents the organization from spending much money on a weak idea. When uncertainty is high, the two steps may be merged, because the detail will come during delivery. The purpose, the limits and the authorization remain necessary: an agile project also needs a reason to exist and somebody who funds it.
+When the work is predictable, examine the idea in two steps: a short study, then a detailed definition, with a decision to continue or not after each one. The organization then spends little on a weak idea. When uncertainty is high, the two steps may be merged, because the detail will come during delivery. The purpose, the limits and the authorization remain necessary: an agile project also needs a reason to exist and somebody who funds it.
 
 > **Exam trap.** The sponsor says "Start now, we'll do the paperwork later." Refusing outright is unhelpful, and starting without authority exposes the project. Look for the option that obtains a short written authorization quickly, with the purpose, the limits and your authority, possibly for a first piece of work only.
-
-> **Exam tip.** You take over a project that is already running and people disagree about its purpose. The first document to read, or to create if it doesn't exist, is the charter with its business case. The schedule can't answer this question.
 
 <!-- section: tailoring | objectives: 2.1.3 -->
 ## Tailoring phases, documents and controls
@@ -91,7 +89,6 @@ What can be tailored:
 - **Phases**: their number, their overlap, and the review at the end of each one. A review must lead to a decision, to continue, adjust or stop; otherwise it is a ceremony.
 - **Documents**: merge them, shorten them, replace them by a board. A small project can have one plan of three pages with a list of risks and a list of stakeholders.
 - **Controls**: thresholds of delegation, frequency of reports, formality of changes, depth of tests.
-- **Vocabulary and tools**: those that the team and the organization understand.
 
 What you can't remove on your own: legal and contractual obligations, the safety rules, the mandatory standards of the organization, and the elementary functions. Even a tiny project needs a purpose, an owner, a scope, a plan, attention to risks and an acceptance.
 
@@ -101,7 +98,6 @@ Three rules make tailoring defensible. Do it **with** the team and those who rec
 | --- | --- |
 | A six-week project must fill in 22 templates of the standard method | Propose a reduced set to the PMO, with the reasons |
 | The team wants to drop the security review, "too heavy" | Look for a lighter way to do it; if it is mandatory, it stays |
-| Reports are produced and nobody reads them | Ask the recipients what they use, then remove or change them |
 | Three incidents show that changes are made without control | Strengthen this control, not all of them |
 
 > **Exam trap.** Tailoring isn't a permission to skip what is unpleasant. An option such as "omit the risk analysis because the project is small" is wrong; "keep a short risk list, reviewed weekly" is tailoring. Applying the complete method "to be safe" is the opposite mistake.
@@ -109,7 +105,7 @@ Three rules make tailoring defensible. Do it **with** the team and those who rec
 <!-- section: integrated-plan | objectives: 2.1.4 -->
 ## One coherent plan, with baselines
 
-Scope, schedule, cost, resources, quality, risk, communication and procurement each have their plan. They are worth little if they contradict one another. Integration consists in making them agree, and it is one of the few tasks that belong to you alone.
+Scope, schedule, cost, resources, quality, risk, communication and procurement each have their plan. They are worth little if they contradict one another. Integration means making them agree, and no one is better placed than you to do it.
 
 A distinction helps. Some plans say **how a subject will be managed** (rules, roles, thresholds, techniques): Praxis calls them [management plans](https://www.praxisframework.org/en/method/management-plans). Others say **what will be delivered, when, by whom and for how much**: these are delivery plans. The integrated plan holds both.
 

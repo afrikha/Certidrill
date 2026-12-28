@@ -62,9 +62,8 @@ Useful checks:
 - Ask the person to explain the point or the next step **in their own words**. "Is that clear?" almost always gets a yes.
 - Close a meeting with decisions, owners and dates, and ask for corrections by a fixed time.
 - Look at behavior: did the people do what the message asked?
-- Ask regularly whether the reports are still useful, and stop those that nobody uses.
 
-Consider an example. *Two weeks before go-live, the branch managers say that they didn't know about the training. The project sent them three emails.* A fourth email repeats what failed. Contact the managers, find out why the messages didn't work, agree on a channel that they really use, make sure that the training can still take place, then correct the communication plan.
+*Two weeks before go-live, the branch managers say that they didn't know about the training. The project sent them three emails.* A fourth email repeats what failed. Contact the managers, find out why the messages didn't work, agree on a channel that they really use, make sure that the training can still take place, then correct the communication plan.
 
 > **Exam tip.** When a stem says "the report was sent on time" and somebody is still surprised, the fault to correct is in the communication, not in the person.
 
@@ -117,7 +116,7 @@ Lisbon and Sao Paulo:    12:00 - 17:00 UTC
 All three:               none
 ```
 
-No common hour exists for the three sites. The options are to share the inconvenience (rotate the time of the meeting), to hold two meetings with Lisbon as the link, or to replace the meeting with a recorded update and written answers. Always asking the same site to stay late isn't fair, and in the long run that site drops out. Check public holidays and changes of clock as well.
+No common hour exists for the three sites. The options are to share the inconvenience (rotate the time of the meeting), to hold two meetings with Lisbon as the link, or to replace the meeting with a recorded update and written answers. Always asking the same site to stay late isn't fair, and its members end up dropping out. Check public holidays and changes of clock as well.
 
 > **Exam trap.** The option that is efficient for the majority often excludes someone. Look for the one that lets each member take part, for example rotating times, written contributions or shared notes, rather than "make attendance compulsory" or "inform the absent members afterwards" when they are concerned by the decision.
 
@@ -157,7 +156,7 @@ Protecting knowledge also means protecting confidentiality. Share what helps oth
 | A director complains that a weekly report of 20 pages is useless | Ask what they need to decide, then adapt the form | Sending a longer explanation: the volume is the problem |
 | Two sites use different versions of a specification | Establish one shared source and check which work is affected | Blaming the late site: the cause is the lack of a single source |
 | Remote members learn about decisions after the event | Agree with the team that decisions are taken and written in the common space | Sending them the minutes: they are still excluded from the decision |
-| The Asian site never speaks in the common call, held at 22:00 for them | Review the time and the form of the meeting with all the sites | Asking them to participate more: the obstacle remains |
+| One site never speaks in the common call, held at 22:00 its time | Review the time and the form of the meeting with all the sites | Asking its members to participate more: the obstacle remains |
 | The same defect as on the previous project appears | Find the earlier lesson, apply it and build it into the checklist | Recording a new lesson at closing: too late for this project |
 
 <!-- section: key-points -->

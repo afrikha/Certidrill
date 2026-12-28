@@ -56,7 +56,7 @@ Announce the right degree. A person who is consulted and thinks that they are de
 
 In a **predictive** project, a large part of the engagement takes place while the requirements are agreed, then at milestones and changes. In an **agile** project, it is continuous: stakeholders see a result at each iteration, react, and influence what follows. The [Scrum Guide](https://scrumguides.org/scrum-guide.html) describes the Sprint Review as a working session with key stakeholders, not as a mere presentation. If they stop coming, treat it as a warning: ask why, and adjust the time, the content or the people invited.
 
-Watch for signs of a changing attitude: shorter answers, delegates who replace the person, late approvals, questions already settled that come back. When you see one, talk to the person, find the reason, update the plan. The plan serves the relationship, not the other way round.
+Watch for signs of a changing attitude: shorter answers, delegates who replace the person, late approvals, questions already settled that come back. When you see one, talk to the person, find the reason, update the plan.
 
 > **Exam tip.** If the stem says that a stakeholder was supportive and "has recently begun to" miss meetings or criticize, the first step is to find out what has changed for them. Updating the register comes after the conversation; escalating comes much later.
 
@@ -68,18 +68,18 @@ Marketing wants an early launch, legal wants one more check, operations wants no
 1. **Understand each expectation** and the interest behind it. Listen separately if the subject is tense.
 2. **Return to the agreed objectives**: the business case, the project charter, the product goal. Which expectation serves them, and how?
 3. **Show the effect** of each option on value, date, cost, quality and risk. Facts move the discussion away from the people.
-4. **Bring the parties together** to look for a solution that serves the common objective. Often the options combine: a limited launch, a check carried out in parallel, a later date for one region.
+4. **Bring the parties together** to look for a solution that serves the common objective. Often the options combine: a limited launch, then a later date for the rest.
 5. **Obtain a decision** from the person or body with the authority to make it, if no agreement appears.
 6. **Record and communicate** the decision, its reasons and what was not retained. Then manage it like any other baseline or backlog decision.
 
 "A decision everyone can support" doesn't mean that everyone gets what they wanted. It means that each party was heard, understands the reason and will not work against it.
 
 ```text
-Common objective:  halve the waiting time at the counter by September
-Option A  launch everywhere on 1 June      early benefit, legal check incomplete
-Option B  launch everywhere on 1 October   everything checked, objective missed
-Option C  two sites on 1 June, others on   benefit starts early, legal check done on real cases,
-          1 September after the check       operations keeps July and August stable
+Common objective:  halve the waiting time at the counter by 30 September
+Option A  all services on 1 June           early benefit, legal check of payments incomplete
+Option B  all services on 15 October       everything checked, objective missed
+Option C  appointments on 1 June,          early benefit, no payment before the legal check,
+          payments on 1 September          nothing new for operations in July and August
 ```
 
 Option C isn't a compromise invented to please everybody: it wins because it is the best way to reach the objective within the constraints. Present it in this way.
@@ -123,7 +123,7 @@ Many questions are settled by one fact: whose decision is it?
 | [Sponsor](https://www.praxisframework.org/en/knowledge/sponsorship) | Whether the project starts, continues or stops; its funding and objectives; matters beyond your authority | How the team does its daily work | Early warning, options, a recommendation |
 | Customer or client | What they need; whether the deliverable meets the agreed criteria; changes to the contract, with your organization | The internal organization of the team | Clear progress, no surprise, respect for the contract |
 | Product owner | The product goal, the content and **order** of the product backlog | How much work the developers select, how they do it | Information on value, risks, dependencies and stakeholders' needs |
-| Project manager | How the project is run, within the limits received | The benefits case, the acceptance on behalf of the customer | |
+| Project manager | How the project is run, within the limits received | The funding, or the acceptance on behalf of the customer | (your own role) |
 
 The sponsor owns the business case and champions the project in the organization. Use this support for what exceeds your reach: a conflict between departments, a resource that a director refuses, an objective that has become impossible. Don't use it for what you can settle yourself.
 
@@ -131,7 +131,7 @@ In Scrum, the product owner is **one person**, not a committee. Those who want t
 
 In a hybrid project, make the border explicit. For instance, the product owner orders the features within an approved budget and date; the sponsor approves any change to that budget or date. Write it down before the first disagreement.
 
-An absent sponsor deserves a special remark. If the sponsor doesn't make decisions, explain the effect to them directly, propose short and regular contacts, and prepare each decision so that it takes five minutes. Taking the decision in their place exceeds your authority.
+If the sponsor doesn't make decisions, explain the effect to them directly, propose short and regular contacts, and prepare each decision so that it takes five minutes. Taking the decision in their place exceeds your authority.
 
 > **Exam trap.** The customer's representative asks the team for a "small improvement" during an iteration. In agile work, the answer is the product owner and the backlog. In predictive work with an approved scope, it is the change process. In neither case is it "the customer is always right", nor a flat refusal.
 
@@ -142,9 +142,7 @@ An absent sponsor deserves a special remark. If the sponsor doesn't make decisio
 | --- | --- | --- |
 | Halfway through, a department that uses the current system says that nobody contacted it | Meet it, analyze its needs and the effect on the project | Sending it the plan: it wasn't involved in it |
 | Two directors demand opposite priorities from the team | Bring them together around the objectives, with the product owner or sponsor who decides | Splitting the team in two: neither objective is reached |
-| A supportive stakeholder sends a delegate to three reviews in a row | Ask what has changed and what would be useful to them | Noting the absence and continuing |
 | The sponsor asks you to approve the deliverable for the customer | Explain that acceptance belongs to the customer and organize it | Accepting, to save time |
-| The customer is satisfied but the future support team is worried | Involve the support team in the preparation of the handover | Closing the subject because the customer pays |
 
 <!-- section: key-points -->
 ## Key points

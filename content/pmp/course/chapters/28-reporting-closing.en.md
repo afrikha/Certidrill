@@ -41,9 +41,9 @@ A sponsor's page answers five questions: where are we against the baseline, wher
 
 | Color | Example for a milestone | Action |
 | --- | --- | --- |
-| Green | Forecast within 2 weeks of the baseline | None |
-| Amber | Between 2 and 4 weeks | Tell the sponsor, with the correction under way |
-| Red | More than 4 weeks | Tell the sponsor at once, with options and a recommendation |
+| Green | Forecast no more than 1 week late | None |
+| Amber | From 1 to 3 weeks late | Tell the sponsor, with the correction under way |
+| Red | More than 3 weeks late | Tell the sponsor at once, with options and a recommendation |
 
 These thresholds are an example: each project sets its own. A **forecast** beyond the limit counts as much as a limit already passed. Without rules, green means "I hope so".
 

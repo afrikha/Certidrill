@@ -26,7 +26,7 @@ A good requirement is clear, unique, feasible and **verifiable**. NASA's [checkl
 | "The application must be fast" | "The search shows its first results within 2 seconds for 95 % of requests, with 300 users connected" |
 | "The report must be complete" | "The report contains the seven fields required by the finance department" |
 
-In agile work, needs are often written as **user stories** ("As a night nurse, I want to see allergies on the first screen, so that I don't give a dangerous drug"), with acceptance criteria. The story is a promise of a conversation, not a complete specification.
+In agile work, needs are often written as **user stories** ("As a night nurse, I want to see allergies on the first screen, so that I don't give a dangerous drug"), with acceptance criteria. The story opens a conversation; it isn't a complete specification.
 
 **Traceability** links each requirement backward to an objective and forward to the deliverable, the test and the acceptance:
 
@@ -38,7 +38,7 @@ R-19  Animated logo                    none                   Patient screen  no
 R-23  Record of every access           law, O1                Audit module    none   -
 ```
 
-The table speaks for itself. R-19 serves no objective: question it before anybody builds it. R-23 has no test: nobody will be able to prove that it is met. When a requirement changes, the same table shows which deliverables and tests are affected.
+R-19 serves no objective: question it before anybody builds it. R-23 has no test: nobody will be able to prove that it is met. When a requirement changes, the same table shows which deliverables and tests are affected.
 
 > **Exam trap.** A deliverable is finished and the customer says that an essential need is missing. "Improve the testing" treats the wrong step if the need never appeared in the requirements. The prevention was upstream: identify all the stakeholders, use a suitable technique, confirm the requirements with them and trace them.
 
@@ -75,13 +75,6 @@ Its rules, close to those of the [NASA WBS Handbook](https://ntrs.nasa.gov/citat
 The lowest level is the **work package**. It is given to one responsible person or unit, with a budget, dates and acceptance criteria. The activities of the schedule are derived from it. Distant work that can't be detailed yet stays in a larger block, called a planning package, and is broken down when it approaches.
 
 Build the WBS with the people who will do the work. They find the omissions, and they commit themselves to a scope that they understand. Once approved, the scope statement, the WBS and its dictionary form the usual **scope baseline**.
-
-| Question from the team | Where to look |
-| --- | --- |
-| "Is the translation of the guide included?" | Scope statement and WBS dictionary |
-| "Who is responsible for the payment module?" | WBS dictionary or responsibility matrix |
-| "When does the training start?" | Schedule |
-| "Why do we need this export?" | Traceability table |
 
 > **Exam trap.** Two teams both believe that the other one prepares the test data. The cause is a limit that isn't described. The answer is to clarify the work package and its owner in the WBS dictionary, not to add a coordination meeting. If the work is missing from the approved scope altogether, adding it follows the change process.
 
@@ -173,7 +166,6 @@ Here is an example. *A supplier has built a module with an extra function that i
 | Two departments give contradictory requirements | Hold a workshop with both around the objective | Building both versions: more scope, same conflict |
 | The users approve everything on paper, then reject the first screens | Use prototypes and short feedback cycles | Demanding a more detailed signature: they can't imagine the result |
 | A requirement can't be linked to any objective | Ask who needs it and for what, before any work | Deleting it at once: a legal reason may exist |
-| Work packages are so large that progress can't be judged | Break them down further with their owners | Asking for more frequent reports |
 | The backlog has 40 items marked "top priority" | Help the product owner to order them by value, risk and dependency | Letting the team choose |
 | A finished deliverable has been waiting for acceptance for a month | Contact the person who accepts, show the effect, agree on a date | Assuming that it is accepted and closing |
 
