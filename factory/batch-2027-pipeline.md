@@ -236,3 +236,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-cism-2a | 48 questions, 0 problem |
 | Q-cism-1b | 54 questions, 0 problem |
 | Q-cism-1a | 54 questions, 0 problem |
+| Q-cism-2b | 45 questions, 0 problem |
+| Q-cism-3c | 54 questions, 0 problem; dups at 0.6 misses same-decision questions: do a pass by meaning, per domain, once the bank is complete |
+| Q-cism-3b | 54 questions, 0 problem |
+| CISM chapter 32 | first zero trust process corrected after SP 800-207, 7.3.3 |

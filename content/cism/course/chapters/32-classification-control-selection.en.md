@@ -93,7 +93,7 @@ Controls are described by **when** they act:
 
 **Zero trust** is a set of design principles, not a product. As NIST SP 800-207 presents it, being on the internal network gives no trust by itself; access is granted per session, to one resource, with the least privilege needed; the decision uses the identity, the state of the device and the context; and it is re-evaluated as conditions change.
 
-For a manager, this means a phased program: know the users, assets and flows, start with a process where the risk justifies the effort, and extend. A plan that begins with a purchase, or that promises to remove every perimeter control in one project, misses the point.
+For a manager, this means a phased program: know the users, assets and flows, start with a business process whose disruption would do limited harm, and extend to more critical ones as experience grows. A plan that begins with a purchase, or that promises to remove every perimeter control in one project, misses the point.
 
 <!-- section: identity-access | objectives: 3.2.4 -->
 ## Governing identities and access
