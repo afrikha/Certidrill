@@ -427,3 +427,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | Q-snowpro-core-2b | 42 questions, 0 problem; both tests launched |
 | QZ-gh-300-31 | 10 questions, 0 problem |
 | QZ-cism-35 | 10 questions, 0 problem |
+| snowprocore-2b tests | options only 11/32 (34 %); blind check 39/42: 1 key wrong (self-service activation of Tri-Secret Secure) fixed, 1 question replaced (lineage of a filter table undocumented), 1 settled for the key |
+| gh200-5 tests | options only 44/61 (72 %, accepted: real settings); blind check 81/81 |
