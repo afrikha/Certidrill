@@ -65,3 +65,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-mla-c02-3c | 45 questions, 0 problem; 12 duplicates replaced |
 | Q-mla-c02-3b | 59 questions, 0 problem; 17 duplicates replaced |
 | QZ-psm-i 22, 23, 31 | 30 questions, 0 problem |
+| QZ-psm-i 32, 33, 41, 42, 51, 61, 71 | 70 questions, 0 problem; 13 quizzes complete |
