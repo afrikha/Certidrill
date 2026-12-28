@@ -512,3 +512,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cisa-12 | 10 questions, 0 problem |
 | QZ-pmp-12 | 10 questions, 0 problem |
 | QZ-snowpro-core-13 | 10 questions, 0 problem |
+| QZ-pmp-13 | 10 questions, 0 problem |
