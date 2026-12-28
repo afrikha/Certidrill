@@ -37,6 +37,6 @@
 - The arrival of a new stakeholder (part of 1.5.4) isn't tested here; the bank has three questions on it.
 
 ## Length and sources
-- 01, 03, 04, 06, 07, 08, 09 and 10 have about 80 to 105 words: they give several people, dates or limits to compare.
+- 01, 03, 04, 06, 07, 09 and 10 have about 80 to 105 words: they give several people, dates or limits to compare.
 - Opened with curl, its own identity, not with WebFetch: Praxis stakeholder-management, stakeholder-mapping, stakeholder-register, sponsorship, sponsorship-process, influencing, negotiation, communication, governance, contract-management; change-control, requirements-management, closure-process, control, delegation and the Scrum Guide (not cited). No refusal; one guessed Praxis address answered 404. pmi.org and question sites were not opened.
 - No error found in the chapter or in the mock-exam questions read.

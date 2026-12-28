@@ -15,3 +15,4 @@
 | gh-200 / 21 | Optional precision (report QZ-gh-200-21) | to do with the final course pass |
 | gh-200 / 42 | Cost of larger runners and included usage; several labels on an ARC scale set (report QZ-gh-200-42) | billing done in ch. 42 and 52; labels on an ARC scale set still optional |
 | snowpro-core / 22 | 50-tag limits (table, columns together), `NULLIFY`, two more Trust Center packages, failed queries absent from `ACCESS_HISTORY` | report QZ-22 | to do with the final course pass |
+| snowpro-core / 23 | Optional additions | report QZ-23 | to do with the final course pass |
