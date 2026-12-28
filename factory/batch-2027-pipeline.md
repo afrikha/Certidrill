@@ -154,3 +154,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-md-102-2c | 40 questions, 0 problem; 3a must replace enc-key-rotation |
 | Q-md-102-5b | 30 questions, 0 problem |
 | Q-md-102-2b | 53 questions, 0 problem; 3b must replace android-freeze |
+| Q-md-102-3b | 42 questions, 0 problem; 4 repeats replaced |

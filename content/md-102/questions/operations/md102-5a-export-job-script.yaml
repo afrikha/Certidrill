@@ -1,0 +1,97 @@
+id: md102-5a-export-job-script
+objective: "5.2.1"
+type: dropdown
+difficulty: 2
+status: draft
+stem:
+  en: |
+    You automate the export of the Microsoft Intune **Devices** report through Microsoft Graph. The script is already connected with the required permissions.
+
+    The columns of the file must not change if Microsoft modifies the default columns of the report.
+
+    How should you complete the script? Select the appropriate options in the answer area.
+
+    NOTE: Each correct selection is worth one point.
+  fr: |
+    Vous automatisez l'exportation du rapport **Devices** de Microsoft Intune avec Microsoft Graph. Le script est déjà connecté avec les autorisations nécessaires.
+
+    Les colonnes du fichier ne doivent pas changer si Microsoft modifie les colonnes par défaut du rapport.
+
+    Comment devez-vous compléter le script ? Sélectionnez les options appropriées dans la zone de réponse.
+
+    Remarque : chaque sélection correcte vaut un point.
+body:
+  layout: code
+  language: powershell
+  template: |
+    $uri  = "https://graph.microsoft.com/v1.0/deviceManagement/reports/exportJobs"
+    $body = @{
+      reportName = "Devices"
+      [[cols]] = @("DeviceName", "OS", "OSVersion", "LastContact")
+    } | ConvertTo-Json
+
+    $job = Invoke-MgGraphRequest -Method [[method]] -Uri $uri -Body $body
+    do {
+      Start-Sleep -Seconds 10
+      $job = Invoke-MgGraphRequest -Method GET -Uri "$uri/$($job.id)"
+    } until ($job.status -in "completed", "failed")
+
+    Invoke-WebRequest -Uri $job.[[prop]] -OutFile .\devices.zip
+  slots:
+  - id: cols
+    options:
+    - id: fil
+      text: "filter"
+    - id: sel
+      text: "select"
+    - id: loc
+      text: "localizationType"
+  - id: method
+    options:
+    - id: get
+      text: "GET"
+    - id: patch
+      text: "PATCH"
+    - id: post
+      text: "POST"
+  - id: prop
+    options:
+    - id: url
+      text: "url"
+    - id: snap
+      text: "snapshotId"
+    - id: id
+      text: "id"
+answer:
+  values:
+    cols: sel
+    method: post
+    prop: url
+explanation:
+  correct:
+    en: |
+      The `select` parameter lists the columns to export, so the file no longer depends on the default columns. A POST request creates the export job, whose status you then read until it's `completed`. At that point, `url` contains the temporary address of the compressed file to download.
+    fr: |
+      Le paramètre `select` répertorie les colonnes à exporter : le fichier ne dépend donc plus des colonnes par défaut. Une requête POST crée la tâche d'exportation, dont vous lisez ensuite l'état jusqu'à `completed`. À ce moment, `url` contient l'adresse temporaire du fichier compressé à télécharger.
+  options:
+    fil:
+      en: "`filter` limits the rows, for example to company-owned devices."
+      fr: "`filter` limite les lignes, par exemple aux appareils de l'entreprise."
+    loc:
+      en: "`localizationType` controls how values are translated."
+      fr: "`localizationType` contrôle la traduction des valeurs."
+    get:
+      en: "GET reads an existing job. It doesn't create one."
+      fr: "GET lit une tâche existante. Cette méthode n'en crée pas."
+    patch:
+      en: "PATCH changes an existing object."
+      fr: "PATCH modifie un objet existant."
+    snap:
+      en: "`snapshotId` identifies a set of report data, not an address."
+      fr: "`snapshotId` identifie un jeu de données du rapport, pas une adresse."
+    id:
+      en: "`id` identifies the job. The script uses it to read the status."
+      fr: "`id` identifie la tâche. Le script l'utilise pour lire l'état."
+references:
+- title: "Use Graph APIs to Export Intune Reports"
+  url: https://learn.microsoft.com/en-us/intune/device-management/reports/export-graph-apis
