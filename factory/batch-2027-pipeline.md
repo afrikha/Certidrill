@@ -99,3 +99,5 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | QZ-mla-c02 13, 21 | 0 problem |
 | QZ-mla-c02 22, 23 | 0 problem |
 | QZ-mla-c02 31, 32 | 0 problem; chapter 32: two facts to update (S3 Vectors index types, flexible training plans) |
+| QZ-mla-c02 33, 41 | 0 problem; chapters 33 and 41: one fact each to fix |
+| QZ-mla-c02 42, 43 | 0 problem; the 12 quizzes are written |

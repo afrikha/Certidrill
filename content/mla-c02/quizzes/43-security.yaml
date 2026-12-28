@@ -1,0 +1,369 @@
+chapter: 43-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: mlac02-qz-43-01
+    objective: "4.3.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An auditor examines the SageMaker AI notebook instances of a pharmaceutical company. The auditor asks how the configuration of each instance changed over the last six months, and whether each configuration complied with the internal rules at that time.
+
+        Which AWS service should the company use to answer?
+    body:
+      options:
+        - { id: a, text: { en: "Amazon CloudWatch" } }
+        - { id: b, text: { en: "AWS Config" } }
+        - { id: c, text: { en: "Amazon Inspector" } }
+        - { id: d, text: { en: "VPC Flow Logs" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          AWS Config records the configuration of resources and its history, and evaluates it against rules. It therefore answers both questions: what the configuration was at a given date, and whether it was compliant. To know who made a change, the company would read AWS CloudTrail in addition.
+      options:
+        a: { en: "CloudWatch collects metrics, logs, and alarms about the operation of the instances. It doesn't keep their configuration history." }
+        c: { en: "Amazon Inspector looks for software vulnerabilities in code, packages, and images. It doesn't record the settings of a notebook instance." }
+        d: { en: "VPC Flow Logs show the accepted and rejected network flows, not the configuration of a resource." }
+    references:
+      - title: What Is AWS Config?
+        url: https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html
+
+  # ------------------------------------------------------------------ 2
+  - id: mlac02-qz-43-02
+    objective: "4.3.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A real estate company builds a chatbot on Amazon Bedrock. During a risk review, a manager asks who must protect the chatbot against prompt injection under the AWS shared responsibility model.
+
+        Which answer is correct?
+    body:
+      options:
+        - { id: a, text: { en: "AWS, because the foundation model runs on infrastructure that AWS manages." } }
+        - { id: b, text: { en: "The model provider, because injection exploits the way the model was trained." } }
+        - { id: c, text: { en: "AWS, as soon as the company calls the model through a VPC endpoint." } }
+        - { id: d, text: { en: "The company, because the risk is in the application that it builds." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          AWS secures the infrastructure that runs Amazon Bedrock. The customer secures its application, which includes preventing prompt injection, in the same way that a customer of Amazon RDS must prevent SQL injection. The company can use input validation, least privilege, and Amazon Bedrock Guardrails for this.
+      options:
+        a: { en: "Managing the infrastructure doesn't make AWS responsible for the text that the application sends to the model." }
+        b: { en: "Training can make a model more resistant, but the shared responsibility model gives the protection of the application to the customer." }
+        c: { en: "A VPC endpoint keeps the traffic private. A malicious instruction passes through it like any other text, and the responsibility doesn't move." }
+    references:
+      - title: Prompt injection security
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-injection.html
+
+  # ------------------------------------------------------------------ 3
+  - id: mlac02-qz-43-03
+    objective: "4.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An ML engineer adds an `InspectorScan` action in `ECRImageScan` mode to an AWS CodePipeline pipeline, just before the deployment of an inference image. The action sets `CriticalThreshold` to 0 and `HighThreshold` to 5, and no other threshold. The scan of a new image finds 0 critical, 5 high, and 31 medium vulnerabilities.
+
+        What will happen?
+    body:
+      options:
+        - { id: a, text: { en: "The action succeeds, and the pipeline continues to the deployment." } }
+        - { id: b, text: { en: "The action fails, because the image has as many high findings as the threshold." } }
+        - { id: c, text: { en: "The action fails, because the medium findings have no threshold." } }
+        - { id: d, text: { en: "The action succeeds, but Amazon ECR blocks the pull of the image." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Each threshold is the number of findings of this severity beyond which the action fails. With 0 critical for a limit of 0, and 5 high for a limit of 5, no threshold is exceeded. The action succeeds and the image is deployed. A sixth high finding would stop the pipeline.
+      options:
+        b: { en: "The count must go beyond the threshold. Being equal to it is still accepted." }
+        c: { en: "A severity without a threshold doesn't fail the action. To limit medium findings, the engineer must set `MediumThreshold`." }
+        d: { en: "Findings don't prevent the pull of an image from Amazon ECR. The gate is the pipeline action." }
+    references:
+      - title: Amazon Inspector `InspectorScan` invoke action reference
+        url: https://docs.aws.amazon.com/codepipeline/latest/userguide/action-reference-InspectorScan.html
+
+  # ------------------------------------------------------------------ 4
+  - id: mlac02-qz-43-04
+    objective: "4.3.8"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer signs in with an IAM role that can call Amazon Bedrock models in all AWS Regions. The developer generates a short-term Amazon Bedrock API key in `us-east-1` and uses it in an HTTP client. Calls to the `us-east-1` endpoint succeed. One hour later, calls with the same key still succeed in `us-east-1`, but calls to the `eu-west-1` endpoint are refused.
+
+        What should the developer do to call the model in `eu-west-1`?
+    body:
+      options:
+        - { id: a, text: { en: "Attach a policy that allows `bedrock:InvokeModel` in `eu-west-1` to the role." } }
+        - { id: b, text: { en: "Wait until the key expires after 12 hours, then renew it in `us-east-1`." } }
+        - { id: c, text: { en: "Generate another short-term key in `eu-west-1` for the calls to this Region." } }
+        - { id: d, text: { en: "Send the same key in the `X-Api-Key` header instead of `Authorization`." } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A short-term key can be used only in the Region where it was generated. It inherits the permissions of the role, which already covers `eu-west-1`, so a key generated in this Region works at once. Code that runs on AWS would avoid the problem by using the temporary credentials of its IAM role.
+      options:
+        a: { en: "The role can already call models in all Regions. The limit comes from the key, not from the permissions." }
+        b: { en: "The key hasn't expired, because it still works in `us-east-1`. A new key from `us-east-1` would have the same limit." }
+        d: { en: "Amazon Bedrock expects the key as a bearer token in the `Authorization` header, and this already works in `us-east-1`." }
+    references:
+      - title: How Amazon Bedrock API keys work
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-how.html
+
+  # ------------------------------------------------------------------ 5
+  - id: mlac02-qz-43-05
+    objective: "4.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        Data scientists at a telecom company create their own SageMaker AI notebook instances. The security team finds several instances with root access enabled. From now on, a request to create or update a notebook instance must be refused if it leaves root access enabled.
+
+        Which solution will meet this requirement?
+    body:
+      options:
+        - { id: a, text: { en: "Enable the AWS Config rule `sagemaker-notebook-instance-root-access-check` in the account." } }
+        - { id: b, text: { en: "Require the value `Disabled` for `sagemaker:RootAccess` in the IAM policies of the data scientists." } }
+        - { id: c, text: { en: "Remove the administrator permissions from the execution role of the notebook instances." } }
+        - { id: d, text: { en: "Create an Amazon EventBridge rule that stops each notebook instance created with root access." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `sagemaker:RootAccess` is an IAM condition key of the `CreateNotebookInstance` and `UpdateNotebookInstance` actions. When the policy allows these actions only with the value `Disabled`, IAM refuses any other request before the instance exists. It is a preventive control.
+      options:
+        a: { en: "The rule marks the instance as noncompliant after its creation. It detects the problem but doesn't refuse the request." }
+        c: { en: "The execution role controls the AWS API calls made from the notebook. Root access is a setting of the operating system of the instance." }
+        d: { en: "The instance is created first and stopped afterward. The request itself is accepted." }
+    references:
+      - title: Amazon SageMaker AI identity-based policy examples
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/security_iam_id-based-policy-examples.html
+
+  # ------------------------------------------------------------------ 6
+  - id: mlac02-qz-43-06
+    objective: "4.3.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A hospital runs a SageMaker AI training job with a VPC configuration. The subnets of the job are private and have no route to the internet, and this must not change. The VPC has no endpoint yet. The job must read its dataset from Amazon S3. At the end, the training script calls `CreateModelPackage` with the AWS SDK to register the model. The script can't be modified.
+
+        Which combination of steps will let the job complete? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Enable network isolation on the training job." } }
+        - { id: b, text: { en: "Create a gateway endpoint for Amazon S3 and associate it with the route tables of the subnets." } }
+        - { id: c, text: { en: "Create an interface endpoint for `sagemaker.runtime` with private DNS enabled." } }
+        - { id: d, text: { en: "Create an interface endpoint for `sagemaker.api` with private DNS enabled." } }
+        - { id: e, text: { en: "Allow inbound HTTPS from the security group of the job in the security group of the interface endpoint." } }
+        - { id: f, text: { en: "Create a NAT gateway in a public subnet and add a default route to it." } }
+      choose: 3
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          The S3 traffic of the job goes through the VPC, so the route tables of its subnets need the S3 gateway endpoint. `CreateModelPackage` belongs to the SageMaker API, served by the `sagemaker.api` interface endpoint. Private DNS makes the usual service name resolve to the endpoint, so the script doesn't change. The endpoint has its own security group, which must accept port 443 from the job.
+      options:
+        a: { en: "With network isolation, the container can't make any network call and receives no AWS credentials. The call to `CreateModelPackage` would fail." }
+        c: { en: "`sagemaker.runtime` serves the inference calls, such as `InvokeEndpoint`. It doesn't serve `CreateModelPackage`." }
+        f: { en: "A NAT gateway with a default route gives the subnets a path to the internet, which is forbidden." }
+    references:
+      - title: Give SageMaker AI Training Jobs Access to Resources in Your Amazon VPC
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/train-vpc.html
+      - title: Connect to SageMaker AI Within your VPC
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/interface-vpc-endpoint.html
+
+  # ------------------------------------------------------------------ 7
+  - id: mlac02-qz-43-07
+    objective: "4.3.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A payment company creates a dedicated execution role for a SageMaker AI real-time endpoint. The container image is in one private Amazon ECR repository. The model artifact is in one Amazon S3 prefix and is encrypted with a customer managed AWS KMS key. The endpoint returns its predictions to the caller and writes nothing to Amazon S3. The permissions for Amazon CloudWatch are already in place.
+
+        Which additional permissions will let the endpoint start and follow the principle of least privilege?
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              - `s3:GetObject` and `s3:PutObject` on the prefix
+              - `kms:Decrypt` and `kms:GenerateDataKey` on the key
+              - The three ECR image pull actions on the repository
+              - `ecr:GetAuthorizationToken` on `*`
+        - id: b
+          text:
+            en: |
+              - `s3:GetObject` on the prefix
+              - `kms:Decrypt` on the key
+              - The three ECR image pull actions on the repository
+              - `ecr:GetAuthorizationToken` on the repository
+        - id: c
+          text:
+            en: |
+              - `s3:GetObject` on the prefix
+              - `kms:Decrypt` on the key
+              - The three ECR image pull actions on the repository
+              - `ecr:GetAuthorizationToken` on `*`
+        - id: d
+          text:
+            en: |
+              - `s3:GetObject` on the prefix
+              - `kms:Decrypt` on the key
+              - `sagemaker:InvokeEndpoint` on the endpoint
+              - All the ECR actions on `*`
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          To start, the endpoint reads the artifact (`s3:GetObject`), decrypts it (`kms:Decrypt`), and pulls the image. The pull actions, `ecr:BatchCheckLayerAvailability`, `ecr:GetDownloadUrlForLayer`, and `ecr:BatchGetImage`, can be limited to the repository. `ecr:GetAuthorizationToken` doesn't support resource-level permissions, so its resource must be `*`.
+      options:
+        a: { en: "The endpoint would start, but the role could overwrite the model artifact that production loads. The endpoint writes nothing to Amazon S3, so these write permissions are excessive." }
+        b: { en: "`ecr:GetAuthorizationToken` applies to the registry and can't be limited to a repository ARN. The authorization would be denied and the image couldn't be pulled." }
+        d: { en: "The calling application needs `sagemaker:InvokeEndpoint`, not the execution role. All the ECR actions on `*` would also let the role delete or replace images." }
+    references:
+      - title: How to use SageMaker AI execution roles
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html
+      - title: Actions, resources, and condition keys for Amazon Elastic Container Registry
+        url: https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonelasticcontainerregistry.html
+
+  # ------------------------------------------------------------------ 8
+  - id: mlac02-qz-43-08
+    objective: "4.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A research institute wants to serve a community model on a SageMaker AI real-time endpoint. The publisher distributes the weights as a PyTorch file in pickle format. The security team sets two conditions:
+
+        - Loading the weights on the endpoint must not be able to run code hidden in the file.
+        - If the container is compromised in another way, it must not be able to send data out or use the credentials of the execution role.
+
+        Which combination of actions will meet these conditions? (Choose two.)
+    body:
+      options:
+        - { id: a, text: { en: "Convert the weights to safetensors in an isolated environment, and deploy only the converted files." } }
+        - { id: b, text: { en: "Encrypt the pickle file with a customer managed AWS KMS key and verify its checksum before the deployment." } }
+        - { id: c, text: { en: "Enable Amazon ECR enhanced scanning with continuous scanning on the repository of the image." } }
+        - { id: d, text: { en: "Set `EnableNetworkIsolation` to true when creating the SageMaker AI model." } }
+        - { id: e, text: { en: "Attach a security group to the model that allows only outbound HTTPS traffic." } }
+      choose: 2
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          Deserializing a pickle file can run arbitrary code. The safetensors format stores only tensors, so loading it runs nothing; the risky conversion takes place once, away from production. With network isolation, the container can make no outbound call and receives no AWS credentials. SageMaker AI still downloads the artifact with the execution role, outside the container.
+      options:
+        b: { en: "Encryption and a checksum protect the file against disclosure and alteration. If the publisher put code in the file, it runs in the same way after decryption." }
+        c: { en: "Enhanced scanning finds known vulnerabilities in the operating system and language packages of the image. It doesn't analyze the weights stored in Amazon S3." }
+        e: { en: "Data can leave through HTTPS as well, and the container keeps the credentials of the execution role." }
+    references:
+      - title: Run Training and Inference Containers in Internet-Free Mode
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/mkt-algo-model-internet-free.html
+      - title: Security considerations for managed tiered checkpointing
+        url: https://docs.aws.amazon.com/sagemaker/latest/dg/managed-tier-security-considerations.html
+
+  # ------------------------------------------------------------------ 9
+  - id: mlac02-qz-43-09
+    objective: "4.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An IAM policy attached to the roles of an engineering company contains this statement. The range is the public range of the company, used by its offices and by the NAT gateway of its VPC.
+
+        ```json
+        {
+          "Effect": "Deny",
+          "Action": "bedrock:InvokeModel",
+          "Resource": "*",
+          "Condition": {
+            "NotIpAddress": { "aws:SourceIp": "203.0.113.0/24" }
+          }
+        }
+        ```
+
+        The network team creates an interface endpoint for `bedrock-runtime` with private DNS in the VPC. The application in the VPC now receives AccessDenied errors, and the office users still have access. Both must be able to call the model, and calls from anywhere else must stay denied.
+
+        Which change will meet these requirements?
+    body:
+      options:
+        - { id: a, text: { en: "Add the private CIDR range of the VPC to the list of values of `aws:SourceIp`." } }
+        - { id: b, text: { en: "Allow `bedrock:InvokeModel` for the role of the application in the endpoint policy." } }
+        - { id: c, text: { en: "Replace the condition with `StringNotEquals` on `aws:SourceVpce` and the endpoint ID." } }
+        - { id: d, text: { en: "Add `StringNotEquals` on `aws:SourceVpce` and the endpoint ID to the same condition block." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A request through a VPC endpoint doesn't carry `aws:SourceIp`. A negated operator such as `NotIpAddress` is true when its key is missing, so the Deny applies to the application. All the operators of a condition block must be true for the statement to apply. With both, a call is denied only if it comes neither from the public range nor through the endpoint.
+      options:
+        a: { en: "The key is absent from requests that use a VPC endpoint, so no value can match, and `NotIpAddress` stays true. The key also works with public addresses only." }
+        b: { en: "An explicit Deny always wins over an Allow, wherever the Allow is." }
+        c: { en: "The application would work, but the office users don't go through the endpoint. The negated condition would be true for them, and they would be denied." }
+    references:
+      - title: AWS global condition context keys
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html
+      - title: "IAM JSON policy elements: Condition operators"
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_condition_operators.html
+      - title: Conditions with multiple context keys or values
+        url: https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-logic-multiple-context-keys-or-values.html
+      - title: Use interface VPC endpoints (AWS PrivateLink) to create a private connection between your VPC and Amazon Bedrock
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html
+
+  # ------------------------------------------------------------------ 10
+  - id: mlac02-qz-43-10
+    objective: "4.3.9"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A health insurer in the United States offers an assistant in English. The application calls a model with the `Converse` API, without streaming, and with an Amazon Bedrock guardrail that includes the prompt attack filter. Three problems remain:
+
+        - Each answer about coverage must be verified against the formal rules of the insurer, and the application must learn which rule an incorrect answer contradicts.
+        - The user message contains the member's question and long contract excerpts. The prompt attack filter blocks valid requests because of the excerpts. Only the question must be evaluated.
+        - The model calls a tool that opens a ticket at a partner. Personal data must not reach the partner in the arguments of the tool call.
+
+        Which combination of actions will solve these problems? (Choose three.)
+    body:
+      options:
+        - { id: a, text: { en: "Add a contextual grounding check that uses the contract excerpts as the grounding source." } }
+        - { id: b, text: { en: "Evaluate the arguments with the `ApplyGuardrail` API and a PII filter before the application runs the tool." } }
+        - { id: c, text: { en: "Add Automated Reasoning checks built from the rules, and process their findings in the application." } }
+        - { id: d, text: { en: "Enclose the member's question in guardrail input tags inside the text of the message." } }
+        - { id: e, text: { en: "Add a sensitive information filter that blocks PII in the responses of the `Converse` calls." } }
+        - { id: f, text: { en: "Send the member's question in a `guardContent` block and the excerpts in a text block." } }
+      choose: 3
+    answer: { optionIds: [b, c, f] }
+    explanation:
+      correct:
+        en: |
+          Automated Reasoning checks compare an answer with a policy of formal rules and return findings that identify the contradicted rules; they only detect, so the application decides what to do. With `Converse`, a `guardContent` block tells the guardrail which part of the message to evaluate. Sensitive information filters don't evaluate the arguments of a tool call, so the application must submit this text itself to `ApplyGuardrail` before it runs the tool.
+      options:
+        a: { en: "A grounding check scores whether the answer is supported by a source text. It doesn't apply formal rules and doesn't name the rule that the answer contradicts." }
+        d: { en: "Input tags are the mechanism of the `InvokeModel` API. With `Converse`, the part to evaluate is marked by a `guardContent` block." }
+        e: { en: "The filter evaluates the text of the response but not the arguments of a tool call. The personal data would still reach the partner." }
+    references:
+      - title: Include a guardrail with the Converse API
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-converse-api.html
+      - title: What are Automated Reasoning checks in Amazon Bedrock Guardrails?
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html
+      - title: Remove PII from conversations by using sensitive information filters
+        url: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html
