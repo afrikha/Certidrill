@@ -230,10 +230,12 @@ Then clip to a bound, remove, mark as missing, or keep and use a robust scaler o
 | Numeric, symmetric | Mean |
 | Categorical | Most frequent value, or an "unknown" category |
 | Time series | Forward fill or interpolation, never a future value |
-| Related columns explain the value | Model-based imputation (K-nearest neighbors, regression) |
+| Related columns explain the value | Model-based imputation (K-nearest neighbors, regression, Glue `FillMissingValues`) |
 | The absence itself means something | Add an indicator column, then impute |
 
-**Duplicates.** Exact copies: `dropDuplicates` in Spark, or a DataBrew step. The same customer written differently: Glue FindMatches. Near-identical text or images: compare hashes or embeddings. Remove duplicates **before** splitting, otherwise a copy of a training row sits in the test set.
+A code such as `-999` is a missing value: convert it before computing any statistic.
+
+**Duplicates.** Exact copies: `dropDuplicates` in Spark, or a DataBrew step. The same event with another ingestion time: compare only its key. The same customer written differently: Glue FindMatches. Near-identical text or images: compare hashes or embeddings. Remove duplicates **before** splitting, otherwise a copy of a training row sits in the test set.
 
 > **Exam trap.** "The data has extreme values" excludes mean imputation and min-max scaling: choose the median and a robust scaler. "Missing income is typical of one customer group" excludes dropping the rows, which would create bias: impute and add an indicator.
 

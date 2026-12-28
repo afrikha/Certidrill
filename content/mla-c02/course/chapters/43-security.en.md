@@ -30,7 +30,7 @@ Also:
 | **SageMaker AI execution role** (notebook, training, processing, model) | Trust policy for `sagemaker.amazonaws.com`; read input, write output, pull the image, write logs | `AmazonSageMakerFullAccess` left in production |
 | **Application** (Lambda function, container) | `sagemaker:InvokeEndpoint` on one endpoint, or `bedrock:InvokeModel` on one model | Sharing the training role |
 
-A user who starts a job hands a role to the service, which requires `iam:PassRole`. Limit it to named roles: a user who can pass any role can use the permissions of the most powerful one.
+A user who starts a job hands a role to the service, which requires `iam:PassRole`. Limit it to named roles: a user who can pass any role can use the permissions of the most powerful one. Creating a resource **with tags** also requires `sagemaker:AddTags`.
 
 ```json
 {
@@ -64,6 +64,7 @@ SageMaker AI **condition keys** enforce a standard when the resource is created:
 | --- | --- |
 | `sagemaker:VpcSubnets`, `sagemaker:VpcSecurityGroupIds` | Jobs run only in approved subnets and security groups (add a `Null` condition, so that omitting the VPC fails) |
 | `sagemaker:NetworkIsolation` | Containers have no network access |
+| `sagemaker:ModelApprovalStatus` | Who can set a model version to `Approved` in the Model Registry |
 | `sagemaker:VolumeKmsKeyArn` | Storage volumes use the approved KMS key |
 | `sagemaker:DirectInternetAccess`, `sagemaker:RootAccess` | Notebook instances without internet or root access |
 
@@ -74,7 +75,7 @@ To reach least privilege from a broad policy, use **IAM Access Analyzer policy g
 <!-- section: artifact-access | objectives: 4.3.2 -->
 ## Least privilege on ML artifacts
 
-Whoever can write to a model artifact controls what production runs, so **write** access matters as much as read access.
+Whoever can write to a model artifact controls what production runs: **write** access matters too.
 
 | Artifact | Control |
 | --- | --- |
@@ -101,7 +102,7 @@ By default, SageMaker AI training and inference containers **can reach the inter
 | Notebook instance without internet access | VPC, and direct internet access disabled |
 | An application in a private subnet calls an endpoint or an FM without the internet | Interface endpoint (AWS PrivateLink) for `sagemaker.runtime` or `bedrock-runtime` |
 
-With **network isolation**, SageMaker AI still downloads the data and uploads the model with the execution role, outside the container. The container itself gets no AWS credentials. With a VPC configuration as well, the downloads go through your VPC. Isolation is required for AWS Marketplace algorithms and models.
+With **network isolation**, SageMaker AI still downloads the data and uploads the model with the execution role, outside the container. The container itself gets no AWS credentials. With a VPC configuration, downloads go through your VPC. Isolation is required for AWS Marketplace algorithms and models.
 
 **Building the private VPC**
 
@@ -111,7 +112,7 @@ With **network isolation**, SageMaker AI still downloads the data and uploads th
 - **NAT gateway** only when a job needs a resource with no VPC endpoint, such as a public package index.
 - **Security groups**: distributed training needs a rule that allows inbound traffic from **the same security group**. Studio in VPC only mode needs TCP 2049 (NFS) to Amazon EFS and TCP 8192–65535 inside the group.
 
-Amazon Bedrock has one interface endpoint per API family: `bedrock-runtime` for inference, `bedrock` for the control plane, `bedrock-agent-runtime` to query knowledge bases, `bedrock-agent` to manage them. Amazon Bedrock AgentCore Runtime can also attach to your VPC, so that an agent reaches private databases and APIs.
+Amazon Bedrock has one interface endpoint per API family: `bedrock-runtime` for inference, `bedrock` for the control plane, `bedrock-agent-runtime` to query knowledge bases, `bedrock-agent` to manage them. AgentCore Runtime can also attach to your VPC, to reach private databases and APIs.
 
 Creating an interface endpoint doesn't close the public path. To accept only private calls, add `aws:SourceVpc` or `aws:SourceVpce` conditions to the IAM policies of the callers.
 
@@ -135,9 +136,9 @@ A **short-term key** inherits the permissions of the IAM principal that generate
 | Respond to a leaked long-term key | Deactivate, reset or delete it |
 | Respond to a leaked short-term key | Invalidate the session, or deny `CallWithBearerToken` to the identity that generated it |
 
-You can't prevent the generation of short-term keys; you can only block their use.
+You can't prevent the generation of short-term keys, only their use.
 
-**Other calls.** AgentCore Runtime authenticates its callers with IAM (SigV4) or OAuth 2.0 tokens. For calls from an agent to third-party tools, **AgentCore Identity** stores the OAuth clients and API keys, so the code holds no secret. `InvokeEndpoint` needs IAM credentials: for external users, put Amazon API Gateway with an authorizer in front of the SageMaker AI endpoint.
+**Other calls.** AgentCore Runtime authenticates its callers with IAM (SigV4) or OAuth 2.0 tokens. For calls from an agent to third-party tools, **AgentCore Identity** stores the OAuth clients and API keys, so the code holds no secret. `InvokeEndpoint` needs IAM credentials: for external users, put Amazon API Gateway with an authorizer in front.
 
 > **Exam tip.** For an application on Lambda, Amazon ECS or Amazon EC2, "no long-term credentials" means the IAM role of the compute resource, not an API key.
 
@@ -225,7 +226,7 @@ SageMaker AI encrypts artifacts and output by default; a customer managed key ad
 | **Model theft or extraction** | Artifacts are copied, or the endpoint is queried at scale | IAM, KMS, private endpoints, API throttling, CloudTrail |
 | **Malicious model or package** | A serialized file or a library runs code when loaded | Trusted sources, private registry, scanning, network isolation |
 
-**Policy in AgentCore** intercepts the calls that pass through AgentCore Gateway and evaluates them against policies written in Cedar, outside the code of the agent. The decision is deterministic and can use the identity of the user and the input parameters, for example "refund only under 500".
+**Policy in AgentCore** intercepts the calls that pass through AgentCore Gateway and evaluates them against Cedar policies, outside the agent's code. The decision is deterministic and can use the user's identity and the input parameters, for example "refund only under 500". Test policies in `LOG_ONLY` mode, which logs decisions without blocking, then switch to `ENFORCE`.
 
 > **Exam tip.** Under the shared responsibility model, AWS secures the infrastructure of Amazon Bedrock. Preventing prompt injection is the job of the **customer**, like SQL injection with Amazon RDS.
 
@@ -256,7 +257,7 @@ SageMaker AI encrypts artifacts and output by default; a customer managed key ad
 - `sagemaker-endpoint-configuration-kms-key-configured`
 - `ecr-private-image-scanning-enabled`, `ecr-private-tag-immutability-enabled`
 
-A noncompliant resource can trigger **remediation** through an AWS Systems Manager Automation document. **Conformance packs** group rules: AWS provides sample templates for SageMaker AI and for Amazon Bedrock.
+A noncompliant resource can trigger **remediation** through Systems Manager Automation. **Conformance packs** group rules: AWS provides sample templates for SageMaker AI and for Amazon Bedrock.
 
 When several Studio users share an execution role, CloudTrail shows only the role: give each user profile its own.
 

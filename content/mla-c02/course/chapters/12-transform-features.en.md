@@ -47,7 +47,7 @@ Feature groups can evolve: `UpdateFeatureGroup` adds features. The **Feature Pro
 | Need | Service |
 | --- | --- |
 | Small stateless change to each record (mask, parse, enrich) before delivery to S3 | Lambda function attached to Data Firehose |
-| Light processing of each Kinesis batch | Lambda event source mapping |
+| Light processing of each Kinesis batch | Lambda event source mapping; filter criteria skip useless records |
 | Count or sum over short, non-overlapping windows with little code | Lambda tumbling window (state up to 1 MB per shard) |
 | Sliding or session windows, stream joins, large state, exactly-once state | Managed Service for Apache Flink |
 | Micro-batches with existing Spark code | Glue streaming job, or Spark Structured Streaming on EMR |

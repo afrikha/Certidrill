@@ -168,7 +168,7 @@ resource "aws_instance" "app" {
 }
 ```
 
-- The value is a list of references to resources or child modules of the same module. Other expressions are refused.
+- The value is a list of references to resources or child modules of the same module. Name the whole object, never one of its attributes: `depends_on = [aws_iam_role_policy.read_bucket.id]` is refused.
 - It is accepted in `resource`, `data`, `ephemeral`, `module` and `output` blocks, and in the data source nested in a `check` block.
 - On a `module` block, it applies to all the resources and data sources of the module.
 - It has a price: Terraform no longer knows which value matters, so more attributes become `(known after apply)` and more objects may be replaced than necessary. A reference is always preferable; `depends_on` is the last resort.

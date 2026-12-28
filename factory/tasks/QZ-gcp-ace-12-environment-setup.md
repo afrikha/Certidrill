@@ -11,3 +11,4 @@ Write `content/gcp-ace/quizzes/12-environment-setup.yaml`: 10 questions, ids `gc
 - Facts current on 2026-11-27: verify on docs.cloud.google.com with WebFetch; references only to pages you fetched. Never make a Preview or deprecated product the correct answer unless the objective names it (then state the stage).
 
 Check: `npx tsx factory/check-quiz.ts gcp-ace 12-environment-setup` → `0 problem(s)` and no warning.
+- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

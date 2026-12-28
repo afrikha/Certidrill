@@ -17,3 +17,4 @@ Check: `npx tsx factory/check-quiz.ts psm-i 42-sprint-backlog` → 0 problem(s),
 
 Write only the quiz file and `factory/reports/QZ-psm-i-42-sprint-backlog.md` (doubts, unverified facts, any place where the chapter or a mock-exam question is wrong or out of date). Do not edit chapters or mock-exam questions.
 - Temporary files only in your own folder `/tmp/claude-0/s/941968283309/scratchpad/work/QZ-psm-i-42-sprint-backlog/` (create it); other agents work at the same time.
+- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

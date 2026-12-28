@@ -11,3 +11,4 @@ Write `content/gcp-pca/quizzes/15-migration-future.yaml`: 10 questions, ids `gcp
 - Facts current on 2026-11-27: verify on docs.cloud.google.com with WebFetch; references only to pages you fetched. Never make a Preview or deprecated product the correct answer.
 
 Check: `npx tsx factory/check-quiz.ts gcp-pca 15-migration-future` → `0 problem(s)` and no warning.
+- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.

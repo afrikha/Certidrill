@@ -7,7 +7,7 @@ Deployment questions describe a traffic pattern, a payload, a latency target and
 | --- | --- | --- | --- |
 | **Real-time** | 25 MB; 60 s, 8 min with streaming | Steady, interactive, low latency | Persistent instances, CPU or GPU, automatic scaling |
 | **Serverless** | 4 MB; 60 s | Intermittent, tolerates cold starts | 1 to 6 GB of memory, **no GPU**; no charge while idle |
-| **Asynchronous** | 1 GB; up to 1 hour | Large inputs, long processing, queue | Input in S3, SNS notification, scales to zero instances |
+| **Asynchronous** | 1 GB; up to 1 hour | Large inputs, long processing, queue | Input usually in S3, SNS notification, scales to zero instances |
 | **Batch transform** | Whole datasets | Offline, scheduled | No endpoint; results in S3; instances stop at the end |
 
 How to decide:
@@ -19,7 +19,7 @@ How to decide:
 
 Serverless restrictions appear often in distractors: no GPU, no VPC configuration, no multi-model endpoint, no data capture, no multiple variants, no inference pipeline. The concurrency limit is 200 per endpoint. **Provisioned Concurrency** keeps environments warm for predictable peaks. A real-time endpoint can't be converted to serverless.
 
-With asynchronous inference, the client calls `InvokeEndpointAsync` with the S3 location of the input. Requests are queued, so a scale-up from zero delays them but doesn't lose them.
+With asynchronous inference, the client calls `InvokeEndpointAsync` with the S3 location of the input, or with an inline body of up to 128,000 bytes. Requests are queued, so a scale-up from zero delays them but doesn't lose them.
 
 > **Exam trap.** A GPU model with sporadic traffic isn't a serverless case. If a delay is acceptable, choose asynchronous inference with scaling to zero. For nightly scores on a million rows, an endpoint is waste: use batch transform.
 
@@ -84,9 +84,11 @@ Creation order: `CreateModel` (image, artifact, role), `CreateEndpointConfig` (v
 
 The tier is chosen per request with the `service_tier` parameter. Batch inference and inference profiles can't be used with Provisioned Throughput.
 
+The model identifier decides where a request is processed: the plain model ID stays in one Region, a prefix such as `us.` or `eu.` stays in the geography, and `global.` can go anywhere. Some models are offered only through a profile.
+
 A model fine-tuned in Bedrock can be served with a **custom model deployment** (on-demand, for supported base models and Regions) or with Provisioned Throughput. In both cases, the application passes the resulting ARN as `modelId`.
 
-The **Converse** API gives the same request format for all supported models; `InvokeModel` uses the native format of each model. Converse makes a later change of model easier.
+The **Converse** API gives the same request format for all supported models; `InvokeModel` uses the native format of each model. Converse makes a later change of model easier. An application written with the OpenAI SDK can keep it: change the base URL, the API key and the model name.
 
 > **Exam trap.** Priority is about processing order for each request and needs no commitment; Reserved and Provisioned Throughput reserve capacity. For a nightly job on 200,000 documents, batch inference beats any reserved capacity.
 
@@ -95,7 +97,7 @@ The **Converse** API gives the same request format for all supported models; `In
 
 Choose SageMaker AI when you need an open-weight model that Bedrock doesn't offer, control of the instance type, the container or the network, or a steady load that keeps GPUs busy.
 
-- **SageMaker JumpStart** deploys an open-weight model in a few clicks or lines of code.
+- **SageMaker JumpStart** deploys an open-weight model in a few clicks or lines of code, to an endpoint or to an existing HyperPod cluster with idle GPUs.
 - **Amazon Bedrock Marketplace** deploys a model from its catalog on a SageMaker-managed endpoint, but the application calls it through Bedrock APIs.
 - **Large Model Inference (LMI) containers** serve LLMs with continuous batching, quantization and tensor parallelism.
 
@@ -124,7 +126,7 @@ First estimate the memory. The weights take roughly parameters × bytes per para
 
 **Custom Model Import**: files in S3 (`.safetensors` weights, `config.json`, tokenizer files), under 200 GB for text models and 100 GB for multimodal ones, context under 128K tokens. It serves on demand, without instance management. Billing is per Custom Model Unit and active copy, in 5-minute windows. After inactivity, the model is unloaded and the first call can return `ModelNotReadyException`: retry with backoff. Batch inference and embedding models aren't supported.
 
-**SageMaker AI**: package the artifact as `model.tar.gz`, place it in S3 in the endpoint's Region, supply an inference script if needed, then create the model. A custom container must listen on port **8080**, answer `GET /ping` for health and `POST /invocations` for predictions. `ModelBuilder` in the SageMaker Python SDK automates the packaging, including for models registered in MLflow.
+**SageMaker AI**: package the artifact as `model.tar.gz`, place it in S3 in the endpoint's Region, supply an inference script if needed, then create the model. A custom container must listen on port **8080**, answer `GET /ping` for health and `POST /invocations` for predictions. `ModelBuilder` in the SageMaker Python SDK automates the packaging, including for models registered in MLflow; an `InferenceSpec` adds your own loading and request code.
 
 > **Exam trap.** Custom Model Import isn't for an XGBoost model or an embedding model. If the stem asks for the Bedrock API with your own fine-tuned Llama weights and no servers, import is the answer; if it asks to choose the GPU instance, use SageMaker AI.
 
@@ -162,9 +164,10 @@ Runtime isolates each session in its own microVM, for up to 8 hours, with a 15-m
 | API | `Retrieve` for chunks only; `RetrieveAndGenerate` for an answer with citations |
 | `numberOfResults` | 5 by default; higher for recall, lower for cost |
 | `overrideSearchType` | `SEMANTIC`, or `HYBRID` when exact terms matter and the vector store supports it |
-| Metadata filter | `equals`, `in`, `greaterThan`, combined with `andAll` or `orAll` |
-| Reranker | Reorders the candidates and keeps the best ones |
+| Metadata filter | `equals`, `in`, `greaterThan`, `listContains` (attribute that is a list), combined with `andAll` or `orAll` |
+| Reranker | Reorders the candidates and keeps the best ones; can consider only selected metadata |
 | Query decomposition | Splits a complex question into sub-queries |
+| Prompt template, inference parameters | `$current_time$` for questions about today; higher `maxTokens` for answers that are cut off |
 | Guardrail | Applied to the generated answer |
 
 ```json
@@ -183,6 +186,8 @@ Runtime isolates each session in its own microVM, for up to 8 hours, with a 15-m
 ```
 
 A typical order is: filter, retrieve about 20 candidates, rerank, send the best 5 to the model. The reranker adds a call but shortens the prompt. For files in S3, metadata comes from a companion file named after the document with the suffix `.metadata.json`.
+
+Without a knowledge base, the `Rerank` operation reorders the results of your own search engine, and `RetrieveAndGenerate` with `EXTERNAL_SOURCES` answers questions about one document.
 
 Set filters in the application from the authenticated user's attributes. A filter written in the prompt isn't access control.
 

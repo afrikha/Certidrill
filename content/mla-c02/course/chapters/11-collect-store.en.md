@@ -32,7 +32,7 @@ aws dynamodb export-table-to-point-in-time \
 | Single-digit millisecond object access next to the training instances | S3 Express One Zone (directory bucket in one Availability Zone) |
 | Very high throughput, sub-millisecond file access to many small files, linked to S3 | Amazon FSx for Lustre |
 | Shared POSIX file system for notebooks and several instances | Amazon EFS |
-| Block volume for one instance | Amazon EBS (`gp3` by default, `io2` for sustained high IOPS) |
+| Block volume for one instance | Amazon EBS (`gp3` by default, `io2` for sustained high IOPS; `gp3a` and `io2a` bill only the storage used) |
 | Relational data with transactions and joins | Amazon RDS or Aurora |
 | Key lookups at any scale in single-digit milliseconds | DynamoDB |
 | SQL analytics on large structured data | Amazon Redshift, or Athena on S3 |
@@ -66,6 +66,8 @@ aws dynamodb export-table-to-point-in-time \
 | Kinesis Video Streams | Video ingestion from cameras | Video analysis |
 
 Firehose can invoke a Lambda function on each buffered batch (at most 5 minutes per invocation) and convert **JSON** to Parquet or ORC by using a schema from the Glue Data Catalog. CSV input must first be turned into JSON by that function.
+
+A Kinesis data stream in on-demand mode can also deliver directly to S3 or to Apache Iceberg tables, without a consumer to write. Its **queues** track each record for parallel workers, with at-least-once delivery and no guaranteed order.
 
 > **Exam trap.** Firehose delivers data; it stores nothing for replay and serves no custom consumers. When a second team must reread yesterday's events, the design needs Kinesis Data Streams or MSK in front.
 
@@ -159,7 +161,7 @@ Store the original files in S3 and the extracted text, labels and attributes in 
 | Mixed documents, images, audio and video through one API | Amazon Bedrock Data Automation |
 | Medical text | Amazon Comprehend Medical; AWS HealthLake for FHIR records |
 
-Move large on-premises collections with AWS DataSync, or Amazon S3 File Gateway (AWS Storage Gateway) when applications keep using local file access. Use multipart upload for large objects. For training on many small images, pack them into larger record files or read them through FSx for Lustre.
+Move large on-premises collections with AWS DataSync, or Amazon S3 File Gateway (AWS Storage Gateway) when applications keep using local file access. Use multipart upload for large objects, and S3 Transfer Acceleration when distant clients upload to one central bucket. For training on many small images, pack them into larger record files or read them through FSx for Lustre.
 
 <!-- section: feature-store-ingestion | objectives: 1.1.9 -->
 ## Ingesting into SageMaker Feature Store

@@ -31,7 +31,7 @@ Measure instead of guessing. **SageMaker Inference Recommender** runs load tests
 | Which requests failed, with which message? | CloudWatch Logs Insights |
 | Which service in the chain adds the latency? | AWS X-Ray trace map, or CloudWatch Application Signals |
 | Which step, tool or model call of the agent is slow or expensive? | Amazon Bedrock AgentCore Observability |
-| Are EC2 instances and Lambda functions the right size? | AWS Compute Optimizer |
+| Are EC2 instances and Lambda functions the right size? Is an endpoint idle? | AWS Compute Optimizer |
 | Which API call changed the configuration? | AWS CloudTrail |
 
 The X-Ray service remains, but its SDKs and daemon only receive security fixes. New instrumentation uses **OpenTelemetry**, through the AWS Distro for OpenTelemetry.
@@ -180,7 +180,7 @@ Choose the vector store by query rate: S3 Vectors costs least for large volumes 
 ## Key points
 
 - GPU memory first, then utilization; CPU is enough for most tabular models.
-- Inference Recommender measures; Compute Optimizer sizes EC2 and Lambda, not SageMaker AI endpoints.
+- Inference Recommender measures; Compute Optimizer sizes EC2 and Lambda. It reports SageMaker AI endpoints without invocations for 14 days, but doesn't size them.
 - Savings Plans lower the price, reservations secure capacity, Spot needs checkpoints and a flexible deadline.
 - SageMaker AI has its own Savings Plans.
 - Budgets with forecast alerts and actions limit spending; quotas don't.

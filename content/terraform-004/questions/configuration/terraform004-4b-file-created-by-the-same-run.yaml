@@ -1,0 +1,60 @@
+id: terraform004-4b-file-created-by-the-same-run
+objective: "4.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    A new directory contains only this configuration. The file `notes.txt` doesn't exist yet.
+
+    ```text
+    resource "local_file" "notes" {
+      filename = "${path.module}/notes.txt"
+      content  = "hello"
+    }
+
+    resource "terraform_data" "copy" {
+      input      = file("${path.module}/notes.txt")
+      depends_on = [local_file.notes]
+    }
+    ```
+
+    After `terraform init`, the engineer runs `terraform plan`. What happens?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          The plan announces two resources, and `input` is `(known after apply)`
+    - id: b
+      text:
+        en: |-
+          The plan fails, because `file` needs a file that already exists
+    - id: c
+      text:
+        en: |-
+          The plan announces two resources, and `input` is `hello`
+    - id: d
+      text:
+        en: |-
+          The plan announces two resources, and `input` is `null`
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Functions take no part in the dependency graph, so `depends_on` doesn't delay the reading. `file` works only with files that exist when the run begins. Here, `input = local_file.notes.content` would give the text and create the dependency.
+  options:
+    a:
+      en: |-
+        Terraform doesn't postpone the call to `file` until the apply. It reads the file at the start of the run.
+    c:
+      en: |-
+        Terraform doesn't connect the path given to `file` with the content of the other resource.
+    d:
+      en: |-
+        A missing file is an error for `file`. It never returns `null`.
+references:
+  - title: "file - Functions - Configuration Language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/functions/file
+  - title: "Function Calls - Configuration Language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/function-calls

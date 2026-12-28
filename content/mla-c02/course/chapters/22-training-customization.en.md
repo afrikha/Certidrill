@@ -110,7 +110,7 @@ Automatic model tuning (AMT) launches training jobs with different hyperparamete
 | Many short jobs in a row, slow startup | Warm pools (`KeepAlivePeriodInSeconds`, up to 3,600; billed while kept) |
 | Weeks of training on many nodes, automatic recovery from hardware faults | SageMaker HyperPod |
 
-The SageMaker AI distributed data parallelism library optimizes the `AllReduce` and `AllGather` exchanges between GPUs of supported instance types. Before adding instances, check GPU utilization: when it is low, the bottleneck is the input pipeline.
+The SageMaker AI distributed data parallelism library optimizes the `AllReduce` and `AllGather` exchanges between GPUs of supported instance types. When synchronization dominates, use fewer, larger instances with Elastic Fabric Adapter (EFA). Before adding instances, check GPU utilization: when it is low, the bottleneck is the input pipeline.
 
 For Managed Spot Training, set `EnableManagedSpotTraining` and make `MaxWaitTimeInSeconds` larger than `MaxRuntimeInSeconds`. The saving can reach 90%. Without checkpoints in S3, an interrupted job starts again from zero.
 

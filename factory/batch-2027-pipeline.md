@@ -76,3 +76,8 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | Q-terraform-004-3a | 64 questions, 0 problem |
 | Q-terraform-004-3b | 46 questions, 0 problem; 4a must drop `destroy-order` |
 | Q-terraform-004-2b | 36 questions, 0 problem; one command batch refused by the permission control (community provider download, aws tests): dropped |
+| Q-terraform-004-4a | 45 questions, 0 problem; 6 duplicates replaced |
+| Q-terraform-004-5a | 37 questions, 0 problem |
+| Q-terraform-004-4b | 45 questions, 0 problem |
+| Q-terraform-004-4c | 44 questions, 0 problem |
+| Q-terraform-004-6a | 37 questions, 0 problem |

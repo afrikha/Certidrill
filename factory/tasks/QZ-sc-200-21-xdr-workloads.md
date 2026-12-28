@@ -9,3 +9,4 @@ Write `content/sc-200/quizzes/21-xdr-workloads.yaml`: 10 questions, ids `sc200-q
 - Positions 1–5: difficulty 1→2, consolidation. Positions 6–10: difficulty 3, as hard as the hardest questions of the real SC-200 exam (at its own level: fundamentals stay fundamentals), at least two formats other than `single`.
 
 Check: `npx tsx factory/check-quiz.ts sc-200 21-xdr-workloads` → `0 problem(s)` and no warning.
+- The disk is nearly full: no large download, no clone of a documentation repository, no node_modules copy. Delete your downloaded files at the end.
