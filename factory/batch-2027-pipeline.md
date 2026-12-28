@@ -380,3 +380,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-gh-200-1c | 13 rewritten, 0 problem; both tests launched again on the whole batch |
 | gh200-2b tests | options only 21/30 (70 %, accepted: real syntax); blind check 40/40 |
 | gh200-1c tests (2) | options only 25/36 (69 %, was 92 %); blind check 48/48, 1 doubt settled for the key by the GitHub changelog |
+| Q-snowpro-core-1c | 49 questions, 0 problem; both tests launched |
