@@ -15,7 +15,7 @@ Once the data is clean, you give it the shape the model needs: the right type fo
 | **Text** | Names, and codes that aren't calculated: postal code, phone number | Keeps leading zeros |
 | **True/False** | Flags | Set it explicitly |
 | **Binary** | Content of files | Not supported in the model: remove the column |
-| **Any** | Nothing: the type hasn't been defined | Loaded as Text |
+| **Any** | Nothing: the column has no defined type | Avoid it in the output of a query: always define a type |
 
 Three reasons to set types with care:
 

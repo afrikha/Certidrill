@@ -15,7 +15,7 @@ Une fois les données propres, vous leur donnez la forme dont le modèle a besoi
 | **Texte** | Noms, et codes qui ne se calculent pas : code postal, numéro de téléphone | Garde les zéros au début |
 | **True/False** | Indicateurs | À définir explicitement |
 | **Binaire** | Contenu de fichiers | Non pris en charge dans le modèle : supprimez la colonne |
-| **Any** | Rien : le type n'a pas été défini | Chargé comme Texte |
+| **Any** | Rien : la colonne n'a pas de type défini | À éviter en sortie de requête : définissez toujours un type |
 
 Trois raisons de définir les types avec soin :
 
@@ -162,7 +162,7 @@ Une question d'ordre classique est un tableau Excel avec **deux lignes d'en-têt
 
 1. Vérifiez que les deux lignes d'en-tête sont des lignes de données (**Utiliser les en-têtes comme première ligne** si nécessaire).
 2. **Transposer** : les deux lignes d'en-tête deviennent deux colonnes.
-3. **Remplir vers le bas** la colonne de l'année.
+3. **Remplir > Bas** sur la colonne de l'année.
 4. **Fusionner** les colonnes de l'année et du trimestre, avec un séparateur.
 5. **Transposer** de nouveau.
 6. **Utiliser la première ligne pour les en-têtes**.

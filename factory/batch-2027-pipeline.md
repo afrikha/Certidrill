@@ -31,3 +31,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | C-pl-300-2 | chapters 14, 21, 22, 23 EN + FR, 0 problem; terms of the study guide kept (« dimension de jeu de rôle », « À sens unique ») |
 | C-pl-300-3 | chapters 31 to 34 EN + FR, 0 problem |
 | C-pl-300-4 | chapters 35, 41, 42 EN + FR, 0 problem |
+| C-pl-300-1 | chapters 00, 11, 12, 13 EN + FR, 0 problem; course complete |

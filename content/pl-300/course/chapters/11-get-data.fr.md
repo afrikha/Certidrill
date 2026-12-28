@@ -56,7 +56,7 @@ Dans Power BI Desktop, ouvrez **Fichier > Options et paramètres > Paramètres d
 
 | Besoin | Action |
 | --- | --- |
-| Le fichier ou le serveur a changé d'emplacement | **Modifier la source**, puis saisir le nouveau chemin ou serveur |
+| Le fichier ou le serveur a changé d'emplacement | **Changer la source**, puis saisir le nouveau chemin ou serveur |
 | Un autre compte ou une autre méthode d'authentification | **Modifier les autorisations > Informations d'identification > Modifier** |
 | Un autre niveau de confidentialité | **Modifier les autorisations > Niveau de confidentialité** |
 | Oublier les informations d'identification enregistrées d'une source | **Effacer les autorisations** |
@@ -172,7 +172,7 @@ Après la publication, changez la valeur dans les **Paramètres** du modèle sé
 
 - Préférez le connecteur dédié ; utilisez Dossier pour de nombreux fichiers de même structure, et filtrez la liste avant de combiner.
 - Réutilisez un modèle publié avec une connexion active et l'autorisation Build ; le modèle partagé ne se modifie pas depuis le rapport.
-- Paramètres de source de données : Modifier la source pour un emplacement, Modifier les autorisations pour les informations d'identification et le niveau de confidentialité. Dans le service, passez par les paramètres du modèle sémantique.
+- Paramètres de source de données : Changer la source pour un emplacement, Modifier les autorisations pour les informations d'identification et le niveau de confidentialité. Dans le service, passez par les paramètres du modèle sémantique.
 - Les données Privé ne vont vers aucune autre source ; les données Organisationnel restent entre sources Privé et Organisationnel ; les données Public peuvent aller partout.
 - Import par défaut ; DirectQuery pour des données à jour ou impossibles à copier ; Direct Lake pour de grandes tables Delta dans Fabric, avec une capacité Fabric.
 - Passer de DirectQuery à Import est sans retour dans Power BI Desktop.

@@ -11,7 +11,7 @@ Dans l'éditeur Power Query, les options se trouvent sous l'onglet **Affichage**
 | **Distribution des colonnes (Column distribution)** | Histogramme de la fréquence des valeurs, avec le nombre de valeurs **distinctes** et **uniques** | Trouver une clé possible, une colonne constante, un nombre inattendu de catégories |
 | **Profil de colonne (Column profile)** | Pour la colonne sélectionnée : **statistiques de la colonne** et **distribution des valeurs** détaillée | Lire le minimum, le maximum et la moyenne, et repérer les valeurs hors norme |
 
-**Par défaut, le profilage ne lit que les 1 000 premières lignes.** Sélectionnez **Profilage de colonne en fonction des 1000 premières lignes** dans la barre d'état, en bas à gauche, pour passer à **Profilage de colonne en fonction de l'ensemble du jeu de données**. L'analyse complète est plus exacte et plus lente.
+**Par défaut, le profilage ne lit que les 1 000 premières lignes.** Sélectionnez **Profilage de colonne basé sur les 1000 premières lignes** dans la barre d'état, en bas à gauche, pour passer à **Profilage de colonne basé sur l'ensemble du jeu de données**. L'analyse complète est plus exacte et plus lente.
 
 **Distinct** et **unique** ne sont pas synonymes. Pour les valeurs A, A, B, C :
 
@@ -62,7 +62,7 @@ Les propriétés de la colonne comptent aussi : l'icône à gauche de l'en-tête
 | Donner une valeur aux données manquantes | **Remplacer les valeurs**, avec `null` dans **Valeur à rechercher** |
 | Répéter la dernière valeur sur les lignes vides en dessous (cellules fusionnées dans Excel) | **Remplir > Bas (Fill Down)** |
 | Prendre la prochaine valeur située plus bas | **Remplir > Haut (Fill Up)** |
-| Supprimer les lignes sans valeur dans une colonne | **Supprimer les éléments vides (Remove Empty)** dans le menu de filtre de la colonne |
+| Supprimer les lignes sans valeur dans une colonne | **Supprimer vide (Remove Empty)** dans le menu de filtre de la colonne |
 | Supprimer les lignes de titre ou de pied de page d'un export | **Supprimer les lignes du haut**, **Supprimer les lignes du bas** |
 | Utiliser la première ligne de données comme noms de colonnes | **Utiliser la première ligne pour les en-têtes** |
 
@@ -70,7 +70,7 @@ Les règles qui décident des réponses :
 
 - Dans une colonne de **texte**, **Remplacer les valeurs** remplace la chaîne recherchée partout où elle apparaît dans les cellules. Pour ne remplacer que des valeurs complètes, cochez la correspondance avec **tout le contenu de la cellule** dans les options avancées. Dans une colonne d'un autre type, c'est toujours la valeur entière qui est comparée.
 - **Remplir** n'agit que sur `null`. Si les cellules contiennent un texte vide, remplacez d'abord le texte vide par `null`, puis remplissez.
-- **Supprimer les éléments vides** supprime à la fois `null` et le texte vide.
+- **Supprimer vide** supprime à la fois `null` et le texte vide.
 - En M, une opération arithmétique avec `null` renvoie `null` : `[Price] + [Freight]` est vide quand les frais de port manquent.
 
 Remplacer `null` par 0 est une décision métier. Avec des frais de port de 10, 20 et `null` :
