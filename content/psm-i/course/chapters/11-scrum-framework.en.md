@@ -3,14 +3,14 @@ Scrum is defined in a few pages, and deliberately so. This chapter explains what
 <!-- section: what-scrum-is | objectives: 1.1.1 -->
 ## What Scrum is and what it is for
 
-Scrum is a **lightweight framework**. It helps people, teams and organizations produce value by finding adaptive solutions to complex problems. Each word of that definition can decide an answer:
+Scrum is a **lightweight framework**. Its purpose is to let individuals, teams and whole organizations produce value when the problem is complex and the solution has to be adapted along the way. Each word of that definition can decide an answer:
 
 | Word | Meaning | What it excludes |
 | --- | --- | --- |
 | Framework | A small set of accountabilities, events, artifacts and rules, inside which other practices are used | A methodology that prescribes each step, a technique, a project plan |
 | Lightweight | Only what is needed to put the theory into practice | A complete process with templates and detailed instructions |
 | Value | The purpose of the work | Delivering the largest number of features, or keeping everyone busy |
-| Adaptive solutions | The solution is discovered and adjusted along the way | A solution fully specified before the work begins |
+| Adaptive solutions | The solution is discovered and adjusted step by step | A solution fully specified before the work begins |
 | Complex problems | More is unknown than known, and what will happen can't be predicted | Work that is repeatable and fully understood |
 
 Scrum has its roots in software development, but it isn't limited to it. The Guide mentions researchers, analysts and scientists among its users, and a product can be a service, a physical object or something more abstract. An option that restricts Scrum to software or to IT is wrong.
@@ -26,7 +26,7 @@ The framework works as a loop, which a Scrum Master makes possible by fostering 
 4. Everyone           starts again
 ```
 
-**What the framework contains:**
+The framework contains:
 
 | Element | Number | Names |
 | --- | --- | --- |

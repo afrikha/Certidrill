@@ -13,11 +13,11 @@ A Scrum Team consists of:
 
 These are three specific **accountabilities**, not job titles or ranks. A tester, a designer or an analyst who helps create the Increment is a Developer in the sense of Scrum, whatever their contract says.
 
-**Size.** The team has to be small enough to stay nimble and large enough to complete significant work within a Sprint: **typically 10 people or fewer**. Three points are regularly tested:
+**Size.** The Guide balances two needs, "small enough to remain nimble and large enough to complete significant work within a Sprint" (The Scrum Guide, 2020), and gives an order of magnitude: **typically 10 people or fewer**. Three points are regularly tested:
 
 - The number counts the *whole* Scrum Team, with the Product Owner and the Scrum Master.
 - "Typically" isn't "must". A team of 11 doesn't break a rule; it has a good reason to look at how well it communicates and produces.
-- Smaller teams generally communicate better and are more productive. If a team is too large, adding people isn't the answer to a delay: it should consider reorganizing.
+- The authors' experience favors small teams, for communication and for productivity. If a team is too large, adding people isn't the answer to a delay: it should consider reorganizing.
 
 The Guide gives no minimum number. The limit at the bottom comes from the purpose: a team too small to complete significant work, or lacking essential skills, can't fulfill what is asked of it.
 
@@ -28,7 +28,7 @@ The Guide gives no minimum number. The limit at the bottom comes from the purpos
 <!-- section: no-subteams | objectives: 2.1.1 -->
 ## No sub-teams, no hierarchy
 
-Within a Scrum Team there are no sub-teams and no hierarchies. The team is a cohesive unit of professionals focused on **one objective at a time, the Product Goal**.
+Within a Scrum Team there are no sub-teams and no hierarchies. The members form a single unit, and that unit pursues **one objective at a time, the Product Goal**.
 
 | Structure found in a company | Why it conflicts with a Scrum Team | What to do instead |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ The team works in Sprints at a **sustainable pace**, which improves its focus an
 <!-- section: several-teams | objectives: 2.1.4 -->
 ## Several teams on one product
 
-If a Scrum Team becomes too large, it should consider reorganizing into **several cohesive Scrum Teams, each focused on the same product**. What they share and what they don't is a favorite subject:
+If a Scrum Team becomes too large, it should consider reorganizing into **several cohesive Scrum Teams that all work on the same product**. What they share and what they don't is a favorite subject:
 
 | Element | One for the product or one per team? | Force in the Guide |
 | --- | --- | --- |

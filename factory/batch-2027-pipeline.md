@@ -21,3 +21,4 @@ Tasks: `python3 factory/wave13_tasks.py <course|questions|cases> <cert>`.
 | A-psm-i | 7 domains, 54 objectives, 14 chapters, our weights |
 | A-terraform-004 | 8 domains, 38 objectives, 12 chapters, our weights, 70 % practice threshold |
 | C-psm-i-2, 3, 4 | 10 chapters, 0 problem; inferences beyond the Guide listed in the reports |
+| C-psm-i-1 | 4 chapters; course complete: 14 chapters, 54/54 objectives, 0 problem |

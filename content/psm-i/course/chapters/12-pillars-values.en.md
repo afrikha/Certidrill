@@ -17,8 +17,6 @@ Transparency  -->  Inspection  -->  Adaptation
 
 So **transparency enables inspection, and inspection enables adaptation**. The order isn't interchangeable, and a question that describes a failure usually asks for the first link that broke. If a team studies a progress report whose figures are false, the root of the problem is transparency, even though the scene takes place during an inspection.
 
-Scrum's events work because they implement the three pillars. The four events contained in the Sprint are formal moments to inspect and adapt, and they are designed to enable the transparency that this requires.
-
 <!-- section: transparency | objectives: 1.2.1 -->
 ## Transparency
 
@@ -68,7 +66,7 @@ The Guide counts in two ways, and both are right: **five events** when the Sprin
 
 How often is enough? The events set a minimum rhythm, not a maximum. Developers often meet during the day to discuss their work in more detail, and an Increment can be examined as soon as it exists. In the other direction, skipping an event removes an opportunity to inspect, even if the team feels that everything is going well.
 
-Who inspects? The people involved in the event: Developers in the Daily Scrum, the Scrum Team with stakeholders in the Sprint Review, the Scrum Team in the Sprint Retrospective. Scrum has no inspector outside the team, and inspection isn't an evaluation of individuals by a manager.
+Who inspects? The people involved in the event: Developers in the Daily Scrum, the Scrum Team with stakeholders in the Sprint Review, the Scrum Team in the Sprint Retrospective. Scrum names no separate inspector or auditor, and inspection isn't an evaluation of individuals by a manager.
 
 > **Exam trap.** The Daily Scrum inspects progress toward the *Sprint Goal*, not the activity of each person and not the Product Goal. A round of reports to the Scrum Master or to a manager is a status meeting, whatever its name.
 
@@ -77,7 +75,7 @@ Who inspects? The people involved in the event: Developers in the Daily Scrum, t
 <!-- section: adaptation | objectives: 1.2.3 -->
 ## Adaptation
 
-Adaptation is required in two cases: an aspect of the **process** goes beyond acceptable limits, or the resulting **product** is unacceptable. What has to be adjusted is then the process being applied or the materials being produced.
+Adaptation is required in two cases: an aspect of the **process** goes beyond acceptable limits, or the resulting **product** is unacceptable. The correction then applies to the way of working or to what is being made.
 
 **How quickly?** As soon as possible, to limit further deviation. The Guide expects a Scrum Team to adapt "the moment it learns anything new through inspection" (The Scrum Guide, 2020). An event is a guaranteed opportunity, not a date to wait for:
 
@@ -129,7 +127,7 @@ When a scenario seems to show two values, look for the emphasis. "The Developers
 <!-- section: values-pillars-trust | objectives: 1.3.2 -->
 ## How the values support the pillars
 
-The values give direction to the team's work, actions and behavior. The decisions made, the steps taken and the way Scrum is used should reinforce them, never undermine them. Team members discover and explore them while working with the events and artifacts; it isn't a charter to sign before the first Sprint.
+The values give direction to the team's work, actions and behavior. Every decision, every step and the use of Scrum itself should make them stronger, not weaker. Team members discover and explore them while working with the events and artifacts; it isn't a charter to sign before the first Sprint.
 
 When the Scrum Team and the people it works with embody these values, the three pillars come to life and **build trust**. The direction matters: values, then living pillars, then trust.
 
@@ -151,9 +149,6 @@ Learn to spot the decisions that weaken the values:
 | Ask the team to hide a serious defect from stakeholders before the Sprint Review | Openness, then transparency | Present the real situation and decide together what to do next |
 | Give each Developer a separate project during the Sprint | Focus | Work together on one Sprint Goal |
 | Lower the Definition of Done for one Sprint to please a customer | Courage, and the transparency of the Increment | Keep it, and renegotiate scope with the Product Owner |
-| Have the Scrum Master correct the Developers' technical choices | Respect for capable people, and self-management | Let the Developers decide how, and coach them if they ask for help |
-
-> **Exam tip.** If the question asks for the best reaction to a conflict or to pressure, eliminate the options that hide information, blame one person or lower quality. The remaining option generally makes the problem visible and leaves the decision with the people who are accountable.
 
 <!-- section: key-points -->
 ## Key points

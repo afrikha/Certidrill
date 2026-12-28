@@ -23,3 +23,5 @@ Check: `CERT=psm-i npx tsx factory/validate.ts --prefix psmi-3b-` → `0 problem
 - Facts must be current on 2026-12-28 (this replaces the dates of the briefs).
 - Never open a practice assessment, sample questions or a third-party question site. If a site refuses access, do not work around it: note it.
 - Write a report `factory/reports/<task id>.md`: unverified facts, doubts, deviations.
+- Read the "beyond the Guide" lists of `factory/reports/C-psm-i-*.md` first: no question may rest on one of those points (who abandons a Product Goal, who decides to release, changing the Sprint length, guests at the Retrospective, ordering criteria...). The right answer always follows from a sentence of the Guide that the explanation names.
+- About one `single` in five is True/False (options `True` and `False`), balanced between the two answers.

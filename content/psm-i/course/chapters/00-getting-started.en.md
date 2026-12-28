@@ -45,7 +45,7 @@ Many popular practices are **not in the Guide**. They can be useful, but Scrum n
 | The three questions of the Daily Scrum | Nothing: Developers choose the structure |
 | Burn-down, burn-up, cumulative flow | Named as optional ways to forecast, which don't replace empiricism |
 
-The following subjects rest on other sources and aren't covered here: Nexus and other scaling frameworks, Evidence-Based Management, Kanban, estimation techniques, facilitation and coaching models, engineering practices. The assessment could touch on some of them. If you want to go further, use the reading that Scrum.org suggests for the assessment.
+The following subjects rest on other sources and aren't covered here: Nexus and other scaling frameworks, Evidence-Based Management, Kanban, estimation techniques, facilitation and coaching models, engineering practices. The assessment could touch on some of them. If you want to go further, start from the areas of study that Scrum.org suggests for the assessment.
 
 Older books and many job descriptions also use the vocabulary of earlier versions of the Guide. Translate it immediately:
 
