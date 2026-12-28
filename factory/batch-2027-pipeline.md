@@ -371,3 +371,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-gh-300-11 | 10 questions, 0 problem |
 | Q-snowpro-core-1b | 47 questions, 0 problem; both tests launched |
 | cism-dr tests | 49 questions; options only 30/49 (61 %); blind check 49/49, 1 ambiguous (clicks-and-reports-fall) rewritten |
+| RW-gh-300-2a | 18 rewritten, 0 problem; both tests launched again on the whole batch |
