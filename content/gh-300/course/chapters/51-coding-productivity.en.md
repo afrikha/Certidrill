@@ -40,7 +40,7 @@ Do not fix other problems; list them at the end.
 
 Common requests: clearer names, guard clauses instead of nested conditions, a long method split into short ones, duplicated logic extracted, a design pattern introduced, data access separated from business rules.
 
-> **Exam trap.** A test that Copilot modified to make it pass proves nothing. After a refactoring, the existing tests must pass **unchanged**. A weakened, skipped or deleted test is a warning sign, not a success.
+> **Exam trap.** A test that Copilot modified to make it pass proves nothing. After a refactoring, the existing tests must pass **unchanged**. A weakened, skipped or deleted test is a warning sign, not a success. A test that failed before and passes afterwards also shows a change in behavior: find out why.
 
 Another classic: merging two functions that look alike. One caller may rely on a different default value or error. Ask Copilot to list the callers and their differences before merging.
 
@@ -107,7 +107,7 @@ signup_date (between 2024-01-01 and 2026-12-31), plan.
 - names with accents, apostrophes and one very long value
 - plan: 70 % free, 25 % pro, 5 % enterprise
 - 5 % of the rows without a country
-- fixed random seed, so that each run gives the same file
+- fixed random seed, so that each run gives the same file (it doesn't cover the current date or a random identifier such as `uuid4()`: fix those too)
 ```
 
 | Quality | How to obtain it |

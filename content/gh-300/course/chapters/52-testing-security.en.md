@@ -32,7 +32,7 @@ If the generated tests are wrong, give **examples of inputs and expected outputs
 | Dependencies | Replaced by mocks | Real ones, or a mock for the external system at the edge |
 | Prompt must say | The function and its cases | Which components interact and what the exchange must look like |
 
-A **mock** replaces a database, a mail server or a paid API, so that the test is fast, repeatable and without side effects. It also records the calls, which lets you verify the interaction:
+A **mock** replaces a database, a mail server or a paid API, so that the test is fast, repeatable and without side effects. It also records the calls, which lets you verify the interaction. Create a new mock in each test: a shared one keeps the calls of the test before. For example:
 
 ```python
 from unittest.mock import Mock
@@ -143,9 +143,9 @@ Copilot Chat isn't a full security analysis. Its answers vary, it may miss a fla
 | Understand a finding, or correct the code you are writing | Copilot Chat |
 | Get comments on a pull request before the human review | Copilot code review |
 
-**Copilot Autofix** proposes a code change for a supported code scanning alert. It's on by default where CodeQL runs, for public repositories, and for private or internal ones with a GitHub Code Security license; an administrator can disable it. The suggestion may be partial, may change the behavior or may add a dependency that you must check. A separate feature, agentic autofix, assigns alerts to Copilot, which investigates and opens a pull request; an organization must enable it.
+**Copilot Autofix** proposes a code change for a supported code scanning alert. It's on by default where CodeQL runs, for public repositories, and for private or internal ones with a GitHub Code Security license; an administrator can disable it. The suggestion may be partial, may change the behavior or may add a dependency that you must check. A separate feature, agentic autofix, assigns alerts to Copilot, which investigates and opens a pull request. An organization must enable it; for an eligible public repository of a personal account, its administrator does.
 
-**Copilot cloud agent** checks its own work before it finishes a pull request: CodeQL on the code, the GitHub Advisory Database for new dependencies, and secret scanning. These checks don't require a security license. They don't replace your review.
+**Copilot cloud agent** checks its own work before it finishes a pull request: CodeQL on the code, the GitHub Advisory Database for new dependencies (malware, and vulnerabilities rated High or Critical), and secret scanning. These checks don't require a security license. They don't replace your review.
 
 The safe order is:
 

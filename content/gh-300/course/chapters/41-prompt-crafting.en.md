@@ -60,7 +60,7 @@ Copilot doesn't read everything. What it considers depends on where you work:
 
 | Surface | Considered without a request | How to add or steer |
 | --- | --- | --- |
-| Inline suggestions | Code around the cursor, current file, open files | Open relevant files, close the others; write imports and comments first |
+| Inline suggestions | Code around the cursor, current file, open files | Open relevant files, close the others; write imports and comments first. In VS Code, custom instructions don't apply to these suggestions |
 | Chat in the IDE | Open file or selection, conversation history, repository instructions | Select code; attach files or folders; `#` to reference an item |
 | Copilot Chat on GitHub | The page, repository or conversation you are in | `@` to attach files, issues, pull requests, repositories |
 | GitHub Copilot CLI | The working directory, instructions, session history | `@path` for a file, `#number` for an issue or a pull request |

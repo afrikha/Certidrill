@@ -549,3 +549,6 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-cisa-51 | 10 questions, 0 problem |
 | QZ-pmp-31 | 10 questions, 0 problem |
 | QZ-pmp-32 | 10 questions, 0 problem |
+| QZ-cisa-53 | 10 questions, 0 problem |
+| QZ-cisa-54 | 10 questions, 0 problem |
+| QZ-pmp-33 | 10 questions, 0 problem |

@@ -109,7 +109,7 @@ The names of commands differ between surfaces:
 
 | Surface | New conversation | Go back |
 | --- | --- | --- |
-| Copilot CLI | `/clear` or `/new` | `/undo` or `/rewind`: the conversation alone, or the conversation and the files |
+| Copilot CLI | `/clear` or `/new` | `/undo` or `/rewind`: the conversation alone, or the conversation and the files. The part removed is lost for good; `/fork` first keeps a copy. For a quick side question, `/btw` answers without adding to the history |
 | VS Code | **New Chat** or `/clear` | **Restore Checkpoint** on an earlier request |
 | Copilot Chat on GitHub | `/new` | `/clear` empties the conversation |
 
