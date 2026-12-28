@@ -252,3 +252,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | BV-cism-1 | 150 answers received |
 | BV-cism | 599/600 confirmed, 1 ambiguous; reviewers opened only their own file |
 | Q-gh-900-2a, 2b | 31 + 28 questions, 0 problem |
+| Q-gh-900-3a | 31 questions, 0 problem |
+| CISM options-only test | 117/120 found without the stem: distractors too weak; baseline being measured |
