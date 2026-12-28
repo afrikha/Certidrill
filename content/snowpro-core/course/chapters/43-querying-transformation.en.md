@@ -124,7 +124,7 @@ A **multi-table INSERT** reads the source once and writes to several tables. `IN
 | --- | --- |
 | A DDL statement runs (`CREATE TABLE`, `ALTER`...) | The transaction is **committed** first, then the DDL runs in a transaction of its own |
 | One DML statement fails | Only that statement is undone. The transaction stays open, and `COMMIT` saves the others |
-| `ROLLBACK` | Everything since `BEGIN`, or since the last DDL, is undone |
+| `ROLLBACK` | Everything since `BEGIN` is undone. If a DDL statement has run in between, the transaction is already closed: with autocommit on, there is nothing left to undo |
 | The session ends without `COMMIT` | The transaction is rolled back |
 
 The isolation level is **read committed**: a statement sees what was committed before it started. Two identical queries in one transaction can therefore differ if another session commits in between. `UPDATE`, `DELETE` and `MERGE` lock the resources they change, and a waiting statement gives up after `LOCK_TIMEOUT`, 12 hours by default.
