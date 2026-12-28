@@ -382,3 +382,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | gh200-1c tests (2) | options only 25/36 (69 %, was 92 %); blind check 48/48, 1 doubt settled for the key by the GitHub changelog |
 | Q-snowpro-core-1c | 49 questions, 0 problem; both tests launched |
 | Q-pmp-1b | 50 questions, 0 problem; both tests launched |
+| snowprocore-1c tests | options only 16/38 (42 %); blind check 49/49, 1 doubt settled for the key by Snowflake Docs |
+| Q-cisa-1b | 48 questions, 0 problem; both tests launched |
