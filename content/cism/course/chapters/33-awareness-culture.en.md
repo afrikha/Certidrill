@@ -57,7 +57,7 @@ Good practice for a sound measure:
 - **Look at trends by group**, to direct the next effort, rather than at individuals to find someone to blame.
 - **Allow time.** A behavior does not change in the week after a poster.
 
-**Phishing simulations** deserve care. The click rate alone is a poor measure: it varies with the difficulty of the message, and nobody recognizes every attempt. The **reporting rate** and the **time to the first report** say more, because one fast report allows the security team to protect everyone else. Prepare the exercise with human resources and legal, tell staff that such exercises take place, use the results to help, and do not punish. The UK's NCSC warns that punishing people for clicking erodes trust and makes them hide real mistakes.
+**Phishing simulations** deserve care. The click rate alone is a poor measure: it varies with the difficulty of the message, and nobody recognizes every attempt. The **reporting rate** and the **time to the first report** say more, because one fast report allows the security team to protect everyone else. Prepare the exercise with human resources and legal, tell staff that such exercises take place, use the results to help, and do not punish. The UK's NCSC warns that punishing people for clicking erodes trust and makes them hide real mistakes. It also considers simulations overemphasized: no training teaches people to spot every message, so technical filters, easy reporting and a quick response must share the work.
 
 | Fact in the stem | Reading |
 | --- | --- |
