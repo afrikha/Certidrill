@@ -1,0 +1,471 @@
+chapter: 12-jobs-steps-commands
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-12-01
+    objective: "1.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow with `on: push` has one job. Its steps compile an application, test it, then publish it. The developers want every pushed branch to be compiled and tested, but only `main` to be published.
+
+        What should you add?
+    body:
+      options:
+        - { id: a, text: { en: "`branches: [main]` under the `push` event" } }
+        - { id: b, text: { en: "`if: github.ref == 'refs/heads/main'` on the job" } }
+        - { id: c, text: { en: "`if: github.ref == 'refs/heads/main'` on the last step" } }
+        - { id: d, text: { en: "`continue-on-error: true` on the last step" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A condition on a step skips that step and leaves the rest of the job unchanged. On other branches, the job still compiles and tests the application, and only the publication is skipped.
+      options:
+        a: { en: "This filter suits a workflow that concerns only `main`. Here, a push to another branch would start no run, so nothing would be tested." }
+        b: { en: "This would skip the whole job on the other branches, including the compilation and the tests." }
+        d: { en: "This accepts a failure of the publication. It doesn't prevent the step from running on the other branches." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-12-02
+    objective: "1.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow has two jobs, `test` and `deploy`. The six steps of `test` need the environment variable `PAYMENT_MODE` with the value `mock`. The scripts of `deploy` must not find this variable in their environment. You want to write the value once.
+
+        Where should you define `PAYMENT_MODE`?
+    body:
+      options:
+        - { id: a, text: { en: "In an `env` block at the top level of the workflow" } }
+        - { id: b, text: { en: "In an `env` block on the job `test`" } }
+        - { id: c, text: { en: "In an `env` block on the first step of `test`" } }
+        - { id: d, text: { en: "In a configuration variable of the repository" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An `env` block on a job applies to all the steps of this job and to no other job. One line is enough for the six steps, and `deploy` doesn't receive the variable.
+      options:
+        a: { en: "This is the right level when all the jobs of the file need the value. Here, `deploy` would receive it too." }
+        c: { en: "A variable defined on a step exists only while this step runs, so the other five steps wouldn't have it." }
+        d: { en: "This is useful to share a value between several workflows. It isn't an environment variable: a step gets it only if the workflow reads it from the `vars` context." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Variables reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/variables
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-12-03
+    objective: "1.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a job, the step `Send coverage` calls an external website that is often unavailable. It is followed by the step `Package`, which has no condition. When `Send coverage` is the only step that fails, `Package` must run and the job must be successful.
+
+        What should you add?
+    body:
+      options:
+        - { id: a, text: { en: "`continue-on-error: true` on the step `Send coverage`" } }
+        - { id: b, text: { en: "`continue-on-error: true` on the job that contains the two steps" } }
+        - { id: c, text: { en: "`if: ${{ !cancelled() }}` on the step `Package`" } }
+        - { id: d, text: { en: "`timeout-minutes: 2` on the step `Send coverage`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          On a step, `continue-on-error: true` prevents the failure of this step from making the job fail. The job is still considered successful, so `Package` starts normally. A failure of any other step still fails the job.
+      options:
+        b: { en: "On a job, this key lets the run pass although the job failed. Inside the job, `Package` would still be skipped." }
+        c: { en: "`Package` would run, but the job would still end as failed because of `Send coverage`." }
+        d: { en: "This limits the time lost when the website doesn't answer. A step that reaches its limit isn't successful, so `Package` would still be skipped." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-12-04
+    objective: "1.2.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        This job prints `Region: north` on Ubuntu, but only `Region:` on Windows:
+
+        ```yaml
+        jobs:
+          show:
+            strategy:
+              matrix:
+                os: [ubuntu-24.04, windows-2025]
+            runs-on: ${{ matrix.os }}
+            env:
+              REGION: north
+            steps:
+              - run: echo "Region: $REGION"
+        ```
+
+        Which two changes make the step print the value on both systems? (Choose two.)
+
+        Each correct answer presents a complete solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Move the `env` block from the job to the step." } }
+        - { id: b, text: { en: "Add `shell: bash` to the step." } }
+        - { id: c, text: { en: "Replace `$REGION` with `$env:REGION`." } }
+        - { id: d, text: { en: "Add `shell: pwsh` to the step." } }
+        - { id: e, text: { en: "Replace `$REGION` with `${{ env.REGION }}`." } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The default shell is Bash on Ubuntu and PowerShell on Windows, where `$REGION` is a PowerShell variable that doesn't exist. With `shell: bash`, both systems read the environment variable with the same syntax. With `${{ env.REGION }}`, the value is written into the script before any shell starts, so the shell no longer matters.
+      options:
+        a: { en: "The variable is already defined on both systems. The problem is the way in which the shell reads it, not the level of `env`." }
+        c: { en: "This is the PowerShell syntax. It corrects the Windows job, but Bash doesn't read it as the variable `REGION` on Ubuntu." }
+        d: { en: "PowerShell would then run on both systems, and `$REGION` would be empty on both. This change works only together with `$env:REGION`." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Variables reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/variables
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-12-05
+    objective: "1.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a workflow, `deploy` has `needs: test`, and `rollback` has `needs: deploy`. The job `rollback` restores the previous version. It must run when the deployment has started and failed. It must not run when `deploy` was skipped because the tests failed.
+
+        Which condition should you set on `rollback`?
+    body:
+      options:
+        - { id: a, text: "`if: ${{ failure() }}`" }
+        - { id: b, text: "`if: ${{ failure() && needs.deploy.result == 'skipped' }}`" }
+        - { id: c, text: "`if: ${{ always() && needs.deploy.result != 'success' }}`" }
+        - { id: d, text: "`if: ${{ failure() && needs.deploy.result == 'failure' }}`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          On a job, `failure()` is true as soon as any ancestor failed, so it doesn't say which one. The result of `deploy` makes the difference: it is `failure` when the deployment failed, and `skipped` when the tests stopped the chain.
+      options:
+        a: { en: "This suits an alert about the whole chain. Here, it is also true when `test` fails, although nothing was deployed." }
+        b: { en: "This selects the opposite case: the tests failed, and `deploy` didn't start." }
+        c: { en: "A skipped or cancelled deployment isn't a success either, so `rollback` would also run after a failure of the tests." }
+    references:
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-12-06
+    objective: "1.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A step on an Ubuntu runner must check all the files of `config/` with `check.sh`, which returns a non-zero exit code for an invalid file. In a run with three invalid files, the developers must see three error annotations, one on each file, and the step must fail.
+
+        Which script should the step run?
+    body:
+      options:
+        - id: a
+          text:
+            en: |-
+              ```bash
+              for f in config/*.json; do
+                ./check.sh "$f" || {
+                  echo "::error file=$f::Invalid file"
+                  exit 1
+                }
+              done
+              ```
+        - id: b
+          text:
+            en: |-
+              ```bash
+              bad=0
+              for f in config/*.json; do
+                ./check.sh "$f" || bad=1
+              done
+              if [ "$bad" -eq 1 ]; then
+                echo "::error::Invalid files in config"
+                exit 1
+              fi
+              ```
+        - id: c
+          text:
+            en: |-
+              ```bash
+              bad=0
+              for f in config/*.json; do
+                ./check.sh "$f" || {
+                  echo "::error file=$f::Invalid file"
+                  bad=1
+                }
+              done
+              exit "$bad"
+              ```
+        - id: d
+          text:
+            en: |-
+              ```bash
+              bad=0
+              for f in config/*.json; do
+                ./check.sh "$f" || {
+                  echo "::error file=$f::Invalid file"
+                  bad=1
+                }
+              done
+              echo "invalid=$bad" >> "$GITHUB_OUTPUT"
+              ```
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `error` command creates the annotation, and the exit code of the script decides the result of the step: the two must be handled separately. The script annotates each invalid file, remembers that a problem occurred, and returns a non-zero code only after the loop.
+      options:
+        a: { en: "`exit 1` inside the loop ends the script at the first invalid file. The step fails, but the run shows one annotation instead of three." }
+        b: { en: "The step fails after all the checks, but there is a single annotation, and it isn't attached to the invalid files." }
+        d: { en: "The three annotations appear, but the last command succeeds, so the step is green. A later step would have to read the output and fail." }
+    references:
+      - title: Workflow commands for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-12-07
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A job has three steps without any condition: `Lint` (with `id: lint`), `Test` and `Package`, in this order. The team wants this behavior:
+
+        - after a failure of `Lint`, `Test` and `Package` still run, and the job ends as failed;
+        - after a failure of `Test`, `Package` doesn't run.
+
+        What should you do?
+    body:
+      options:
+        - id: a
+          text:
+            en: |-
+              Set `continue-on-error: true` on `Lint`, and add a last step that runs `exit 1` with `if: steps.lint.outcome == 'failure'`.
+        - id: b
+          text:
+            en: |-
+              Set `continue-on-error: true` on `Lint`, and add a last step that runs `exit 1` with `if: steps.lint.conclusion == 'failure'`.
+        - id: c
+          text:
+            en: |-
+              Set `if: ${{ !cancelled() }}` on `Test` and on `Package`, and leave `Lint` without `continue-on-error`.
+        - id: d
+          text:
+            en: |-
+              Set `if: ${{ !cancelled() }}` on `Test`, and leave `Lint` and `Package` as they are.
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `continue-on-error: true`, a failure of `Lint` doesn't fail the job, so the next steps keep their default condition: both run, and `Package` is still skipped if `Test` fails. `outcome` keeps the real result of `Lint`, and the last step uses it to fail the job at the end.
+      options:
+        b: { en: "`conclusion` is the result after `continue-on-error` is applied. It is `success` here, so the last step never runs and the job is green." }
+        c: { en: "Both steps run after a failure of `Lint`, and the job fails. However, `Package` would also run after a failure of `Test`." }
+        d: { en: "`Test` runs after a failure of `Lint`, but the job is already failing, so the implicit `success()` of `Package` is false and this step is skipped." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-12-08
+    objective: "1.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A job contains these steps. The first one succeeds. A user then cancels the run while `integration.sh` is running.
+
+        ```yaml
+        steps:
+          - id: start
+            run: ./start-environment.sh
+          - run: ./integration.sh
+          - name: Stop environment
+            if: steps.start.outcome == 'success'
+            run: ./stop-environment.sh
+          - name: Upload logs
+            if: ${{ always() }}
+            run: ./upload-logs.sh
+          - name: Publish report
+            if: ${{ !cancelled() }}
+            run: ./publish.sh
+          - name: Post message
+            if: ${{ failure() || cancelled() }}
+            run: ./post.sh
+          - name: Open issue
+            if: ${{ failure() }}
+            run: ./open-issue.sh
+        ```
+
+        Which two steps still run after the cancellation? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`Stop environment`" }
+        - { id: b, text: "`Upload logs`" }
+        - { id: c, text: "`Publish report`" }
+        - { id: d, text: "`Post message`" }
+        - { id: e, text: "`Open issue`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          When a run is cancelled, GitHub evaluates the conditions of the unfinished steps again and runs those that are true. `always()` is true in every case, and `cancelled()` is true here, which is enough for the condition of `Post message`.
+      options:
+        a: { en: "The comparison is true, but the condition contains no status function, so GitHub adds `success()`. This is false after a cancellation, and the environment isn't stopped." }
+        c: { en: "`!cancelled()` accepts a success and a failure. It is false precisely when the run is cancelled." }
+        e: { en: "`failure()` is true when a previous step failed. An interrupted step is cancelled, not failed." }
+    references:
+      - title: Workflow cancellation reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-12-09
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A workflow has these nine jobs:
+
+        | Job | `needs` | `if` |
+        | --- | --- | --- |
+        | `build` | | |
+        | `unit` | `build` | |
+        | `browser` | `build` | |
+        | `package` | `unit` | |
+        | `publish` | `[package, browser]` | |
+        | `notify` | `publish` | `failure()` |
+        | `explain` | `publish` | `needs.publish.result == 'skipped'` |
+        | `restore` | `publish` | `failure() && needs.publish.result == 'failure'` |
+        | `archive` | `publish` | `${{ !cancelled() }}` |
+
+        In a run that nobody cancels, `browser` fails. Every other job that starts succeeds. Which three of these jobs run? (Choose three.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "`package`" }
+        - { id: b, text: "`publish`" }
+        - { id: c, text: "`notify`" }
+        - { id: d, text: "`explain`" }
+        - { id: e, text: "`restore`" }
+        - { id: f, text: "`archive`" }
+    answer: { optionIds: [a, c, f] }
+    explanation:
+      correct:
+        en: |
+          `package` depends only on `unit` and `build`, which succeeded. `publish` is skipped because `browser` failed. For `notify`, `failure()` is true because `browser` is an ancestor. For `archive`, `!cancelled()` replaces the default check, so the skipped dependency doesn't matter.
+      options:
+        b: { en: "It has no condition, so all the jobs of its `needs` list must succeed. `browser` failed, and `publish` is skipped." }
+        d: { en: "The comparison is true, but it contains no status function. The implicit `success()` is false after a failure in the chain, so the job is skipped." }
+        e: { en: "`failure()` is true, but `publish` never started: its result is `skipped`, not `failure`." }
+    references:
+      - title: Using jobs in a workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-12-10
+    objective: "1.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team looks at one job, `gate`, to know whether a commit is good. `gate` must run in each run. It must be green when `unit` and `browser` have both succeeded, and red in the other cases, for example when `browser` is skipped by its own condition. Today, `gate` is always green:
+
+        ```yaml
+        gate:
+          needs: [unit, browser]
+          if: ${{ always() }}
+          runs-on: ubuntu-latest
+          steps:
+            - run: echo "Checks finished"
+        ```
+
+        Which step should you add at the end of `gate`?
+    body:
+      options:
+        - id: a
+          text:
+            en: |-
+              ```yaml
+              - if: needs.unit.result == 'failure' || needs.browser.result == 'failure'
+                run: exit 1
+              ```
+        - id: b
+          text:
+            en: |-
+              ```yaml
+              - if: needs.unit.result != 'success' || needs.browser.result != 'success'
+                run: exit 1
+              ```
+        - id: c
+          text:
+            en: |-
+              ```yaml
+              - if: failure() && (needs.unit.result != 'success' || needs.browser.result != 'success')
+                run: exit 1
+              ```
+        - id: d
+          text:
+            en: |-
+              ```yaml
+              - if: always() && needs.unit.result != 'success' && needs.browser.result != 'success'
+                run: exit 1
+              ```
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `always()` makes the job run, but its result then depends only on its own steps. The new step must fail as soon as one result isn't `success`, which covers `failure`, `cancelled` and `skipped`. The implicit `success()` on a step looks at the previous steps of `gate`, and these have succeeded, so the condition needs no status function.
+      options:
+        a: { en: "This would be right if a skipped job were acceptable. Here, `gate` would stay green when `browser` is skipped and `unit` succeeds." }
+        c: { en: "On a step, `failure()` looks at the previous steps of the same job. The `echo` step succeeded, so the condition is false and `gate` stays green, for example when `browser` is skipped." }
+        d: { en: "With `&&`, both jobs must be unsuccessful. `gate` would stay green when only one of them fails or is skipped." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
