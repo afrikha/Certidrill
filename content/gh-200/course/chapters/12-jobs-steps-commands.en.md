@@ -93,21 +93,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - run: ./build.sh
   test:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - run: ./test.sh
   lint:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - run: ./lint.sh
   deploy:
     needs: [test, lint]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - run: ./deploy.sh
   report:
     needs: [build, test, lint, deploy]
@@ -117,13 +121,13 @@ jobs:
       - run: echo "Tests ended with ${{ needs.test.result }}"
 ```
 
-| Situation on `main` | `build` | `test` | `lint` | `deploy` | `report` |
+| Situation | `build` | `test` | `lint` | `deploy` | `report` |
 | --- | --- | --- | --- | --- | --- |
-| Everything passes | Success | Success | Success | Runs | Runs |
-| `build` fails | Failure | Skipped | Success | Skipped | Runs |
-| `test` fails | Success | Failure | Success | Skipped | Runs |
-| `lint` fails | Success | Success | Failure | Skipped | Runs |
-| Everything passes, but on another branch | Success | Success | Success | Skipped | Runs |
+| Push to `main`, everything passes | Success | Success | Success | Runs | Runs |
+| Push to `main`, `build` fails | Failure | Skipped | Success | Skipped | Runs |
+| Push to `main`, `test` fails | Success | Failure | Success | Skipped | Runs |
+| Push to `main`, `lint` fails | Success | Success | Failure | Skipped | Runs |
+| Push to another branch, everything passes | Success | Success | Success | Skipped | Runs |
 
 `lint` has no `needs`: it starts at the same time as `build`, and nothing that happens to `build` changes its result.
 
@@ -209,6 +213,7 @@ A step sends instructions to the runner in two ways: a line in a special format 
 
 ```yaml
 steps:
+  - uses: actions/checkout@v6
   - id: version
     run: |
       v=$(cat VERSION)
@@ -220,7 +225,7 @@ steps:
     run: echo "$NUMBER and $APP_VERSION"
 ```
 
-The first step prints an empty value for `APP_VERSION`; the second one prints the version twice.
+The step `version` prints an empty value for `APP_VERSION`; the next one prints the version twice.
 
 A value of several lines needs a delimiter:
 

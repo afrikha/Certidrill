@@ -118,7 +118,7 @@ SHOW BACKUPS IN BACKUP SET orders_bk;           -- find the backup_id
 CREATE TABLE orders_restored FROM BACKUP SET orders_bk IDENTIFIER '<backup_id>';
 ```
 
-You can't query a backup: you restore it as a **new object**, with a new name.
+To use the data of a backup, you restore it as a **new object**, with a new name.
 
 Backups exist in all editions. Two protections need **Business Critical** or higher:
 

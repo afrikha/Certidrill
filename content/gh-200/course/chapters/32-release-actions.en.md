@@ -13,7 +13,7 @@ Once an action works, three decisions remain: where it lives, how others find it
 
 A dedicated repository is the recommended home of an action that others use. It has its own tags and releases, a smaller code base and its own issues. An action in a subfolder of another repository also works, with `org/repo/path/to/action@ref`, but its versions are then those of the whole repository.
 
-An action in a repository that holds several of them can't be versioned alone: the tag applies to every folder. If two actions have different release rhythms, give them two repositories.
+A tag applies to the whole repository, so several actions in one repository share their versions. If two actions have different release rhythms, give them two repositories.
 
 > **Exam trap.** GitHub Marketplace isn't an access control. A public action can be used without being listed, and a private action can't be listed. "Share it with the company without making it public" always means a private or internal repository and its Access setting.
 
@@ -38,7 +38,7 @@ The listing is created **from a release**:
 
 1. Open `action.yml` on GitHub and choose **Draft a release** in the banner.
 2. Select **Publish this Action to the GitHub Marketplace**. The check box is disabled while the agreement isn't accepted.
-3. Correct what the metadata check reports, such as a name already taken, a missing description or an unknown icon.
+3. Correct in the metadata file what the page reports as an error, for example a name already taken.
 4. Choose a primary category and, if useful, a second one.
 5. Type the version tag and the title, then publish the release.
 

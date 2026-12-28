@@ -163,7 +163,7 @@ What immutability doesn't change:
 <!-- section: editor-tooling | objectives: 1.2.12 -->
 ## Catching errors before the push
 
-GitHub creates a **failed run for every push** while `.github/workflows` contains an invalid file. The GitHub Actions extension for Visual Studio Code finds most of these errors while you type:
+GitHub creates a **failed run for every new commit** while `.github/workflows` contains an invalid file. The GitHub Actions extension for Visual Studio Code finds most of these errors while you type:
 
 | Feature | What it catches or offers |
 | --- | --- |

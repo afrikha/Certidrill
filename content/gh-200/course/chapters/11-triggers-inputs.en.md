@@ -39,6 +39,7 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - env:
           SITE: ${{ github.event.client_payload.site }}
         run: ./refresh.sh "$SITE"
@@ -137,9 +138,10 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - run: ./comment.sh
+      - run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Tests passed"
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
 ```
 
 As soon as one permission is named, **all the others become `none`**. Here the job `comment` can't read the repository: with a checkout step in a private repository, it would also need `contents: read`.
@@ -180,6 +182,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.target }}
     steps:
+      - uses: actions/checkout@v6
       - env:
           LEVEL: ${{ inputs.log_level }}
         run: ./deploy.sh --log "$LEVEL"
@@ -222,6 +225,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v6
       - env:
           KEY: ${{ secrets.deploy_key }}
           REGION: ${{ inputs.region }}

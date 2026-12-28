@@ -176,7 +176,7 @@ jobs:
 
 A GitHub App is the better choice for automation: fine-grained permissions, short-lived tokens, and no link with one person who may leave. `workflow_dispatch` and `repository_dispatch` are exceptions to the "no new run" rule: they always start a run. A pull request opened with the token gets runs that wait for approval by someone with write access.
 
-> **Exam trap.** The error `Resource not accessible by integration` means that a permission is missing, not that the token has expired. Add the one permission needed to the job, rather than a personal access token with broad rights.
+> **Exam trap.** The error `Resource not accessible by integration` usually means that a permission is missing, not that the token has expired. Add the one permission needed to the job, rather than a personal access token with broad rights.
 
 <!-- section: openid-connect | objectives: 5.1.5 -->
 ## OpenID Connect instead of stored cloud keys
@@ -224,7 +224,7 @@ Other claims allow finer conditions: `repository_id`, `repository_visibility`, `
 | Symptom | Probable cause |
 | --- | --- |
 | No token can be requested | `id-token: write` is missing |
-| Checkout fails after OIDC was added | `contents: read` is missing, since unlisted permissions became `none` |
+| Checkout of a private repository fails after OIDC was added | `contents: read` is missing, since unlisted permissions became `none` |
 | The cloud refuses after `environment` was added to the job | The subject changed from `ref:...` to `environment:...` |
 | Any branch can deploy | The condition ends with a wildcard, or covers the repository only |
 

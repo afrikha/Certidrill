@@ -1,4 +1,4 @@
-This chapter covers the SQL that turns loaded data into usable tables: JSON, ranking, sampling, merging, functions and procedures. Questions often show a short statement and ask what it returns, why it fails, or which object to create.
+This chapter covers the SQL that turns loaded data into usable tables: JSON, ranking, sampling, merging, functions and procedures. Questions often show a statement and ask what it returns, why it fails, or which object to create.
 
 <!-- section: semi-structured | objectives: 4.3.1 -->
 ## Paths, casts and FLATTEN
@@ -51,7 +51,7 @@ A **window function** computes over a group of rows but keeps each row, unlike `
 
 `SUM(amount) OVER (PARTITION BY region ORDER BY sold_at)` is a running total, because an `ORDER BY` in the window makes the default frame stop at the current row. Without that `ORDER BY`, each row gets the total of the region.
 
-**QUALIFY** filters on the result of a window function, as `HAVING` does for `GROUP BY`. It removes the need for a subquery. The classic use is to keep the latest version of each record:
+**QUALIFY** filters on the result of a window function, as `HAVING` does for `GROUP BY`. The classic use is to keep the latest version of each record:
 
 ```sql
 SELECT *
@@ -198,7 +198,7 @@ It isn't a separate object with its own privileges: access to the stage decides.
 | **File** | `BUILD_STAGE_FILE_URL` | Doesn't expire | A role with `READ` (internal) or `USAGE` (external) on the stage |
 | **Pre-signed** | `GET_PRESIGNED_URL` | 1 hour by default, up to 7 days | Anyone who has the link, without signing in to Snowflake |
 
-Choose the pre-signed URL for a report or an application with no Snowflake login, the scoped URL to give access through a view without opening the stage, and the file URL for custom applications whose role can read the stage.
+Choose the pre-signed URL for readers with no Snowflake login, the scoped URL to give access through a view without opening the stage, and the file URL for applications whose role can read the stage.
 
 <!-- section: key-points -->
 ## Key points

@@ -223,3 +223,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | C-snowpro-core-1 | chapters 00, 11, 12, 13 written, 0 problem |
 | C-snowpro-core-3 | chapters 31, 32, 33, 41 written, 0 problem |
 | C-snowpro-core-2 | chapters 14, 21, 22, 23 written, 27/27 objectives, 0 problem |
+| C-gh-200-1 | chapters 00, 11, 12, 13 written, 0 problem |
+| C-snowpro-core-4 | chapters 42, 43, 51, 52 written, 18/18 objectives, 0 problem; SnowPro Core course complete |

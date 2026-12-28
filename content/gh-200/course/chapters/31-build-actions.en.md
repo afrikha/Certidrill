@@ -126,7 +126,7 @@ runs:
   post: dist/cleanup.js
 ```
 
-**Docker container.** `image: Dockerfile` builds the image at each use; `image: docker://ghcr.io/...` pulls a ready image, which saves the build. Inputs are handed over with `args`:
+**Docker container.** `image: Dockerfile` builds the image in every job that uses the action; `image: docker://ghcr.io/...` pulls a ready image, which saves the build. Inputs are handed over with `args`:
 
 ```yaml
 name: Lint policies

@@ -96,7 +96,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-      - run: npm test
+      - run: npm ci && npm test
       - if: ${{ matrix.coverage }}
         run: npm run coverage
 ```
@@ -122,7 +122,7 @@ A later entry can overwrite a key that an earlier `include` added, never an orig
 
 > **Exam trap.** YAML reads `3.10` as the number 3.1. Put quotes around versions: `python: ['3.9', '3.10']`.
 
-A matrix can also be computed. A first job writes a JSON list to an output, and the next one uses `matrix: { version: ${{ fromJSON(needs.plan.outputs.versions) }} }`. The `strategy` key can read `github`, `needs`, `vars` and `inputs`, but not `env` or `secrets`.
+A matrix can also be computed. A first job writes a JSON list to an output, and the next one defines the axis with `version: ${{ fromJSON(needs.plan.outputs.versions) }}`. The `strategy` key can read `github`, `needs`, `vars` and `inputs`, but not `env` or `secrets`.
 
 <!-- section: matrix-failures | objectives: 1.2.5 -->
 ## Failures and parallelism in a matrix
@@ -153,6 +153,7 @@ jobs:
           - version: '3.14'
             experimental: true
     steps:
+      - uses: actions/checkout@v6
       - run: ./test.sh "${{ matrix.version }}"
 ```
 
@@ -209,7 +210,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - run: npm test
+      - run: npm ci && npm test
 ```
 
 > **Exam tip.** Reducing `max-parallel` spreads the jobs over time. It doesn't reduce the number of jobs or of minutes.
@@ -258,13 +259,13 @@ jobs:
     steps:
       - &checkout
         uses: actions/checkout@v6
-      - run: npm test
+      - run: npm ci && npm test
   e2e:
     runs-on: ubuntu-latest
     env: *test_env
     steps:
       - *checkout
-      - run: npm run e2e
+      - run: npm ci && npm run e2e
 ```
 
 The job `e2e` receives exactly the two variables and the same checkout step, as if you had copied them.
