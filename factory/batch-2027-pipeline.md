@@ -319,3 +319,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-4b tests | options only 20/45; blind check 45/45 |
 | RW-gh-300-4 | launched |
 | RW-cism-2c | 27 rewritten, 0 problem; difficulty 6/13/8; both tests launched |
+| Q-gh-300-5a | 40 questions, 0 problem; both tests launched |
