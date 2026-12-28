@@ -273,3 +273,7 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-gh-300-1a | 39 of 48 rewritten, 0 problem; both tests launched |
 | Q-gh-200-2b | 40 questions, 0 problem |
 | RW-gh-300-1a options-only test | 12/36 found without the stem (29/36 before): method validated, 11 CISM rewrites queued, RW-cism-1a launched |
+| Q-gh-300-2b | 54 questions, 0 problem; chapter 23 to review (Local mode deprecated in VS Code) |
+| BV gh300-1a rewritten | 48/48 confirmed, 0 ambiguous |
+| Q-gh-900-6a | 35 questions, 0 problem |
+| Q-gh-300-2c | 42 questions, 0 problem; five questions on prompt files to recheck in February 2027 |
