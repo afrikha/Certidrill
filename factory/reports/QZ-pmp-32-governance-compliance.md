@@ -40,7 +40,7 @@
 - 06: Praxis (assurance) supports checking that procedures are suitable and applied; it doesn't use the word "finding".
 
 ## Comparison with the bank
-- The 50 questions of 3.2.x were read in full (stem, options, key); the others were searched by keyword only. Close, but on another decision: 01 and pmp-3b-the-color-of-march (color of a report); 02 and pmp-3b-five-changes-since-the-opinion; 03 and pmp-3b-a-wrong-figure-before-a-vote (correction before a decision); 06 and pmp-3b-a-check-at-each-delivery (proof that an action is applied, not that it works); 07 and pmp-3b-four-files-to-send; 10 and pmp-3b-nine-refusals-out-of-twenty.
+- The 50 questions of 3.2.x and pmp-3a-still-above-the-limit were read (stem, options, key); the others were searched by keyword only. Close, but on another decision: 01 and pmp-3b-the-color-of-march (color of a report); 02 and pmp-3b-five-changes-since-the-opinion; 03 and pmp-3b-a-wrong-figure-before-a-vote (correction before a decision); 06 and pmp-3b-a-check-at-each-delivery (proof that an action is applied, not that it works); 07 and pmp-3b-four-files-to-send; 10 and pmp-3b-nine-refusals-out-of-twenty.
 - Chapter 32 links to `www.acquisition.gov/far/3.101-1`: check this link (overhaul of FAR, BRIEF-2027B rule 18). No question depends on it. No other error found in the chapter or in the questions read.
 
 ## Sources

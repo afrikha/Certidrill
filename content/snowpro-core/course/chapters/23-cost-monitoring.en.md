@@ -79,7 +79,7 @@ What a resource monitor **cannot** do:
 <!-- section: budgets | objectives: 2.4.3 -->
 ## Budgets: follow everything, serverless included
 
-A **budget** sets a monthly spending limit in credits and warns when the **forecast** says the limit will be exceeded.
+A **budget** sets a monthly spending limit in credits and warns when the **forecast** says the limit will be exceeded, by default from 110 % of the limit. You can change this threshold.
 
 | | Resource monitor | Budget |
 | --- | --- | --- |

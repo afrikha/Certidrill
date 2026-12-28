@@ -176,7 +176,7 @@ The **Trust Center**, in Snowsight, evaluates the security of the account with *
 | CIS Benchmarks | The account settings against the CIS recommendations | To enable |
 | Threat Intelligence | Risky users and suspicious activity | To enable |
 
-A finding is a **violation** (a configuration to correct) or a **detection** (an event that happened). Additional packages consume serverless credits. `ACCOUNTADMIN` grants the application roles `TRUST_CENTER_VIEWER` and `TRUST_CENTER_ADMIN` to other roles.
+A finding is a **violation** (a configuration to correct) or a **detection** (an event that happened). Additional packages consume serverless credits. The list grows: AI Security and Data Security now exist too. `ACCOUNTADMIN` grants the application roles `TRUST_CENTER_VIEWER` and `TRUST_CENTER_ADMIN` to other roles.
 
 **Horizon Catalog** is the discovery and governance side of the platform: search across objects, descriptions, tags, lineage, data quality, and data products of the organization. In short: "Is my account configured safely?" is a Trust Center question. "Where is the approved customer table, and what is it derived from?" is a Horizon Catalog question.
 

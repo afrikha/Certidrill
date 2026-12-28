@@ -64,7 +64,7 @@ SELECT SYSTEM$CLUSTERING_INFORMATION('sales', '(region, TO_DATE(sold_at))');
 | Estimate | `SYSTEM$ESTIMATE_AUTOMATIC_CLUSTERING_COSTS`, an approximation only |
 | Follow-up | `AUTOMATIC_CLUSTERING_HISTORY` |
 
-On a cloned table, Automatic Clustering starts out suspended: resume it if the clone should be maintained.
+On a cloned table, Automatic Clustering starts out suspended: resume it if the clone should be maintained. On the other hand, changing the clustering key of a table **resumes** a suspended Automatic Clustering, with its cost.
 
 > **Exam trap.** Resource monitors watch warehouses. They stop neither Automatic Clustering nor the other serverless services of this chapter. To cap that spending, use a budget for alerts, and suspend or remove the feature.
 

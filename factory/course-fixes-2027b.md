@@ -14,7 +14,7 @@
 | gh-300 / 52 | Additions: agentic autofix, cloud agent, shared mocks (report QZ-gh-300-52) | to do with the final course pass |
 | gh-200 / 21 | Optional precision (report QZ-gh-200-21) | to do with the final course pass |
 | gh-200 / 42 | Cost of larger runners and included usage; several labels on an ARC scale set (report QZ-gh-200-42) | billing done in ch. 42 and 52; labels on an ARC scale set still optional |
-| snowpro-core / 22 | 50-tag limits (table, columns together), `NULLIFY`, two more Trust Center packages, failed queries absent from `ACCESS_HISTORY` | report QZ-22 | to do with the final course pass |
-| snowpro-core / 23 | Optional additions | report QZ-23 | to do with the final course pass |
-| snowpro-core / 42 | A change of clustering key resumes a suspended Automatic Clustering; a clone starts suspended; secondary indexes for ranges (recent) | report QZ-42, page tables-auto-reclustering | to do with the final course pass |
-| snowpro-core / 43 | Session ended abruptly (detached transaction); default window frame is `RANGE` (equal values added together); `FROM TABLE(...)` for a procedure that returns a table; `READ` for file URLs | report QZ-43 | to do with the final course pass |
+| snowpro-core / 22 | 50-tag limits (table, columns together), `NULLIFY`, two more Trust Center packages, failed queries absent from `ACCESS_HISTORY` | report QZ-22 | done on 2026-12-29 |
+| snowpro-core / 23 | Optional additions | report QZ-23 | done on 2026-12-29 |
+| snowpro-core / 42 | A change of clustering key resumes a suspended Automatic Clustering; a clone starts suspended; secondary indexes for ranges (recent) | report QZ-42, page tables-auto-reclustering | done on 2026-12-29 |
+| snowpro-core / 43 | Session ended abruptly (detached transaction); default window frame is `RANGE` (equal values added together); `FROM TABLE(...)` for a procedure that returns a table; `READ` for file URLs | report QZ-43 | done on 2026-12-29 |
