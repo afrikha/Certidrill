@@ -295,3 +295,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | BV-gh-900-1 | answers received |
 | BV-gh-900-1, 2 | 294/294 confirmed, 0 ambiguous |
 | RW-cism-1a tests | options only 16/54; blind check 54/54 |
+| BV-gh-900 | 438/439, disagreement settled in favour of the key (documentation); 12 quiz tasks queued |

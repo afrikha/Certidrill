@@ -17,7 +17,7 @@ Every action on a file ends with a **commit**, on the website as on your compute
 - When you commit on the website, you can choose the current branch or a **new branch** with a pull request. On a protected branch, take the second route.
 - If you edit a file in a repository where you can't write, GitHub creates a fork and helps you open a pull request.
 
-> **Exam trap.** Deleting a file removes it from the current version, not from the history. A password that was committed can still be read in older commits: consider it exposed, replace it, then clean the history.
+> **Exam trap.** Deleting a file removes it from the current version, not from the history. A password that was committed can still be read in older commits: consider it exposed and **revoke or replace it first**. Once it no longer works, rewriting the history is usually unnecessary.
 
 <!-- section: large-files | objectives: 2.1.5 -->
 ## Size limits and Git LFS

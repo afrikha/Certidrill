@@ -76,7 +76,7 @@ An **agent** doesn't only answer: it plans, uses tools, looks at the result and 
 | --- | --- | --- |
 | Where it works | In your editor, on your files | In a separate environment in the cloud |
 | Your part | You follow, redirect, and approve commands by default | You hand over the task and do something else |
-| How to start | Choose **Agent** in the chat of the editor | Assign an issue to Copilot, or ask it on GitHub, in Mobile or in the editor |
+| How to start | Choose **Agent** in the chat of the editor | Assign an issue to Copilot (in public preview in December 2026), or ask it on GitHub, in Mobile or in the editor |
 | Result | Changes in your files, to check and commit | A branch and a **pull request** to review |
 | Suits | A task you want to steer closely | A well-defined task: simple bug, missing tests, documentation |
 
