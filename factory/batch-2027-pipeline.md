@@ -299,3 +299,5 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | RW-cism-3b tests | options only 22/54; blind check 53/54, 2 stems clarified |
 | Q-gh-200-3b | 42 questions, 0 problem |
 | RW-cism-1b | 54 rewritten, 0 problem; difficulty 12/26/16; both tests launched |
+| RW-cism-2b | 45 rewritten, 0 problem; difficulty 9/23/13; both tests launched |
+| RW-cism-4a | 48 rewritten, 0 problem; difficulty 6/30/12; both tests launched |
