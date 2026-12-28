@@ -67,7 +67,7 @@ CREATE TRANSIENT TABLE staging.raw.orders_load (id NUMBER, payload VARIANT)
 
 > **Exam trap.** To cut the storage cost of a large table rewritten every day, retention at 0 isn't enough: Fail-safe remains. Only a transient (or temporary) table removes it.
 
-<!-- section: external-iceberg-hybrid | objectives: 1.3.3 -->
+<!-- section: external-iceberg-hybrid | objectives: 1.3.3, 1.3.4 -->
 ## External, Iceberg and hybrid tables
 
 | | External table | Iceberg table | Hybrid table |
@@ -92,7 +92,7 @@ On an external volume, there is no Fail-safe: protecting the files is your job.
 
 > **Exam trap.** "Query files in the data lake without copying them, read-only" points to an external table. "Spark and Snowflake work on the same table" points to Iceberg. "An application reads and updates one order at a time" points to hybrid.
 
-<!-- section: data-types | objectives: 1.3.4 -->
+<!-- section: data-types | objectives: 1.3.5 -->
 ## Data types
 
 | Type | Default and limits | Remember |
@@ -122,7 +122,7 @@ Dates and timestamps inside a `VARIANT` are stored as text, which makes them slo
 
 > **Exam trap.** `PRIMARY KEY` on a standard table doesn't prevent duplicates. Remove them yourself, for example with `MERGE` when you load.
 
-<!-- section: views | objectives: 1.3.5 -->
+<!-- section: views | objectives: 1.3.6 -->
 ## Standard, secure and materialized views
 
 | | Standard view | Secure view | Materialized view |
@@ -149,7 +149,7 @@ CREATE MATERIALIZED VIEW sales.eu.daily AS
 
 > **Exam trap.** "Precompute a join of three tables" excludes a materialized view. The answer is a dynamic table, or a table filled by a task.
 
-<!-- section: storage-billing | objectives: 1.3.6 -->
+<!-- section: storage-billing | objectives: 1.3.2 -->
 ## What you pay for storage
 
 Snowflake bills the average amount stored over the month, **after compression** for tables, in all their states:
