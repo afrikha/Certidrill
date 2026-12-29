@@ -280,10 +280,13 @@ Déployer une nouvelle version, après une sauvegarde :
 cd /opt/certidrill
 docker compose exec backup pg_dump -h db -U certidrill -d certidrill -Fc -f /backups/avant-maj-$(date +%F-%H%M).dump
 git pull --ff-only --tags origin main
+free -h                             # colonne « available » : au moins 4 Go, sinon ne pas construire
 APP_VERSION=$(git describe --tags --always) docker compose up -d --build   # migrate applique les migrations, puis app redémarre
 docker compose ps -a                # migrate : Exited (0) ; app (certidrill-app-1), db, backup : Up
 curl -sI https://certidrill.com | head -3   # 200, ou 307 (redirection de langue)
 ```
+
+**Mémoire du build** : le serveur a 7,7 Go de mémoire, sans swap, et ClaiRH en dépend. Le 29/12/2026, le serveur a cessé de répondre pendant un build, et les deux sites avec lui. Cause probable : la mémoire épuisée (journal du noyau à vérifier). Next.js parcourait tout `content/` (76 000 fichiers) et montait à 5 Go ; le `Dockerfile` retire maintenant ce dossier avant `npm run build`, qui tient dans 1,4 Go (pics mesurés hors Docker, sur une autre machine). L'application n'en a pas besoin : elle lit la base, que `migrate` remplit. Si un build ralentit le serveur, l'arrêter avec `Ctrl+C` : les conteneurs en place ne sont pas touchés.
 
 **Taille des journaux** : chaque conteneur garde au plus 5 fichiers de 10 Mo de journaux (`x-logging` dans `docker-compose.yml`), les plus anciens étant supprimés ; on les lit toujours avec `docker compose logs`. Pour la version qui l'apporte, le `docker compose up -d --build` habituel recrée les conteneurs actifs de Certidrill (`db`, `migrate`, `app`, `backup` ; `caddy` reste désactivé sur le serveur partagé), base comprise (quelques secondes d'interruption, les données restent dans le volume) ; ni Docker ni ClaiRH ne redémarrent. Vérifier ensuite : `docker inspect certidrill-app-1 --format '{{.HostConfig.LogConfig}}'` doit afficher `{json-file map[max-file:5 max-size:10m]}`.
 
