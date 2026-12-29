@@ -652,3 +652,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cism-16 | 56 files, 0 problem(s). Types: single=56 |
 | x tests | cism-x09 third reader: options only 31/56 (55 %), 56/56 |
 | G-pmp-01 | 60 files, 0 problem(s). Types: single=49 multi=7 dragdrop=4 |
+| G-pmp-02 | 45 files, 0 problem(s). Types: single=37 multi=5 dragdrop=3 |
