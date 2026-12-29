@@ -623,3 +623,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | brief | rule 12 added to BRIEF-2027C (stricter rule 19), for the batches launched from G-cism-10 on |
 | G-cism-05 | 42 files, 0 problem(s). Types: single=42 |
 | G-cism-02 | 56 files, 0 problem(s). Types: single=56 |
+| G-cism-04 | 56 files, 0 problem(s). Types: single=56 |
