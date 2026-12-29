@@ -2,7 +2,7 @@
 
 ## Result
 - 56 `single` questions, English only, `status: draft`, prefix `cism-x17-`: 14 for each objective. **None missing.**
-- Difficulty: 12 easy, 28 medium, 16 hard (3 / 7 / 4 for each objective). Right answers: 14 for each position. The right option is strictly the longest in 6 questions and strictly the shortest in 11. Stems with their question: 70 words at most, tables and lists not counted.
+- Difficulty: 12 easy, 28 medium, 16 hard (3 / 7 / 4 for each objective). Right answers: 14 for each position. The right option is strictly the longest in 3 questions and strictly the shortest in 12. Stems with their question: 70 words at most, tables and lists not counted.
 - `validate.ts --prefix cism-x17-` and `content:validate`: 0 problem. `dups.py` 0.6: no pair. At 0.25: the pairs were read, none has the same decision.
 - Five questions keep a fixed order of options (`shuffle: false` at the root): intruder-from-one-to-four, four-backups-of-march, twelve-thousand-orders-waiting, fifty-thousand-without-asking, always-two-more-days.
 
@@ -29,18 +29,21 @@ false-orders-for-ten-hours (28,000 / 37,500 / 40,000 / 50,000), one-alert-in-fou
 - sixty-computers-at-a-busy-time: keeping infected computers in use. Two laboratories, a blocked address and a replacement tonight decide. A strict organization could isolate them anyway. **To be checked first.**
 - plan-read-by-the-intruder: acting at once and not at another secret hour.
 - thirty-phones-from-a-van: lock before erasing; no page opened deals with stolen phones.
-- platform-that-deletes-servers: the behavior of the platform is a fact of the stem, not that of a product.
+- platform-that-deletes-servers: deleting an attacked server. The automatic, verified copy accepted by the investigators decides; it is a fact of the stem, not that of a product.
 - invoices-still-read-outside, infected-again-on-monday-at-six, reinstalled-on-an-empty-bench: diagnosis by elimination from the facts of the stem.
-- pensions-calculated-twice: SP 800-34 describes concurrent processing and says that it isn't compulsory; the choice for a month is ours.
-- stolen-files-on-a-rented-server: the prohibition to sign in is an opinion of counsel in the stem; no law is named. The NCSC page on takedown supports the contact with the hosting company, not the preservation.
+- pensions-calculated-twice: SP 800-34 describes concurrent processing, without a duration; that two months are enough follows from the facts of the stem (each rule used, four differences explained).
+- stolen-files-on-a-rented-server: waiting for one day. The hosting company that forwards requests, the seizure tomorrow and counsel's agreement decide. The NCSC supports only the principle (the attacker may react, and it may be better to wait).
+- answers-to-secret-questions: a block of accounts that also affects honest customers; the company checks them afterwards.
+- two-requests-left-unanswered: the tacit permission after ten days is an invented rule; many companies would refuse such a rule.
 - customers-erased-last-year: who is "concerned" is stated from the content of the file; a privacy lawyer could reread it.
-- engineer-four-hours-away, two-requests-left-unanswered, last-night-of-the-month: our reasoning on suppliers and insiders.
+- engineer-four-hours-away, last-night-of-the-month: our reasoning on suppliers and insiders.
 - day-before-a-sale: informing below the threshold because of a contract; no page found that states it.
 - one-attacker-in-two-subsidiaries, fourteen-requests-a-day, weaknesses-quoted-in-a-newspaper: the rules of the companies are invented; the choice is ours.
 
 ## Rule 12 (options read without the stems)
-- Read by the author only, so this isn't an independent measure. I estimate 55 to 60 % found, after nine rewrites: close to the limit. An independent test is needed.
-- Most likely to be guessed: invoices-still-read-outside, next-full-copy-in-two-weeks, new-passwords-for-800-people, pensions-calculated-twice, three-thousand-archived-machines, is-the-intruder-gone, every-server-is-green, customers-erased-last-year.
+- Independent reading of the first version: 56 answers out of 56 confirmed with the stem, 68 % found without it (target 65 %).
+- Seven questions were then rewritten, with a new stem, new options and a new key: full-internet-line, promise-not-to-publish, answers-to-secret-questions, stolen-files-on-a-rented-server, platform-that-deletes-servers, two-requests-left-unanswered, pensions-calculated-twice. The former good practice is now a wrong option, ruled out by a fact. **They need a new check with and without the stem**; I can't measure the new rate myself.
+- Most likely to be guessed: invoices-still-read-outside, next-full-copy-in-two-weeks, new-passwords-for-800-people, three-thousand-archived-machines, is-the-intruder-gone, every-server-is-green, customers-erased-last-year.
 - Usual careful answers (isolate, switch off after a memory copy, open an inquiry with human resources and legal counsel, follow the approved order, test the backup, call the general manager) are WRONG options in more than fifteen questions.
 
 ## Sources
