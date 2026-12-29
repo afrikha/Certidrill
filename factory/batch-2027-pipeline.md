@@ -636,3 +636,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cism-07 | 42 files, 0 problem(s). Types: single=42 |
 | x tests | cism-x08: options only 36/56 (64 %); 55/56, stem of position-open-for-seven-months clarified. cism-x04 after revision: 32/56 (57 %), 56/56 |
 | x tests | cism-x07: options only 23/42 (55 %); 42/42 |
+| x tests | cism after revision: x01 options only 32/56 (57 %), 55/56 (when-to-ask-the-regulator: reading error, key kept); x03 33/53 (62 %), 53/53 with one remark, stem of right-access-within-a-day softened |
