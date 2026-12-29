@@ -465,6 +465,17 @@ export function vendorOfUrl(url: string): Vendor | null {
   return Object.values(VENDORS).find((v) => isDocsUrl(url, v)) ?? null;
 }
 
+/**
+ * The label of a correction link. Several vendors accept the same hosts (NIST, OWASP, HashiCorp...): the certification's
+ * vendor names them, not the first vendor of the list. Microsoft Learn and the AWS documentation always keep their name.
+ */
+export function docsNameOf(url: string, certificationVendor: string): string {
+  const own = vendorOf(certificationVendor);
+  const first = vendorOfUrl(url);
+  if (first?.key === "microsoft" || first?.key === "aws") return first.docsName;
+  return (isDocsUrl(url, own) ? own : (first ?? own)).docsName;
+}
+
 /** A documentation address in the reader's language, whichever vendor's; any other address as it is. */
 export function localizeDocsUrl(url: string, locale: DocsLocale): string {
   return vendorOfUrl(url)?.localizeDocsUrl(url, locale) ?? url;

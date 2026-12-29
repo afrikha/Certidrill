@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { PublicSample } from "@/lib/public-samples-view";
-import { vendorOf, vendorOfUrl } from "@/lib/vendors";
+import { docsNameOf } from "@/lib/vendors";
 import { Html } from "@/components/questions/html";
 import { withKeys } from "@/components/with-keys";
 import { buttonClasses } from "@/components/ui/button";
@@ -72,7 +72,7 @@ export async function PublicSamples({ code, vendor, samples, total, pageLocale, 
                     <ul className="mt-3 space-y-1">
                       {s.correction.references.map((ref) => (
                         <li key={ref.url}>
-                          <a href={ref.url} target="_blank" rel="noreferrer" className="text-primary underline">{(vendorOfUrl(ref.url) ?? vendorOf(vendor)).docsName} — {ref.title}</a>
+                          <a href={ref.url} target="_blank" rel="noreferrer" className="text-primary underline">{docsNameOf(ref.url, vendor)} — {ref.title}</a>
                         </li>
                       ))}
                     </ul>

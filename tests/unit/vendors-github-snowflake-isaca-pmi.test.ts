@@ -6,7 +6,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
-import { isDocsUrl, knownVendor, localizeDocsUrl, VENDORS } from "@/lib/vendors";
+import { docsNameOf, isDocsUrl, knownVendor, localizeDocsUrl, VENDORS } from "@/lib/vendors";
 
 const KEYS = ["github", "snowflake", "isaca", "pmi"] as const;
 
@@ -38,6 +38,20 @@ describe("the GitHub, Snowflake, ISACA and PMI vendors", () => {
   it("keep their links in English", () => {
     for (const url of ["https://docs.github.com/en/actions", "https://docs.snowflake.com/en/user-guide/warehouses", "https://www.gao.gov/yellowbook"])
       for (const locale of ["en", "fr"] as const) expect(localizeDocsUrl(url, locale)).toBe(url);
+  });
+
+  it("name the sources of a correction after the certification's vendor, on hosts that several vendors accept", () => {
+    const nist = "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final";
+    expect(docsNameOf(nist, "ISACA")).toBe("NIST, GAO, ENISA");
+    expect(docsNameOf(nist, "PMI")).toBe("Public project management guides");
+    expect(docsNameOf(nist, "CNCF")).toBe("Kubernetes Documentation");
+    expect(docsNameOf("https://www.gao.gov/yellowbook", "PMI")).toBe("Public project management guides");
+    expect(docsNameOf("https://developer.hashicorp.com/terraform/cli", "HashiCorp")).toBe("HashiCorp Developer");
+    expect(docsNameOf("https://git-scm.com/docs/git", "GitHub")).toBe("GitHub Docs");
+    // Microsoft Learn keeps its name; a host that only another vendor accepts has that vendor's; an unknown one, the certification's.
+    expect(docsNameOf("https://learn.microsoft.com/en-us/training/", "GitHub")).toBe("Microsoft Learn");
+    expect(docsNameOf("https://docs.snowflake.com/en/user-guide/warehouses", "PMI")).toBe("Snowflake Documentation");
+    expect(docsNameOf("https://example.com/", "PMI")).toBe("Public project management guides");
   });
 
   it("score GitHub exams per correct element, the others all or nothing", () => {
