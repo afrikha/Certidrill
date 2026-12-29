@@ -708,5 +708,6 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | psmi-x01: options only 21/29 found without the stem (72%); 44/44 confirmed |
 | x tests | pmp-x21: options only 15/35 (43 %), 43/43. pmp-x22: 14/37 (38 %), 45/45 |
 | bank | pmp finished: 1804 questions, 22 batches tested, 10 mock exams without repetition; closest pairs read, different decisions |
-| retest | 18 corrected pmp questions read again by a new reader: twenty-five-parts-in-stock had a second right answer, numbers changed and checked by script; score in the next line |
+| retest | 18 corrected pmp questions read again by a new reader: twenty-five-parts-in-stock had a second right answer, numbers changed and checked by script; 17/18 confirmed without remark |
 | G-psm-i-04 | 29 files, 0 problem(s). Types: single=24 multi=5 |
+| x tests | psmi-x03: options only 12/19 (63 %); 30/30 |
