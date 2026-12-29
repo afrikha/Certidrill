@@ -645,3 +645,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cism-13 | 39 files, 0 problem(s). Types: single=39 |
 | x tests | cism-x11: options only 31/53 (58 %); 53/53 with one remark, stem of a-trial-worth-paying-for clarified. cism-x09 after revision: 38/56 (68 %), 56/56; 7 more to revise (door-during-a-power-cut, open-since-eight, is-the-player-eighteen, six-copiers-for-four-years, drawings-of-forty-megabytes, two-openings-and-a-move, always-the-next-cycle: found by both readers) |
 | G-cism-15 | 56 files, 0 problem(s). Types: single=56 |
+| G-cism-12 | 52 files, 0 problem(s). Types: single=52 |
