@@ -2,7 +2,7 @@
 
 ## Result
 - 53 questions, English only, `status: draft`, prefix `pmp-x09-`: 13 for 2.2.1, 13 for 2.2.2, 13 for 2.2.3, 14 for 2.2.4. **None missing.** 44 single, 6 multi, 3 dragdrop.
-- Difficulty: 13 easy, 28 medium, 12 hard (25 / 53 / 23 %). Right answers of the single questions: 11 for each position. The right option is strictly the longest in 8 of 44, strictly the shortest in 14. Stems: 70 words at most, lists and tables not counted.
+- Difficulty: 13 easy, 28 medium, 12 hard (25 / 53 / 23 %). Right answers of the single questions: 11 for each position. The right option is strictly the longest in 7 of 44, strictly the shortest in 14. Stems: 70 words at most, lists and tables not counted.
 - `validate.ts` and `content:validate`: 0 problem. `dups.py` at 0.6: no pair with this prefix; the pairs at 0.25 were compared by meaning. Other `pmp-x` batches were still being written: compare again at the end.
 - `shuffle: false`: fourteen-rooms-to-paint, twelve-hundred-meters-of-cable, a-faster-way-to-test, a-manual-delivered-on-1-june, a-module-for-nothing, sixty-identical-bathrooms.
 
@@ -53,4 +53,4 @@
 - No site refused access. The first download of the WBS Handbook was cut off (connection reset) and succeeded when repeated. Several guessed Praxis addresses answered 404. pmi.org and question sites not opened.
 
 ## Errors found elsewhere
-- Course chapter 22, traceability example: the text says "R-23 has no test: nobody will be able to prove that it is met", but its table also shows R-19 without a test. Not an error, as R-19 is to be questioned first. Nothing else noticed in the chapter or in the 49 existing questions (stems, answers and options read, not all their explanations).
+- None noticed in chapter 22, nor in the 49 existing questions on these objectives (stems, answers and options read, not all the explanations).
