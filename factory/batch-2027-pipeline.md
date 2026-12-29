@@ -583,3 +583,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | snowprocore-x05: options only 33/55 (60 %); 72/72, none ambiguous |
 | G-snowpro-core-06 | 44 files, 0 problem(s). Types: single=35 multi=9 |
 | G-snowpro-core-08 | 40 files, 0 problem(s). Types: single=31 multi=9 |
+| x tests | snowprocore-x06: options only 23/35 (66 %); 42/44, the 2 errors settled (docs, arithmetic), 2 stems clarified |
