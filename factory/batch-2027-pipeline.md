@@ -671,3 +671,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | retest | 5 clarified pmp questions: 5/5, one remark, stem of never-finish-anything clarified again |
 | x tests | pmp-x05: options only 18/37 (49 %); 45/45, option of a-letter-in-the-bag reworded |
 | G-pmp-10 | 42 files, 0 problem(s). Types: single=34 multi=5 dragdrop=3 |
+| G-pmp-06 | 57 files, 0 problem(s). Types: single=48 multi=6 dragdrop=3 |
