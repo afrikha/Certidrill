@@ -12,7 +12,7 @@ Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le
 | `md-102` | Microsoft | EN, FR | 27/10/2026 | 14 | 32 600 | 83 | 613, dont 11 études de cas (58) et 11 séries Oui/Non (33) | 13 (130 questions) |
 | `mla-c02` | AWS | EN | MLA-C02 | 13 | 31 600 | 107 | 683 (567 `single`, 116 `multi`) | 12 (120 questions) |
 | `terraform-004` | HashiCorp | EN | 004, Terraform 1.12 | 12 | 24 500 | 38 | 610 (469 `single`, 141 `multi`) | 11 (110 questions) |
-| `psm-i` | Scrum.org | EN | Scrum Guide 2020 | 14 | 29 700 | 54 | 420 (339 `single`, 81 `multi`) | 13 (130 questions) |
+| `psm-i` | Scrum.org | EN | Scrum Guide 2020 | 14 | 29 700 | 54 | 690 (564 `single`, 126 `multi`) | 13 (130 questions) |
 
 `hashicorp` et `scrum` sont deux nouveaux éditeurs de `lib/vendors.ts`. Les fiches (`lib/certification-data/`) sont remplies avec des faits lus sur une page officielle ; le reste est à `null`.
 
@@ -24,9 +24,9 @@ Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le
 | `md-102` | 0 problème | 596 / 613 ; 15 écarts et 2 doutes tranchés avec Microsoft Learn, corrigé juste | 123 / 130 ; 4 écarts et 2 doutes tranchés avec Microsoft Learn, corrigé juste (le septième vient du format de la réponse) |
 | `mla-c02` | 0 problème | 681 / 683 ; écarts tranchés avec la documentation AWS | 120 / 120 |
 | `terraform-004` | 0 problème | 608 / 610 ; écarts reproduits avec Terraform 1.12.2 | 109 / 110 ; écart tranché, corrigé juste |
-| `psm-i` | 0 problème | 419 / 420 ; écart tranché avec le Scrum Guide | 130 / 130 |
+| `psm-i` | 0 problème | première série 419 / 420, seconde série 270 / 270 ; écart tranché avec le Scrum Guide | 130 / 130 |
 
-Dix examens simulés par certification. Ces contrôles ne remplacent pas la relecture humaine.
+Dix examens simulés par certification, sans question répétée. Exception : `psm-i`, dont la banque en permet sept ; la seule source, le Scrum Guide, ne donne pas assez de décisions différentes pour les 800 questions que dix examens demandent. Ces contrôles ne remplacent pas la relecture humaine.
 
 ## 3. Valeurs supposées par Certidrill
 
@@ -59,13 +59,13 @@ Le propriétaire a demandé de les produire malgré les réserves sur les marque
 
 | Certification | Éditeur | Programme suivi | Chapitres | Mots EN | Objectifs | Questions | Quiz |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `gh-900` GitHub Foundations | GitHub | Guide d'étude, janvier 2026 | 13 | 17 100 | 58 | 439 (328 `single`, 111 `multi`) | 12 (120 questions) |
+| `gh-900` GitHub Foundations | GitHub | Guide d'étude, janvier 2026 | 13 | 17 100 | 58 | 569 (426 `single`, 143 `multi`) | 12 (120 questions) |
 | `gh-200` GitHub Actions | GitHub | Guide d'étude sur Microsoft Learn | 15 | 31 100 | 62 | 601 (451 `single`, 150 `multi`) | 14 (140 questions) |
-| `gh-300` GitHub Copilot | GitHub | Guide d'étude sur Microsoft Learn | 14 | 30 000 | 58 | 519 (390 `single`, 129 `multi`) | 13 (130 questions) |
-| `snowpro-core` SnowPro Core (COF-C03) | Snowflake | Plan de Certidrill, d'après des tiers | 16 | 33 700 | 89 | 600 (461 `single`, 139 `multi`) | 15 (150 questions) |
-| `cism` CISM | ISACA | Plan de Certidrill | 16 | 35 200 | 66 | 600 (`single`) | 15 (150 questions) |
-| `cisa` CISA | ISACA | Plan de Certidrill | 18 | 41 200 | 75 | 600 (`single`) | 17 (170 questions) |
-| `pmp` PMP | PMI | Plan de Certidrill | 18 | 40 700 | 75 | 720 (594 `single`, 83 `multi`, 43 `dragdrop`) | 17 (170 questions) |
+| `gh-300` GitHub Copilot | GitHub | Guide d'étude sur Microsoft Learn | 14 | 30 000 | 58 | 563 (423 `single`, 140 `multi`) | 13 (130 questions) |
+| `snowpro-core` SnowPro Core (COF-C03) | Snowflake | Plan de Certidrill, d'après des tiers | 16 | 33 700 | 89 | 1 000 (770 `single`, 230 `multi`) | 15 (150 questions) |
+| `cism` CISM | ISACA | Plan de Certidrill | 16 | 35 200 | 66 | 1 510 (`single`) | 15 (150 questions) |
+| `cisa` CISA | ISACA | Plan de Certidrill | 18 | 41 200 | 75 | 1 500 (`single`) | 17 (170 questions) |
+| `pmp` PMP | PMI | Plan de Certidrill | 18 | 40 700 | 75 | 1 804 (1 487 `single`, 204 `multi`, 113 `dragdrop`) | 17 (170 questions) |
 
 ### 6.2 Contrôles
 
@@ -82,6 +82,22 @@ Deux relectures par un lecteur qui n'a pas le corrigé : la première avec les o
 | `pmp` | 13 à 51 % | 97 % ou plus | 26 % | 169 / 170, corrigé recalculé et juste |
 
 Chaque écart a été tranché avec la documentation, ou l'énoncé a été précisé. Pour GitHub Actions, la part devinée reste haute : les bonnes réponses sont des syntaxes et des réglages réels, que le lecteur connaît sans l'énoncé.
+
+**Seconde série.** Sept banques étaient trop petites pour dix examens sans question répétée, ce que la CI vérifie. Elles ont été agrandies fin décembre 2026, avec les deux mêmes relectures. Les parts devinées sont celles de la version finale de chaque lot.
+
+| Certification | Questions ajoutées | Options seules (par lot) | Avec l'énoncé | Marge de la banque |
+| --- | --- | --- | --- | --- |
+| `gh-900` | 130 | 67 à 78 % | 129 / 130 | 28 |
+| `gh-300` | 44 | 64 % | 42 / 44 | 22 |
+| `snowpro-core` | 400 | 48 à 74 % | 395 / 400 | 0 |
+| `cisa` | 900 | 48 à 65 % | 900 / 900 | 0 |
+| `cism` | 910 | 43 à 64 % | 905 / 910 | 10 |
+| `pmp` | 1 084 | 35 à 59 % | 1 074 / 1 084 | 4 |
+| `psm-i` | 270 | 61 à 84 % | 270 / 270 | sept examens seulement |
+
+- « Marge » : questions au-delà du nombre nécessaire à dix examens. À zéro, toute question rejetée à la relecture humaine doit être remplacée, sinon la CI échoue.
+- Une seconde réponse défendable, signalée par un lecteur, a conduit à préciser l'énoncé. Les énoncés précisés de la CISA, du CISM, du PMP et de SnowPro Core ont été relus une nouvelle fois.
+- **PSM I** : la part devinée reste haute, parce que les options énoncent des règles du Guide qu'un lecteur averti connaît. La cible de 65 % ne s'applique pas à cet examen.
 
 ### 6.3 Valeurs supposées par Certidrill
 
