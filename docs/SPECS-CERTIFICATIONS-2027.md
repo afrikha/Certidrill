@@ -26,7 +26,7 @@ Complète `docs/ETAT-CONTENU-MULTI-CERTIFICATIONS.md`, `docs/SPECS-AWS.md` et le
 | `terraform-004` | 0 problème | 608 / 610 ; écarts reproduits avec Terraform 1.12.2 | 109 / 110 ; écart tranché, corrigé juste |
 | `psm-i` | 0 problème | première série 419 / 420, seconde série 270 / 270 ; écart tranché avec le Scrum Guide | 130 / 130 |
 
-Dix examens simulés par certification, sans question répétée. Exception : `psm-i`, dont la banque en permet sept ; la seule source, le Scrum Guide, ne donne pas assez de décisions différentes pour les 800 questions que dix examens demandent. Ces contrôles ne remplacent pas la relecture humaine.
+Dix examens simulés par certification, sans question répétée. Exception : `psm-i`, dont la banque en permet sept et à laquelle la CI en demande sept (décision du propriétaire, 29/12/2026) ; la seule source, le Scrum Guide, ne donne pas assez de décisions différentes pour les 800 questions que dix examens demandent. Ces contrôles ne remplacent pas la relecture humaine.
 
 ## 3. Valeurs supposées par Certidrill
 
