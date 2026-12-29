@@ -10,8 +10,8 @@
 - A trench and a cable whose end is limited (`pmp-x10-cable-in-a-trench`), half of the reserve already used (`pmp-2d-thirty-thousand-already-used`), a velocity that rises without more work (`pmp-x03-faster-on-the-chart`).
 
 ## Same subject as another question, other decision (to be read by a person)
-- two-full-columns / `pmp-2c-a-free-place-in-development` (0.61): help testing here, start the next item there.
-- an-invoice-entered-twice and one-hundred-and-forty-points / `pmp-2c-indexes-on-the-last-day` (0.66 to 0.7): same vocabulary; effect of an accounting error, progress measured in points, SPI at the end.
+- two-full-columns / `pmp-2c-a-free-place-in-development` (0.62): help testing here, start the next item there.
+- an-invoice-entered-twice and one-hundred-and-forty-points / `pmp-2c-indexes-on-the-last-day` (0.66 and 0.68): same vocabulary; effect of an accounting error, progress measured in points, SPI at the end.
 - a-room-missing-from-the-report / `pmp-2c-an-invoice-that-has-not-come`: the earned value is incomplete here, the cost there.
 - two-packages-behind-one-total / `pmp-2c-figures-of-three-sites`: two differences that cancel each other out here, plain reading there.
 - nothing-beyond-four-hundred-thousand / `pmp-2c-a-budget-without-a-reserve`: opposite answers; the sponsor's wish decides.
@@ -21,7 +21,7 @@
 - the-boat-on-friday / `pmp-x10-a-committee-on-day-thirty`: both have fixed dates; a purchase of days here, the effect of a delay there.
 
 ## Rule 12 (options read without the stems)
-- 27 of the 47 single questions have amounts, numbers or index values as options. For the 20 others, my estimate is that about half can be found without the stem. The author knows the answers: an independent reader has to measure it.
+- About half of the 47 single questions have amounts, numbers or index values as options (22 in a fixed order). For the others, my estimate is that about half can be found without the stem. The author knows the answers: an independent reader has to measure it.
 - Most likely to be guessed: two-full-columns, drawings-of-the-ground-floor, two-weeks-late-at-the-gate, ten-pumps-in-august, receipts-sent-by-hand, what-an-index-means-in-money.
 - Usual good answers that are WRONG here: secure the crew while it is available (a-crew-reserved-until-june), recover the date (a-hall-for-the-first-of-september), respect the limit of work in progress (a-fifth-item-on-the-board), release often (three-iterations-before-the-end), stop everything until the drawings are final (foundations-of-zone-three).
 
@@ -46,7 +46,7 @@
 - None used knowingly.
 
 ## Sources
-- Downloaded with curl, its own identity: 22 Praxis pages, the Scrum Guide, the Kanban Guide (May 2025), and the NASA earned value handbook (text file, searched). About ten pages were read nearly in full; the others by extracts, or by title only (resource management, change control).
+- Downloaded with curl, its own identity: 22 Praxis pages, the Scrum Guide, the Kanban Guide (May 2025), and the NASA earned value handbook (text file, searched). About a dozen pages were read nearly in full, the others by extracts.
 - No site refused access; two guessed Praxis addresses answered 404, and the NASA record interface reset the connection once. pmi.org and question sites were not opened.
 
 ## Errors found elsewhere
