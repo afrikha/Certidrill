@@ -589,3 +589,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cisa-03 | 49 files, 0 problem(s). Types: single=49 |
 | x tests | snowprocore-x07: options only 23/31 (74 %, options read: syntax and product knowledge); 40/40 |
 | G-cisa-02 | 52 files, 0 problem(s). Types: single=52 |
+| G-cisa-01 | 61 files, 0 problem(s). Types: single=61 |
