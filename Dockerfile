@@ -12,8 +12,12 @@ COPY prisma ./prisma
 RUN npm ci
 
 # ---- build
+# content/ is removed first: the app reads the database, never these files, and
+# Next.js traces them all: with 76,000 files the build peaks at 5 GB of memory
+# instead of 1.4, too much for the shared server (7.7 GB in all, no swap).
 FROM deps AS build
 COPY . .
+RUN rm -rf content
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
