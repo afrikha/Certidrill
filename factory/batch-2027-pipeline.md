@@ -692,3 +692,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | pmp-x14: options only 14/34 (41 %); 42/42 with two remarks on wording, both reworded |
 | G-pmp-16 | 42 files, 0 problem(s). Types: single=34 dragdrop=3 multi=5 |
 | G-pmp-17 | 60 files, 0 problem(s). Types: single=49 multi=7 dragdrop=4 |
+| G-pmp-19 | 45 files, 0 problem(s). Types: single=37 multi=5 dragdrop=3 |
