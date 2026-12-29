@@ -622,3 +622,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | cisa-x17: options only 42/56 (75 %): 12 questions to revise; 56/56. cisa-x18: options only 22/36 (61 %); 36/36 (one test error, arithmetic) |
 | brief | rule 12 added to BRIEF-2027C (stricter rule 19), for the batches launched from G-cism-10 on |
 | G-cism-05 | 42 files, 0 problem(s). Types: single=42 |
+| G-cism-02 | 56 files, 0 problem(s). Types: single=56 |
