@@ -571,3 +571,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-gh-900-01 | 44 files, 0 problem(s). Types: single=33 multi=11 |
 | G-gh-900-02 | 43 files, 0 problem(s). Types: single=33 multi=10 |
 | G-snowpro-core-02 | 60 files, 0 problem(s). Types: single=46 multi=14 |
+| G-snowpro-core-01 | 64 files, 0 problem(s). Types: single=49 multi=15 |
