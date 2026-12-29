@@ -718,3 +718,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | retest | 13 clarified questions (cisa 8, snowpro 4 with stop-button-in-a-web-app, pmp 1): 13/13, two remarks, stems of cisa-2a-list-sent-to-human-resources and snowprocore-x06-two-savings-on-the-invoices clarified |
 | G-psm-i-07 | 35 files, 0 problem(s). Types: single=29 multi=6 |
 | G-psm-i-09 | 16 files, 0 problem(s). Types: single=14 multi=2 |
+| x tests | psmi-x06: options only 16/20 (80 %); 31/31 confirmed |
