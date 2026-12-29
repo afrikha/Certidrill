@@ -698,3 +698,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-pmp-18 | 45 files, 0 problem(s). Types: single=37 multi=5 dragdrop=3 |
 | x tests | pmp-x17: options only 21/49 (43 %); 59/60, stems of visitors-to-a-park (corrected) and a-cheaper-floor clarified, to be read again |
 | x tests | pmp-x19: options only 13/37 (35 %); 44/45, key of ten-weeks-on-paper kept (the stem allows the archive later), to be read again |
+| G-pmp-21 | 43 files, 0 problem(s). Types: single=35 multi=5 dragdrop=3 |
