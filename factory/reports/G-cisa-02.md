@@ -2,7 +2,7 @@
 
 ## Result
 - 52 `single` questions, English only, `status: draft`, prefix `cisa-x02-`: 13 for each of 1.2.2, 1.2.3, 1.2.4 and 1.3.1. None missing.
-- Difficulty: 12 easy, 25 medium, 15 hard. Right answers: 13 in each position. The right option is strictly the longest in 10 questions and strictly the shortest in 6. Average stem with its question: 61 words; one reaches 71 (promise-in-a-separate-letter).
+- Difficulty: 12 easy, 25 medium, 15 hard. Right answers: 13 in each position. The right option is strictly the longest in 11 questions and strictly the shortest in 6. Average stem with its question: 61 words; one reaches 71 (promise-in-a-separate-letter).
 - `validate.ts --prefix cisa-x02-`: 0 problem. `dups.py` at 0.6: 0 pair. At 0.25, the pairs were compared by meaning.
 - Three questions keep a fixed order of options (`shuffle: false`, ascending values): days-that-remain-for-tests, transfers-until-half-past-four, eight-thousand-a-day.
 
@@ -12,7 +12,8 @@
 - approved-by-the-author-at-weekends / `cisa-1b-approvals-by-a-trainee`: design here, operation there.
 - negative-amounts-since-may / `cisa-1b-limits-kept-in-a-table` and `cisa-qz-12-05`: here the program and its settings are the same, but the data have changed.
 - the-month-that-staff-expect / `cisa-1a-process-moved-since-last-year`: the reverse situation.
-- Two questions were replaced, because batch x03, written at the same time, tests the same decision (`cisa-x03-a-clean-comparison-of-payments`, `cisa-x03-one-sample-for-two-tests`). Batch x03 was read as it stood then (49 questions); batch x01 was not there yet, and no question of it was compared.
+- Three questions were replaced, because batches x01 and x03, written at the same time, test the same decision (`cisa-x01-site-that-can-be-left-out`, `cisa-x03-a-clean-comparison-of-payments`, `cisa-x03-one-sample-for-two-tests`). Batch x03 was read as it stood then (49 questions), and batch x01 for 1.1.3, 1.1.4 and 1.2.1 only.
+- eight-thousand-a-day / `cisa-x04-ten-days-to-recall-a-transfer`: both ask for an interval between two checks; the limit is a loss here, a time to recall there. To be read by a person.
 
 ## Rule 19
 - The usual auditor's answers (more tests, understand the process first, ask the owner, report it) are wrong options in about 20 questions: 840-small-payments, three-controls-one-risk, seven-of-the-first-fifteen, paper-claims-destroyed, entries-that-disappear-on-friday, the-month-that-staff-expect, same-limit-in-sixty-branches, among others.
