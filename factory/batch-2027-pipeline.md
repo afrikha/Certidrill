@@ -558,3 +558,10 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | QZ-pmp-34 | 10 questions, 0 problem; quizzes complete 17/17; both tests launched |
 | quiz-cisa tests | options only 59/170 (35 %); blind check 170/170 keys found, 2 ambiguous, both stems clarified |
 | quiz-pmp tests | options only 34/133 (26 %); blind check 169/170, 0 ambiguous; pmp-qz-23-10 recalculated, key right (the inspector forbids an early start of the tests) |
+
+# Second series (2026-12-29): ten exams without repetition
+
+The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848 questions in 79 tasks (targets: `factory/bank-targets.ts`; rules: `BRIEF-2027C.md`).
+
+| Task | Result |
+| --- | --- |
