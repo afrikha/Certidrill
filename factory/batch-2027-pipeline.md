@@ -704,3 +704,5 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-psm-i-02 | 23 files, 0 problem(s). Types: single=19 multi=4 |
 | x tests | pmp-x18: options only 21/37 (57 %); 45/45 with one remark, stem of what-the-agile-sponsor-wants-to-hear clarified. pmp-x20: 18/37 (49 %); 45/45 |
 | G-psm-i-03 | 30 files, 0 problem(s). Types: single=23 multi=7 |
+| x tests | psmi-x02: options only 12/15 (80 %, accepted: knowledge of a short text, first series 35/40); 23/23 |
+| x tests | psmi-x01: options only 21/29 found without the stem (72%); 44/44 confirmed |
