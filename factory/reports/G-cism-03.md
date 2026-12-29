@@ -2,12 +2,12 @@
 
 ## Result
 - 53 `single` questions, English only, `status: draft`, prefix `cism-x03-`: 14 / 13 / 13 / 13. **None missing.**
-- Difficulty: 12 easy, 26 medium, 15 hard. Right answers: a 13, b 14, c 13, d 13. The right option is strictly the longest in 5 questions, strictly the shortest in 9. Stems: 70 words at most, tables not counted.
+- Difficulty: 12 easy, 26 medium, 15 hard. Right answers: a 13, b 14, c 13, d 13. Stems: 70 words at most, tables not counted.
 - `validate.ts --prefix cism-x03-`: 0 problem. `dups.py` 0.6: 0 pair. At 0.25 and 0.2, the pairs were compared by meaning.
 - Eight drafts were replaced because another objective already tests the same decision: declared figures linked to a bonus (`cism-3d-collector-conflict`), a wrong figure given to a committee (`cism-3d-wrong-figure-reported`), missing sites in a rate (`cism-3d-incomplete-inventory`), phishing tests of unequal difficulty (`cism-3b-phish-difficulty`), a fall with another cause (`cism-3b-attribution-of-results`), reports without comparison (`cism-3d-show-trend`), accounts of leavers (`cism-2c-leavers-early-warning`), a review without a change (a strategy review in batch x02). Batches still being written must be compared again once complete.
 
 ## Deduced results (recomputed by script or by hand)
-- from-20-to-25-percent (1 of 5, 1 of 4); which-risk-goes-back (+47 %, +55 %, +30 %, +40 %); twenty-two-sites-in-june (22 of 80 = 27.5 %; pace of 21.8 months); departures-of-april (590 of 640 = 92 %); four-exceptions-on-10-june (durations and order of the dates).
+- from-20-to-25-percent (1 of 5, 1 of 4; the wrong options give 2 of 4 or a longer list); which-risk-goes-back (+47 %, +55 %, +30 %, +40 %); twenty-two-sites-in-june (22 of 80 = 27.5 %; pace of 21.8 months); departures-of-april (590 of 640 = 92 %); four-exceptions-on-10-june (durations and order of the dates).
 
 ## Answers that rest on judgement (human review)
 No page states the answer; the reference supports the principle only.
@@ -22,11 +22,13 @@ No page states the answer; the reference supports the principle only.
 - eleven-copies-of-the-rules: sending each change to the owners would help; it still depends on eleven corrections.
 - two-minutes-before-the-lock: an exception for the kitchens is excluded because the rule is still a draft.
 - radio-division-after-the-sale: refusing access to a person without the required sign-in is defensible; it is not offered as an option.
-- 90-percent-or-60-percent: showing both figures is excluded by the definition in the policy.
+- 90-percent-or-60-percent: a common definition is excluded because both teams already use that of the policy; the dates explain the difference.
+- leavers-and-two-procedures: the automatic closure is the better solution in the long term; the stem rules it out before 2029.
+- sixty-questionnaires-returned: certificates and intrusion tests are excluded because the suppliers' own protections had worked.
 - the-chair-wants-a-number: a recommendation is welcome; the option gives a single limit ready to be recorded.
 
 ## Rule 19
-- Options read without the stems by the author only: not an independent measure. Most likely to be guessed: drivers-and-a-tablet-rule, suspension-of-pay-in-a-draft, two-minutes-before-the-lock, a-low-risk-says-the-requester, a-price-for-a-competitor, logistics-in-the-report.
+- Options read without the stems by the author only: not an independent measure. Most likely to be guessed: drivers-and-a-tablet-rule, suspension-of-pay-in-a-draft, two-minutes-before-the-lock, a-low-risk-says-the-requester, a-price-for-a-competitor, logistics-in-the-report. The rewritten questions below have not been read again by an independent reader.
 - Escalating, assessing again, asking for an exception, reporting both views, finding the cause or waiting for complete data are WRONG options in more than fifteen questions.
 
 ## Sources
@@ -38,3 +40,9 @@ No page states the answer; the reference supports the principle only.
 - No error found in chapter 13 or in the existing questions of 1.3.x.
 - Same setting, other decision: `cism-x03-radio-division-after-the-sale` and `cism-x06-division-sold-to-a-competitor` (a division sold whose staff keep an access). Settle whether both stay.
 - One read-only `git status` was run at the end by mistake, against the "no git" instruction. It changed nothing.
+
+## Rewrite of 2026-12-29, after an independent reading
+- The 53 answers were confirmed with the stems, but the reader found 74 % of them from the options alone (target: 65 % at most). Ten questions were rewritten under rule 12: twenty-six-risks-sent-back, leavers-and-two-procedures, tickets-that-open-again, sixty-questionnaires-returned, supplier-staff-and-removable-storage, recall-notices-open-to-all, a-request-on-the-last-line, 90-percent-or-60-percent, right-access-within-a-day, from-20-to-25-percent. Ids, objectives, difficulties, key letters and references are unchanged.
+- **The decision tested has changed in three**, which need a new human check: sixty-questionnaires-returned (subcontractors, and no longer declared answers), recall-notices-open-to-all (availability, and no longer integrity), 90-percent-or-60-percent (90 % is right at a later date, and no longer wrong).
+- The wrong options are now normal good practices; the stem says that they are already in place, impossible, or without effect on the cause.
+- `validate.ts`: 0 problem. `dups.py` 0.6: 0 pair; the closest pairs of the ten were compared by meaning at 0.22.
