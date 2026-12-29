@@ -219,7 +219,7 @@ The file of a `workflow_run` workflow must be on the default branch, and it star
 | Task | How | Access |
 | --- | --- | --- |
 | Download from the run page | Artifacts section of the summary | Read |
-| Download with the CLI | `gh run download RUN_ID -n NAME`; without `-n`, one folder per artifact | Read |
+| Download with the CLI | `gh run download RUN_ID -n NAME`, straight into the current folder; without `-n`, one folder per artifact | Read |
 | See the expiry date | `expires_at` in the artifacts API | Read |
 | Delete one artifact | Bin icon on the run page, or `DELETE /artifacts/{artifact_id}` in the API | Write |
 | Delete everything a run produced | Delete the run: interface, API or `gh run delete` | Write |

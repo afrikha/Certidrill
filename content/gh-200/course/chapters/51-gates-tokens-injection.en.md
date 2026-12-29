@@ -102,6 +102,8 @@ Injection concerns data; the same reasoning applies to code.
 | `pull_request_target` | Default branch of the base repository | Token that can write, repository and organization secrets |
 | `workflow_run` | Default branch | Privileged as well |
 
+The runs of `workflow_run` and `issues` also have the **default branch** as their ref. A branch rule that allows only `main` on an environment therefore lets them pass, and without an environment their OpenID Connect subject is that of `main`. Such a rule doesn't protect you from a workflow that handles data written by strangers.
+
 `pull_request_target` is suitable for labeling or commenting, because no code from the fork runs. It becomes dangerous when the workflow checks out the head of the pull request and then runs something from it: `npm install`, `make test`, a local script. The attacker's code then runs with your secrets.
 
 - To build and test contributions, use `pull_request`.

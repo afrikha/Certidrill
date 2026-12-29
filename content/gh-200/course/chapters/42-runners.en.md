@@ -90,7 +90,7 @@ Use self-hosted runners with **private repositories only**, as a rule. In a publ
 | **Actions Runner Controller** (ARC) | You have Kubernetes. It creates runner scale sets |
 | `workflow_job` webhook | Your own automation reacts to `queued` and `completed` jobs |
 
-With ARC, the installation name of the scale set is the value of `runs-on`. `minRunners` keeps idle runners ready and `maxRunners` limits the growth; if neither is set, the scale set goes down to zero. Container jobs and Docker actions need `containerMode` set to `dind` or `kubernetes`.
+With ARC, the installation name of the scale set is the value of `runs-on`; recent versions also accept labels, set in `scaleSetLabels`. `minRunners` keeps idle runners ready and `maxRunners` limits the growth; if neither is set, the scale set goes down to zero. Container jobs and Docker actions need `containerMode` set to `dind` or `kubernetes`.
 
 An ephemeral runner removes the registration, not the data: your automation must delete or reset the machine. Send its logs to external storage, because they vanish with it.
 
