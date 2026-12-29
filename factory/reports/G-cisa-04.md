@@ -38,11 +38,11 @@
 
 ## Sources
 - Read by extracts, with curl's own identity: NIST SP 800-12 Rev. 1, 800-39, 800-53 Rev. 5 (AC-2, AC-3, AC-5, AU-9, CM-3, CM-5, CM-8, PL-1, PL-4, PM-7, PS-6, SA-2, SA-22), 800-100, SP 500-153 (1988, principles only), CSF 2.0; PCAOB AS 2201, AS 2401; NCSC guidance on engaging with boards.
-- Downloaded and only searched, not read on the point tested: SP 800-34 Rev. 1 (copies-made-once-a-day), SP 800-128 (exceptions), SP 800-53A (interview as a method), PCAOB AS 1105. These references should be checked first.
+- Read on the point tested: SP 800-34 Rev. 1 (tolerable data loss belongs to the business process), SP 800-128 (exceptions documented and approved for one system), SP 800-53A Rev. 5 (interview method), PCAOB AS 1105 (relevance of evidence; a general support only for votes-of-absent-members and chair-who-decides-in-urgent-cases).
 - isaca.org and the refused hosts were not opened. No site refused access.
 
 ## Errors found elsewhere
 - None in chapter 21 or in the 50 existing questions of these objectives.
 
 ## Deviations
-- A few stems have 71 or 72 words, question included.
+- One stem has 71 words, question included (three-orders-on-one-morning).
