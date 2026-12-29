@@ -628,3 +628,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | fix | shuffle: false moved from body to the root in 102 questions of the new certifications (it was ignored); 42 older files of 14 certifications in production have the same defect, not changed |
 | G-cism-01 | 56 files, 0 problem(s). Types: single=56 |
 | G-cism-03 | 53 files, 0 problem(s). Types: single=53 |
+| x tests | cism-x02: options only 35/56 (62 %); 56/56. cism-x04: options only 39/56 (70 %): 8 questions to revise; 56/56 |
