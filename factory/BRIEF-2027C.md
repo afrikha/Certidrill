@@ -22,3 +22,4 @@ Read `BRIEF.md`, `BRIEF-EN-ONLY.md` and `BRIEF-2027B.md` first (PSM I: `BRIEF-OR
    - two of the three wrong options are good practices too, as attractive as the right one when the stem is hidden, and the stem gives the fact that rules each of them out (already in place, doesn't reach the cause that was found, forbidden by a constraint, too late, somebody else's decision);
    - or the stem makes a measure right that looks less good than the others (wait, accept, do nothing more, keep the old way until a date).
    Before you deliver, hide the stems and answer your own questions from the options alone, one by one. Rewrite each question that you find for a reason other than luck, until you find fewer than six out of ten.
+13. `shuffle: false`, when the order of the options matters, is written at the root of the file, before `body:`. Under `body`, it is ignored without a message.
