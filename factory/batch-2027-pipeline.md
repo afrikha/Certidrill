@@ -618,3 +618,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cisa-16 | 46 files, 0 problem(s). Types: single=46 |
 | x tests | cisa-x16: options only 37/46 (80 %): 16 questions to revise (weak wrong options); 46/46, none ambiguous |
 | G-cisa-17 | 56 files, 0 problem(s). Types: single=56 |
+| G-cisa-18 | 36 files, 0 problem(s). Types: single=36 |
