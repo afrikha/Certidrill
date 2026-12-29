@@ -667,3 +667,5 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | retest | 7 clarified cism questions: 7/7, none ambiguous |
 | bank | cism finished: 1510 questions, 18 batches tested, 10 mock exams without repetition |
 | G-pmp-05 | 45 files, 0 problem(s). Types: single=37 dragdrop=3 multi=5 |
+| x tests | pmp-x04: options only 15/37 (41 %); 45/45 with two remarks, stems of do-as-you-like and no-more-than-forty-thousand clarified |
+| retest | 5 clarified pmp questions: 5/5, one remark, stem of never-finish-anything clarified again |
