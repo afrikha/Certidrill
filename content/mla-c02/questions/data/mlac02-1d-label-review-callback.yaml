@@ -1,0 +1,53 @@
+id: mlac02-1d-label-review-callback
+objective: "1.3.2"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A company uses a foundation model on Amazon Bedrock to propose labels for contracts. An AWS Step Functions workflow must send each low-confidence proposal through an Amazon SQS queue to an internal review application, wait for the reviewer's decision, and then store the final label. A review can take three days. An execution must not stay open for months if the review application never answers.
+
+    Which combination of actions will meet these requirements? (Choose two.)
+body:
+  choose: 2
+  options:
+    - id: a
+      text:
+        en: |-
+          Create the state machine as an Express Workflow, and increase the timeout of the review state to three days.
+    - id: b
+      text:
+        en: |-
+          Call the SQS `sendMessage` integration with `.waitForTaskToken`, and have the review application return the token with `SendTaskSuccess`.
+    - id: c
+      text:
+        en: |-
+          Call the SQS `sendMessage` integration with `.sync`, so that the state completes when the reviewer deletes the message.
+    - id: d
+      text:
+        en: |-
+          Invoke an AWS Lambda function that reads the final label from a table in a loop until the reviewer has saved it.
+    - id: e
+      text:
+        en: |-
+          Set `HeartbeatSeconds` on the waiting state to a value longer than the expected review time, and handle the timeout error.
+answer: { optionIds: [b, e] }
+explanation:
+  correct:
+    en: |-
+      With the callback pattern, a Standard Workflow passes a task token in the message and pauses until the application calls `SendTaskSuccess` or `SendTaskFailure` with that token. Without a limit, the state could wait until the one-year maximum of an execution. A heartbeat timeout longer than the normal review time ends the wait when no answer arrives.
+  options:
+    a:
+      en: |-
+        Express Workflows run for up to five minutes and don't support the callback pattern, so they can't wait for a review that takes days.
+    c:
+      en: |-
+        The `.sync` pattern (Run a Job) isn't supported for Amazon SQS, and deleting a message doesn't return a reviewer's decision to the workflow.
+    d:
+      en: |-
+        A single function invocation can't wait for three days, and the company would pay for compute time that only polls.
+references:
+  - title: "Discover service integration patterns in Step Functions"
+    url: https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html
+  - title: "Choosing workflow type in Step Functions"
+    url: https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html

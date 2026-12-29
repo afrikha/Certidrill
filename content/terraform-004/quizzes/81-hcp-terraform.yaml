@@ -1,0 +1,346 @@
+chapter: 81-hcp-terraform
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: terraform004-qz-81-01
+    objective: "8.1.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A team writes a new configuration that will use an HCP Terraform workspace. Which block should it nest in the `terraform` block to make this connection?
+    body:
+      options:
+        - { id: a, text: "`required_providers`" }
+        - { id: b, text: "`backend \"http\"`" }
+        - { id: c, text: "`cloud`" }
+        - { id: d, text: "`provider_meta`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `cloud` block names the organization and the workspace, or the workspaces, that the directory uses. It is the recommended way to connect to HCP Terraform; the `remote` backend remains for older configurations.
+      options:
+        a: { en: "`required_providers` lists the plugins to install and their versions. It says nothing about where runs and state live." }
+        b: { en: "The `http` backend stores the state behind a generic REST address. It doesn't connect the directory to a workspace." }
+        d: { en: "`provider_meta` lets a module pass information to a provider that supports it. It has no link with HCP Terraform." }
+    references:
+      - title: Terraform block reference for the Terraform configuration language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/terraform
+      - title: "Backend Type: remote"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/backend/remote
+
+  # ------------------------------------------------------------------ 2
+  - id: terraform004-qz-81-02
+    objective: "8.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator sends a change request to ten HCP Terraform workspaces, asking for a provider upgrade.
+
+        True or false: the next run of each workspace carries out the upgrade described in the request.
+    body:
+      options:
+        - { id: a, text: { en: "True" } }
+        - { id: b, text: { en: "False" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A change request is an action item recorded on the workspace. The owners must edit the code and start a run themselves, then archive the request once the work is done.
+      options:
+        a: { en: "A run executes the configuration of the workspace. It doesn't read the change requests, which are addressed to people." }
+    references:
+      - title: Change requests overview
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/change-requests
+
+  # ------------------------------------------------------------------ 3
+  - id: terraform004-qz-81-03
+    objective: "8.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An HCP Terraform workspace with remote execution is linked to a Git repository. An engineer has edited two files in a local clone, already initialized with the `cloud` block. They want to see the effect of these edits, with the variables of the workspace, before they commit anything.
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Start a \"Plan only\" run from the interface of the workspace" } }
+        - { id: b, text: { en: "Run `terraform apply` in the clone, and answer `no` at the prompt" } }
+        - { id: c, text: { en: "Set the workspace to local execution, then run `terraform plan`" } }
+        - { id: d, text: { en: "Run `terraform plan` in the clone, without changing the workspace" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `terraform plan` uploads the local directory and starts a speculative plan, which uses the variables of the workspace. This works even if the workspace is linked to a repository, because a speculative plan can never be applied.
+      options:
+        a: { en: "A run started in the interface uses the code that the workspace received from the repository, not the uncommitted edits." }
+        b: { en: "`terraform apply` is refused on a workspace linked to a repository, so the engineer would never reach the prompt." }
+        c: { en: "In local execution, the variables of the workspace aren't used. The change would also affect everyone else." }
+    references:
+      - title: The CLI-driven remote run workflow for HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/cli
+      - title: UI and VCS-driven run workflow in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/ui
+
+  # ------------------------------------------------------------------ 4
+  - id: terraform004-qz-81-04
+    objective: "8.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A configuration declares `subnet_ids` with the type `list(string)`. In the HCP Terraform workspace, a member adds a Terraform variable with the key `subnet_ids` and this value:
+
+        ```text
+        ["subnet-a", "subnet-b"]
+        ```
+
+        The plan fails with the message `list of string required`. What should the member change?
+    body:
+      options:
+        - { id: a, text: { en: "Select the HCL box of the variable, and keep the value" } }
+        - { id: b, text: { en: "Change the category to environment variable, and keep the value" } }
+        - { id: c, text: { en: "Remove the brackets, and keep the comma between the names" } }
+        - { id: d, text: { en: "Move the variable to a variable set, and keep the value" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Without the HCL box, the whole value is treated as one string, brackets included, and a string doesn't fit a list. With the box selected, Terraform reads the value as an expression of its language, so the brackets create a list of two strings.
+      options:
+        b: { en: "An environment variable named `subnet_ids` gives no value to the `variable` block, so the required variable would be missing." }
+        c: { en: "The value would still be a single string. Terraform doesn't split a string at its commas." }
+        d: { en: "A variable set changes where the value is shared, not its type. The same string would be received." }
+    references:
+      - title: Manage variables and variable sets in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/variables/managing-variables
+
+  # ------------------------------------------------------------------ 5
+  - id: terraform004-qz-81-05
+    objective: "8.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer's HCP Terraform token has been revoked. They run `terraform login` and save a new, valid token, but `terraform init` still reports `unauthorized`. The `cloud` block contains only the organization and the workspace name. The shell profile, written last year, sets these variables:
+
+        ```text
+        TF_LOG_PATH=/tmp/terraform.log
+        TF_TOKEN_app_terraform_io=<value hidden>
+        TF_PLUGIN_CACHE_DIR=/home/dev/.plugins
+        ```
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Run `terraform logout`, then `terraform login` once more" } }
+        - { id: b, text: { en: "Remove `TF_TOKEN_app_terraform_io` from the environment" } }
+        - { id: c, text: { en: "Run `terraform login app.terraform.io` to name the host" } }
+        - { id: d, text: { en: "Empty the directory named by `TF_PLUGIN_CACHE_DIR`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A token in a `TF_TOKEN_...` variable is preferred over the one that `terraform login` saves in the credentials file. The profile still supplies last year's token, so the new one is never sent. Once the variable is gone, Terraform reads the file.
+      options:
+        a: { en: "These commands change only the credentials file. The variable would still take priority over the new content." }
+        c: { en: "`app.terraform.io` is already the default host of the command. The token would be saved in the same place." }
+        d: { en: "This directory holds provider plugins. It plays no part in the authentication to HCP Terraform." }
+    references:
+      - title: Create a Terraform CLI configuration file
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/config/config-file
+
+  # ------------------------------------------------------------------ 6
+  - id: terraform004-qz-81-06
+    objective: "8.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Health assessments are active on an HCP Terraform workspace that uses remote execution. Its latest run was applied successfully two weeks ago, and nobody has started a run since. During these two weeks, six events took place.
+
+        Which three will the health assessments report? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "A certificate comes so close to its end date that the assertion of a `check` block fails" } }
+        - { id: b, text: { en: "Someone changes in the cloud console a disk size that the configuration sets" } }
+        - { id: c, text: { en: "A new version of a module that the configuration calls appears in the private registry" } }
+        - { id: d, text: { en: "Someone creates an extra server in the cloud console, next to those of the workspace" } }
+        - { id: e, text: { en: "A policy that the existing servers don't respect is added to the policy set" } }
+        - { id: f, text: { en: "An image loses its approval, so that the `postcondition` of a data source fails" } }
+    answer: { optionIds: [a, b, f] }
+    explanation:
+      correct:
+        en: |
+          An assessment does two things. Drift detection compares the managed objects with the configuration, which reveals the new disk size. Continuous validation evaluates preconditions, postconditions and `check` blocks again, which reveals the certificate and the image.
+      options:
+        c: { en: "A new module version changes neither the real objects nor the result of a condition. An assessment doesn't look for upgrades." }
+        d: { en: "This server is neither in the configuration nor in the state. Terraform doesn't know that it exists, so it can't report it as drift." }
+        e: { en: "Policies are evaluated during a run, on its plan. The violation will appear at the next run, not in an assessment." }
+    references:
+      - title: Health assessments in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/health
+
+  # ------------------------------------------------------------------ 7
+  - id: terraform004-qz-81-07
+    objective: "8.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Two HCP Terraform workspaces are each linked to the `main` branch of their own repository and have already run several times. Auto-apply is off in both. `app-prod` has a run trigger whose source is `network-prod`.
+
+        Which two events start a run in `app-prod`? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A merge into the `main` branch of the `network-prod` repository, whose run then waits for confirmation" } }
+        - { id: b, text: { en: "A merge into the `main` branch of the `app-prod` repository, while `network-prod` has no activity" } }
+        - { id: c, text: { en: "A pull request in the `network-prod` repository, whose speculative plan ends without error" } }
+        - { id: d, text: { en: "A health assessment of `network-prod`, which detects that a subnet was changed by hand" } }
+        - { id: e, text: { en: "A confirmation in `network-prod` of a waiting run, whose apply then ends without error" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A run trigger reacts to one event only: a successful apply in the source workspace. It is added to the usual ways to start a run and doesn't replace them, so a merge in the repository of `app-prod` still starts one.
+      options:
+        a: { en: "The merge starts a run in `network-prod`, but nothing is applied before the confirmation. The trigger waits for the apply." }
+        c: { en: "A speculative plan has no apply phase, so it can never fire a run trigger." }
+        d: { en: "An assessment reports the drift and applies nothing. The trigger would fire only after a run that is applied." }
+    references:
+      - title: HCP Terraform run triggers
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/settings/run-triggers
+      - title: UI and VCS-driven run workflow in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/run/ui
+
+  # ------------------------------------------------------------------ 8
+  - id: terraform004-qz-81-08
+    objective: "8.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The workspace `pay-api` is in the project `payments` and uses remote execution. These values are defined in HCP Terraform:
+
+        ```text
+        Where                                      Variables
+        Set "base", whole organization             region = us-east-1, size = small
+        Set "guard", whole organization, priority  log_level = warn
+        Set "pay", project payments                region = eu-west-1
+        Workspace pay-api                          size = medium, log_level = debug
+        ```
+
+        An engineer runs this command in a directory connected to `pay-api`:
+
+        ```bash
+        terraform plan -var="size=large" -var="log_level=info"
+        ```
+
+        Which values does the plan use?
+    body:
+      options:
+        - { id: a, text: "`region = us-east-1`, `size = large`, `log_level = info`" }
+        - { id: b, text: "`region = eu-west-1`, `size = medium`, `log_level = info`" }
+        - { id: c, text: "`region = us-east-1`, `size = medium`, `log_level = warn`" }
+        - { id: d, text: "`region = eu-west-1`, `size = large`, `log_level = warn`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each variable is settled separately. For `region`, the set of the project is narrower than the set of the organization, so it wins. For `size`, `-var` beats the workspace, which itself beats an ordinary set. For `log_level`, the priority set beats everything, `-var` included.
+      options:
+        a: { en: "A set limited to a project wins over a set of the whole organization, and `-var` can't replace the value of a priority set." }
+        b: { en: "`-var` wins over the workspace variable `size`, but not over the priority set that contains `log_level`." }
+        c: { en: "`log_level` is right, but the narrower set gives `region`, and `-var` wins over the workspace for `size`." }
+    references:
+      - title: Variables in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/variables
+
+  # ------------------------------------------------------------------ 9
+  - id: terraform004-qz-81-09
+    objective: "8.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The HCP Terraform project `shop` contains nine workspaces, including `shop-billing`. The team `ops` has only these two roles in the organization:
+
+        ```text
+        Project    shop            Write
+        Workspace  shop-billing    Read
+        ```
+
+        An audit finds that `ops` can apply runs in `shop-billing`. The team must only view this workspace. It must keep applying runs in the other eight, and in the workspaces that will be added to `shop`, without any new assignment.
+
+        What should an administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace the Write role on the project with a Write role on each of the other eight workspaces" } }
+        - { id: b, text: { en: "Move `shop-billing` to a project where `ops` has no role, and keep the Read role on it" } }
+        - { id: c, text: { en: "Remove the Read role on `shop-billing`, and keep the Write role on the project" } }
+        - { id: d, text: { en: "Replace the Read role on `shop-billing` with the Plan role, and keep the Write role on the project" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Permissions add up and the highest one wins, so a role on a workspace can never reduce what the project gives. The workspace must leave the scope of the Write role. In another project, only the Read role still applies to it, while `shop` keeps covering its present and future workspaces.
+      options:
+        a: { en: "`shop-billing` would become read-only, but each workspace added to `shop` would need a new assignment." }
+        c: { en: "The project role would still apply to `shop-billing`, so `ops` could go on applying runs there." }
+        d: { en: "The Plan role is lower than the Write role inherited from the project, so nothing would change for `ops`." }
+    references:
+      - title: Permission model in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/permissions
+      - title: Project permissions
+        url: https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/permissions/project
+
+  # ------------------------------------------------------------------ 10
+  - id: terraform004-qz-81-10
+    objective: "8.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company manages an internal platform whose API can be reached only from its data center. Its pipeline, which also runs in the data center, must be the only one to start the changes, with the Terraform CLI and nobody at the keyboard. The HCP Terraform workspace isn't linked to a repository.
+
+        Each run must use the variables of the workspace and be stopped if it breaks a policy set of the organization.
+
+        Which three actions meet these requirements? Choose three.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Set the workspace to local execution, since the pipeline already reaches the platform" } }
+        - { id: b, text: { en: "Give the pipeline the token of a team that has the Write role on the workspace" } }
+        - { id: c, text: { en: "Turn on auto-apply in the workspace, and have the pipeline run `terraform apply`" } }
+        - { id: d, text: { en: "Install an agent in the data center, and set the workspace to agent execution" } }
+        - { id: e, text: { en: "Link the workspace to the repository, so that the pipeline applies only merged code" } }
+        - { id: f, text: { en: "Have the pipeline run `terraform apply -auto-approve` in the connected directory" } }
+    answer: { optionIds: [b, d, f] }
+    explanation:
+      correct:
+        en: |
+          Agent execution runs Terraform inside the private network and keeps the features of HCP Terraform, such as workspace variables and policies. The Write role lets the token of the team apply runs. A run started by the CLI is approved in advance only by `-auto-approve`.
+      options:
+        a: { en: "The platform would be reachable, but in local execution the workspace variables aren't used and no policy is applied." }
+        c: { en: "The auto-apply setting covers runs from the interface, the API and version control. A run from the CLI would still ask for an approval." }
+        e: { en: "`terraform apply` is refused on a workspace linked to a repository, so the pipeline could no longer start the changes." }
+    references:
+      - title: Workspaces settings in HCP Terraform
+        url: https://developer.hashicorp.com/terraform/cloud-docs/workspaces/settings
+      - title: HCP Terraform Agents
+        url: https://developer.hashicorp.com/terraform/cloud-docs/agents

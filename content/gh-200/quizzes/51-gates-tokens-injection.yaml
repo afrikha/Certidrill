@@ -1,0 +1,443 @@
+chapter: 51-gates-tokens-injection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-51-01
+    objective: "5.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a public repository, the environment `production` has three required reviewers and no other rule. The last job of a workflow references it and is waiting. The first reviewer who opens the run selects **Reject**.
+
+        What happens?
+    body:
+      options:
+        - { id: a, text: { en: "The job is skipped, and the workflow run succeeds" } }
+        - { id: b, text: { en: "The job waits for the decision of the two other reviewers" } }
+        - { id: c, text: { en: "The job doesn't start, and the workflow run fails" } }
+        - { id: d, text: { en: "The job starts, but without the secrets of the environment" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          One reviewer is enough to decide, for a refusal as for an approval. A rejected job isn't sent to a runner, and the workflow run is marked as failed.
+      options:
+        a: { en: "A job is skipped when its `if` condition is false, for example. A refusal by a reviewer counts as a failure." }
+        b: { en: "GitHub doesn't collect the votes of the reviewers. The first decision ends the wait." }
+        d: { en: "The rules hold the job itself, not the secrets alone. No step runs before the approval." }
+    references:
+      - title: Reviewing deployments
+        url: https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-51-02
+    objective: "5.1.5"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer opens pull request number 12 in `example-org/shop`, from the branch `cart` to `main`. A `pull_request` workflow starts, and its job requests an OpenID Connect token. The job references no environment. The repository uses the default subject, without numeric identifiers.
+
+        What is the value of `sub` in the token?
+    body:
+      options:
+        - { id: a, text: "`repo:example-org/shop:ref:refs/heads/cart`" }
+        - { id: b, text: "`repo:example-org/shop:pull_request`" }
+        - { id: c, text: "`repo:example-org/shop:ref:refs/pull/12/merge`" }
+        - { id: d, text: "`repo:example-org/shop:ref:refs/heads/main`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          For a pull request event, and when the job has no environment, the default subject ends with the fixed text `pull_request`. It names neither the branches nor the number, so one condition in the cloud covers all the pull requests of the repository.
+      options:
+        a: { en: "This would be the subject after a push to `cart`. For a pull request, the source branch is in another claim, `head_ref`." }
+        c: { en: "`refs/pull/12/merge` is the ref of the run, but the default subject doesn't contain it for a pull request." }
+        d: { en: "This would be the subject after the merge, when the push to `main` starts a workflow. The target branch of a pull request is in the claim `base_ref`." }
+    references:
+      - title: OpenID Connect reference
+        url: https://docs.github.com/en/actions/reference/security/oidc
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-51-03
+    objective: "5.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        This step runs with Bash each time an issue is opened:
+
+        ```yaml
+        - env:
+            TITLE: ${{ github.event.issue.title }}
+          run: echo Checking $TITLE
+        ```
+
+        Someone opens an issue with the title `Bug; ls -a`. What does the step print?
+    body:
+      options:
+        - { id: a, text: { en: "`Checking Bug; ls -a`" } }
+        - { id: b, text: { en: "`Checking Bug`, then the list of the files" } }
+        - { id: c, text: { en: "`Checking Bug`, then nothing else" } }
+        - { id: d, text: { en: "`Checking $TITLE`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The script is always `echo Checking $TITLE`. Bash reads the semicolon of this script before it replaces the variable, and there is none, so the title stays plain text. Double quotes are still advisable: without them, Bash splits the value into words and may expand characters such as `*`.
+      options:
+        b: { en: "This is what happens with `run: echo Checking ${{ github.event.issue.title }}`. The title is then part of the script, and `ls -a` becomes a command." }
+        c: { en: "A semicolon that comes from a variable doesn't end the command. `echo` receives the whole title." }
+        d: { en: "Bash would print the name of the variable if the text were between single quotes in the script. Here, the variable is replaced." }
+    references:
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+      - title: Script injections
+        url: https://docs.github.com/en/actions/concepts/security/script-injections
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-51-04
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a public repository, the required reviewers of the environment `production` are six engineers, entered one by one. Two more engineers join the on-call rota. All eight can read the repository, and any one of them must be able to approve a deployment alone.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Add the two engineers to the list of required reviewers" } }
+        - { id: b, text: { en: "Give the two engineers write access to the repository" } }
+        - { id: c, text: { en: "Create a second environment with the two engineers as reviewers" } }
+        - { id: d, text: { en: "Replace the names in the list with a team of the eight engineers" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          An environment accepts at most six reviewers, but a team counts as one entry whatever its size. Each member of the team can then approve, and one approval is still enough. The next change of the rota is made in the team, not in the environment.
+      options:
+        a: { en: "This would be the simplest change with four names in the list. Here, the six places are taken." }
+        b: { en: "Access to the repository doesn't make a person a reviewer: read access is enough, but the person or one of their teams has to be in the list." }
+        c: { en: "A job references a single environment. The deployments to `production` would still wait for one of the first six engineers." }
+    references:
+      - title: Deployments and environments
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-51-05
+    objective: "5.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow has a single job:
+
+        ```yaml
+        release:
+          runs-on: ubuntu-latest
+          permissions:
+            contents: write
+          steps:
+            - uses: actions/checkout@v6
+            - uses: example-org/spellcheck@v3
+              with:
+                token: ${{ github.token }}
+            - run: ./create-release.sh
+              env:
+                GH_TOKEN: ${{ github.token }}
+        ```
+
+        The action `spellcheck` only reads files. If it is compromised one day, it must not have a token that can write to the repository. What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Remove the `token` input from the step of the action" } }
+        - { id: b, text: { en: "Move the action to another job, with `contents: read`" } }
+        - { id: c, text: { en: "Place the action after the step that creates the release" } }
+        - { id: d, text: { en: "Set `persist-credentials: false` in the checkout step" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The permissions belong to the job, and all its steps share one token. An action can read this token through the `github.token` context, even if the workflow doesn't pass it. A separate job receives its own token, limited here to reading the code.
+      options:
+        a: { en: "The input is a convenience, not a barrier. The action can still read `github.token`, with write access." }
+        c: { en: "The token stays valid until the end of the job, so the order of the steps doesn't change what the action can do." }
+        d: { en: "This keeps the token out of the Git configuration of the workspace, which is useful, but the action still has the `github.token` context." }
+    references:
+      - title: Use GITHUB_TOKEN for authentication in workflows
+        url: https://docs.github.com/en/actions/tutorials/authenticate-with-github_token
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-51-06
+    objective: "5.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three workflows of `example-org/shop` request an OpenID Connect token:
+
+        | Workflow | Started by | Environment of the job |
+        | --- | --- | --- |
+        | `site.yml` | Push to `main` | None |
+        | `release.yml` | Push of a tag `v*` | `production` |
+        | `preview.yml` | Push to any other branch | None |
+
+        A cloud role must accept `site.yml` and `release.yml`, and refuse `preview.yml`. The role accepts a token if `sub` matches one of two values, where `*` replaces any text. The subjects have the default format, without numeric identifiers.
+
+        Which two values should the role contain?
+    body:
+      options:
+        - id: a
+          text:
+            en: |
+              ```text
+              repo:example-org/shop:ref:refs/heads/main
+              repo:example-org/shop:ref:refs/tags/v*
+              ```
+        - id: b
+          text:
+            en: |
+              ```text
+              repo:example-org/shop:ref:refs/heads/*
+              repo:example-org/shop:environment:production
+              ```
+        - id: c
+          text:
+            en: |
+              ```text
+              repo:example-org/shop:ref:refs/heads/main
+              repo:example-org/shop:environment:production
+              ```
+        - id: d
+          text:
+            en: |
+              ```text
+              repo:example-org/shop:ref:refs/heads/*
+              repo:example-org/shop:ref:refs/tags/v*
+              ```
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The job of `site.yml` has no environment, so its subject contains the branch. The job of `release.yml` references `production`: the environment takes the place of the ref, and the tag no longer appears in the subject. The branch must be written in full to leave out the previews.
+      options:
+        a: { en: "The second value would suit a tag workflow without an environment. The subject of `release.yml` ends with `environment:production`, so the role would refuse it." }
+        b: { en: "The two deployments would work, but `refs/heads/*` also accepts the branches that start `preview.yml`." }
+        d: { en: "This pair makes both errors: it accepts the previews and refuses `release.yml`, whose subject doesn't contain the tag." }
+    references:
+      - title: OpenID Connect reference
+        url: https://docs.github.com/en/actions/reference/security/oidc
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-51-07
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The last job of the workflow `Ship` performs five operations in its own repository. Each token has the permissions it needs, and the five operations succeed.
+
+        | Operation | Token | Workflow that listens |
+        | --- | --- | --- |
+        | Pushes the tag `v5.0` | `GITHUB_TOKEN` | `sign.yml`, on `push` of tags |
+        | Publishes a release | `GITHUB_TOKEN` | `notes.yml`, on `release` |
+        | Adds a label to an issue | GitHub App token | `board.yml`, on `issues` |
+        | Closes a milestone | `GITHUB_TOKEN` | `stats.yml`, on `milestone` |
+        | Sends the event `shipped` | `GITHUB_TOKEN` | `smoke.yml`, on `repository_dispatch` |
+
+        The five files are on the default branch, and their filters accept these events. Which two workflows start? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`sign.yml`" }
+        - { id: b, text: "`notes.yml`" }
+        - { id: c, text: "`board.yml`" }
+        - { id: d, text: "`stats.yml`" }
+        - { id: e, text: "`smoke.yml`" }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          To avoid loops, an event caused by the `GITHUB_TOKEN` normally starts no run. `repository_dispatch` is one of the exceptions, because this event is sent on purpose to start workflows. The label is added with the token of a GitHub App, to which the restriction doesn't apply.
+      options:
+        a: { en: "The tag exists, but its push was made with the `GITHUB_TOKEN`. With the token of the GitHub App, `sign.yml` would start." }
+        b: { en: "A release published with the `GITHUB_TOKEN` starts nothing either. The rule covers the `release` event, not the pushes alone." }
+        d: { en: "`milestone` isn't among the exceptions. `stats.yml` would start if a person closed the milestone." }
+    references:
+      - title: GITHUB_TOKEN
+        url: https://docs.github.com/en/actions/concepts/security/github_token
+      - title: Triggering a workflow
+        url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-51-08
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The default branch of a public repository is `main`. The environment `production` has no reviewer. It accepts selected branches and tags, with three rules:
+
+        | Ref type | Pattern |
+        | --- | --- |
+        | Branch | `main` |
+        | Branch | `release/*` |
+        | Tag | `v*` |
+
+        In each of the four runs below, a job references `production`. Which run does the environment accept?
+    body:
+      options:
+        - { id: a, text: { en: "A `workflow_run` run, started when `CI` completes on the branch `cart`" } }
+        - { id: b, text: { en: "A `pull_request` run, started by a pull request from `release/2.1` to `main`" } }
+        - { id: c, text: { en: "A `push` run, started by the push of the tag `release/2.1`" } }
+        - { id: d, text: { en: "A `workflow_dispatch` run, started by a person on the branch `v3`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The rules are compared with the ref of the run that contains the job, not with the branch that caused it indirectly. A `workflow_run` run always has the ref of the default branch, here `main`, even if `CI` ran on `cart`. A branch rule therefore doesn't tell you which branch the deployed artifact comes from: the workflow has to check it.
+      options:
+        b: { en: "Both branches are accepted, but the run has neither of them as its ref: it has `refs/pull/<number>/merge`, which matches no rule." }
+        c: { en: "The pattern `release/*` belongs to a rule for branches. The only rule for tags accepts names that start with `v`." }
+        d: { en: "A manual run has the ref of the chosen branch. `v3` is a branch, and the pattern `v*` applies to tags." }
+    references:
+      - title: Deployments and environments
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-51-09
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In a public repository, `CI` tests the pull requests from forks, then uploads an artifact with one file, `rate.env`. The workflow `Report` starts afterwards with `workflow_run`, and its token can write to pull requests.
+
+        The job of `Report` checks out the default branch, then extracts the artifact in `$RUNNER_TEMP/pr`. The scripts in `scripts/` only print their arguments. Five Bash steps follow.
+
+        Which two steps let the author of a pull request run commands in this job? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text:
+            en: |
+              ```yaml
+              - run: ./scripts/show.sh "$(cat "$RUNNER_TEMP/pr/rate.env")"
+              ```
+        - id: b
+          text:
+            en: |
+              ```yaml
+              - run: |
+                  source "$RUNNER_TEMP/pr/rate.env"
+                  ./scripts/show.sh "$RATE"
+              ```
+        - id: c
+          text:
+            en: |
+              ```yaml
+              - env:
+                  BRANCH: ${{ github.event.workflow_run.head_branch }}
+                run: ./scripts/show.sh "$BRANCH"
+              ```
+        - id: d
+          text:
+            en: |
+              ```yaml
+              - run: ./scripts/show.sh "${{ github.event.workflow_run.head_branch }}"
+              ```
+        - id: e
+          text:
+            en: |
+              ```yaml
+              - run: ./scripts/show.sh "${{ github.event.workflow_run.id }}"
+              ```
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          The code of a fork can write anything in the artifact, and the contributor chooses the name of the branch. `source` executes each line of `rate.env` as Bash code: quotes around the path protect nothing. In the step with `head_branch` under `run`, GitHub writes the name of the branch into the script before Bash starts, so a quote and a semicolon in this name are enough to add a command.
+      options:
+        a: { en: "The file is read, not executed. Bash passes its content to the script as a single argument, whatever this content is." }
+        c: { en: "The value comes from the contributor, but it goes through an environment variable and stays data." }
+        e: { en: "The expression is in the script, which is a bad habit, but GitHub generates this number. Nobody can put a command in it." }
+    references:
+      - title: Secure use reference
+        url: https://docs.github.com/en/actions/reference/security/secure-use
+      - title: Securely using pull_request_target
+        url: https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-51-10
+    objective: "5.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        In the public repository `example-org/shop`, `deploy.yml` starts on a push to `main` and signs in to a cloud with OpenID Connect. Its job has no environment. The role accepts this default subject:
+
+        ```text
+        repo:example-org/shop:ref:refs/heads/main
+        ```
+
+        Another workflow of `main`, `triage.yml`, never uses the cloud:
+
+        ```yaml
+        on:
+          issues:
+            types: [opened]
+        permissions:
+          contents: read
+          id-token: write
+        jobs:
+          triage:
+            runs-on: ubuntu-latest
+            steps:
+              - run: echo "${{ github.event.issue.title }}"
+        ```
+
+        An audit shows that the author of an issue can obtain the role. The step will be corrected next week. Which two changes would each close this access today and keep the deployments working? (Choose two.) Each correct answer presents a complete solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In `triage.yml`, give the job the condition `if: github.ref == 'refs/heads/main'`" } }
+        - { id: b, text: { en: "In `triage.yml`, reduce the `permissions` block to `contents: read`" } }
+        - { id: c, text: { en: "In the role, also require that `repository_id` is the identifier of `shop`" } }
+        - { id: d, text: { en: "In `deploy.yml`, reference an environment, and make the role accept its subject instead" } }
+        - { id: e, text: { en: "In the role, also require that `aud` is the audience requested by `deploy.yml`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          An `issues` run has the ref of the default branch, so a command injected in `triage.yml` can request a token with exactly the subject of `deploy.yml`. Without `id-token: write`, the job can no longer request a token. With an environment, `deploy.yml` gets the subject `repo:example-org/shop:environment:...`, which the job of `triage.yml` can't obtain, since it references no environment. A rule that limits the environment to `main` remains advisable, against the other branches of the repository.
+      options:
+        a: { en: "The condition is already true: the run of an `issues` event has `refs/heads/main` as its ref. It would stop runs from other branches, which isn't the problem here." }
+        c: { en: "The two workflows are in the same repository, so they have the same `repository_id`. This condition protects against another repository that takes over the name." }
+        e: { en: "The job that requests the token chooses the audience. An injected command can ask for the one that `deploy.yml` uses." }
+    references:
+      - title: OpenID Connect reference
+        url: https://docs.github.com/en/actions/reference/security/oidc
+      - title: Events that trigger workflows
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows

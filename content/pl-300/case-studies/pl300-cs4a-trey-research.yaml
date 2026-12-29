@@ -1,0 +1,193 @@
+id: pl300-cs4a-trey-research
+status: draft
+title:
+  en: Trey Research
+  fr: Trey Research
+tabs:
+- key: overview
+  title:
+    en: Overview
+    fr: Vue d'ensemble
+  body:
+    en: |
+      Trey Research measures air quality for 38 cities in France. It operates 210 measuring stations. The head office and the data center are in Toulouse.
+
+      Two analysts build the Power BI content. Three types of people use the results:
+
+      - The **city contacts**: one person in each city, with a guest account in the Microsoft Entra ID tenant of Trey Research
+      - The **technicians**: 15 employees who maintain the stations, members of the security group **SG-Technicians**
+      - The **general public**, on the website of Trey Research
+
+      The analysts, the technicians and the city contacts have a Power BI Pro license.
+    fr: |
+      Trey Research mesure la qualité de l'air pour 38 villes en France. L'entreprise exploite 210 stations de mesure. Le siège et le centre de données sont à Toulouse.
+
+      Deux analystes créent le contenu Power BI. Trois types de personnes utilisent les résultats :
+
+      - Les **contacts des villes** : une personne par ville, avec un compte invité dans le locataire Microsoft Entra ID de Trey Research
+      - Les **techniciens** : 15 employés qui entretiennent les stations, membres du groupe de sécurité **SG-Technicians**
+      - Le **grand public**, sur le site web de Trey Research
+
+      Les analystes, les techniciens et les contacts des villes disposent d'une licence Power BI Pro.
+- key: existing
+  title:
+    en: Existing environment
+    fr: Environnement existant
+  body:
+    en: |
+      **Station files**
+
+      Each station writes one CSV file per day to a file share in the data center. All the files have the same structure:
+
+      ```text
+      Station;ST-014
+      Firmware;4.2
+      Unit;ug/m3
+      MeasuredOn;Hour;Pollutant;Concentration
+      2026-12-01;0;PM10;31
+      2026-12-01;1;PM10;ERR
+      2026-12-01;2;PM10;28
+      ```
+
+      - The rows are sorted by pollutant, and then by hour.
+      - The concentrations are whole numbers. When a measurement fails, the station writes `ERR`.
+      - A station checks its sensors at midnight: the first measurement of each pollutant in a file is always valid.
+
+      In Power Query, the analysts connected to the folder and combined the files. The station code comes from the file name.
+
+      **Database**
+
+      An on-premises SQL Server database named **AirDB** contains the table **DailyAverage**. It stores the daily averages by city and pollutant, once the laboratory has validated them.
+
+      **Semantic model**
+
+      The analysts build a semantic model named **AirQuality** from the station files. It uses the Import storage mode. All the relationships are one-to-many, with the Single cross-filter direction.
+
+      | Table | Rows | Columns |
+      | --- | --- | --- |
+      | **Measurement** | One per station, pollutant, day and hour | StationCode, PollutantCode, MeasuredOn, Hour, Concentration |
+      | **Station** | One per station | StationCode, StationName, CityCode |
+      | **City** | One per city | CityCode, CityName, ContactEmail |
+      | **Pollutant** | One per pollutant | PollutantCode, DailyLimit |
+      | **Date** | One per day | Date, Month, Year |
+
+      City filters Station. Station, Pollutant and Date filter Measurement. The daily limits are 45 for PM10, 15 for PM2.5, 25 for NO2 and 100 for O3.
+
+      AirQuality contains the following measures:
+
+      ```text
+      Avg Concentration = AVERAGE ( Measurement[Concentration] )
+
+      Pct of Limit =
+      DIVIDE ( [Avg Concentration], SELECTEDVALUE ( Pollutant[DailyLimit] ) )
+      ```
+
+      No security role is defined yet.
+
+      **Workspace**
+
+      A workspace named **TR-Air** contains AirQuality and two reports: **City Air** and **Station Maintenance**. The analysts are the only people with a role in this workspace. A standard mode gateway gives access to the file share and to AirDB. The tenant settings allow the analysts to use **Publish to web**.
+    fr: |
+      **Fichiers des stations**
+
+      Chaque station écrit un fichier CSV par jour sur un partage de fichiers du centre de données. Tous les fichiers ont la même structure :
+
+      ```text
+      Station;ST-014
+      Firmware;4.2
+      Unit;ug/m3
+      MeasuredOn;Hour;Pollutant;Concentration
+      2026-12-01;0;PM10;31
+      2026-12-01;1;PM10;ERR
+      2026-12-01;2;PM10;28
+      ```
+
+      - Les lignes sont triées par polluant, puis par heure.
+      - Les concentrations sont des nombres entiers. Quand une mesure échoue, la station écrit `ERR`.
+      - Une station vérifie ses capteurs à minuit : la première mesure de chaque polluant dans un fichier est toujours valide.
+
+      Dans Power Query, les analystes se sont connectés au dossier et ont combiné les fichiers. Le code de la station provient du nom du fichier.
+
+      **Base de données**
+
+      Une base de données SQL Server locale nommée **AirDB** contient la table **DailyAverage**. Elle stocke les moyennes journalières par ville et par polluant, une fois validées par le laboratoire.
+
+      **Modèle sémantique**
+
+      Les analystes créent un modèle sémantique nommé **AirQuality** à partir des fichiers des stations. Il utilise le mode de stockage Import. Toutes les relations sont de type un-à-plusieurs, avec la direction du filtrage croisé À sens unique (Single).
+
+      | Table | Lignes | Colonnes |
+      | --- | --- | --- |
+      | **Measurement** | Une par station, polluant, jour et heure | StationCode, PollutantCode, MeasuredOn, Hour, Concentration |
+      | **Station** | Une par station | StationCode, StationName, CityCode |
+      | **City** | Une par ville | CityCode, CityName, ContactEmail |
+      | **Pollutant** | Une par polluant | PollutantCode, DailyLimit |
+      | **Date** | Une par jour | Date, Month, Year |
+
+      City filtre Station. Station, Pollutant et Date filtrent Measurement. Les limites journalières sont de 45 pour PM10, 15 pour PM2.5, 25 pour NO2 et 100 pour O3.
+
+      AirQuality contient les mesures suivantes :
+
+      ```text
+      Avg Concentration = AVERAGE ( Measurement[Concentration] )
+
+      Pct of Limit =
+      DIVIDE ( [Avg Concentration], SELECTEDVALUE ( Pollutant[DailyLimit] ) )
+      ```
+
+      Aucun rôle de sécurité n'est encore défini.
+
+      **Espace de travail**
+
+      Un espace de travail nommé **TR-Air** contient AirQuality et deux rapports : **City Air** et **Station Maintenance**. Les analystes sont les seules personnes à avoir un rôle dans cet espace de travail. Une passerelle en mode standard donne accès au partage de fichiers et à AirDB. Les paramètres du locataire autorisent les analystes à utiliser **Publier sur le web** (Publish to web).
+- key: requirements
+  title:
+    en: Requirements
+    fr: Exigences
+  body:
+    en: |
+      **Data**
+
+      1. Each failed measurement must be replaced with the last valid measurement of the same station and pollutant on the same day. No row may be removed.
+
+      **Calculations**
+
+      2. An **exceedance** occurs when the daily average of a pollutant at a station is greater than the daily limit of this pollutant. A measure named **Exceedances** must return the number of exceedances. The result must be right for one station, for a city, for several pollutants and for any period.
+
+      **City Air report**
+
+      3. A matrix must show Avg Concentration for the selected day, with the cities on rows and the pollutants on columns. The background of the cells must be red above the daily limit of the pollutant, orange from 80% to 100% of this limit, and green below 80%.
+
+      **Access**
+
+      4. City Air and Station Maintenance must be distributed with a single workspace app.
+      5. A city contact must see only the data of their own city, and must not have access to Station Maintenance.
+      6. The technicians must read the two reports, with the data of all the cities. They must not be able to modify any content.
+
+      **Website**
+
+      7. The website must display an interactive report that shows the validated daily averages of all the cities. The visitors have no account and must not have to sign in.
+      8. The measurements of the stations must never be accessible to the public.
+    fr: |
+      **Données**
+
+      1. Chaque mesure en échec doit être remplacée par la dernière mesure valide de la même station et du même polluant, le même jour. Aucune ligne ne doit être supprimée.
+
+      **Calculs**
+
+      2. Un **dépassement** se produit quand la moyenne journalière d'un polluant dans une station est supérieure à la limite journalière de ce polluant. Une mesure nommée **Exceedances** doit renvoyer le nombre de dépassements. Le résultat doit être juste pour une station, pour une ville, pour plusieurs polluants et pour toute période.
+
+      **Rapport City Air**
+
+      3. Une matrice doit afficher Avg Concentration pour le jour sélectionné, avec les villes en lignes et les polluants en colonnes. L'arrière-plan des cellules doit être rouge au-dessus de la limite journalière du polluant, orange de 80 % à 100 % de cette limite et vert en dessous de 80 %.
+
+      **Accès**
+
+      4. City Air et Station Maintenance doivent être distribués avec une seule application d'espace de travail (workspace app).
+      5. Un contact de ville ne doit voir que les données de sa propre ville, et ne doit pas avoir accès à Station Maintenance.
+      6. Les techniciens doivent lire les deux rapports, avec les données de toutes les villes. Ils ne doivent pouvoir modifier aucun contenu.
+
+      **Site web**
+
+      7. Le site web doit afficher un rapport interactif qui présente les moyennes journalières validées de toutes les villes. Les visiteurs n'ont pas de compte et ne doivent pas avoir à se connecter.
+      8. Les mesures des stations ne doivent jamais être accessibles au public.

@@ -1,0 +1,63 @@
+id: gh200-1a-folder-missing-in-the-next-job
+objective: "1.2.1"
+type: single
+difficulty: 1
+status: draft
+stem:
+  en: |-
+    The job `build` creates the folder `dist/` and succeeds. The job `test` then fails because `dist/` doesn't exist:
+
+    ```yaml
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v6
+          - run: ./build.sh
+      test:
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v6
+          - run: ./test.sh dist/
+    ```
+
+    What explains this failure?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          The folder is deleted at the end of each step, so only `build.sh` can read it.
+    - id: b
+      text:
+        en: |-
+          Each job runs on its own runner, so files aren't shared between jobs.
+    - id: c
+      text:
+        en: |-
+          The two jobs run in parallel, so `test` starts before `dist/` exists.
+    - id: d
+      text:
+        en: |-
+          The token of `test` has no right to read the files that `build` wrote.
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |-
+      Each job runs in a fresh environment on its own GitHub-hosted runner. `needs` orders the jobs but transfers no file. The folder must be saved as an artifact in `build` and downloaded in `test`, or the two scripts must run in the same job.
+  options:
+    a:
+      en: |-
+        The steps of one job share the workspace. The folder stays available until the end of the job.
+    c:
+      en: |-
+        `needs: build` makes `test` wait for the end of `build`.
+    d:
+      en: |-
+        No permission is involved. The files are on another machine.
+references:
+  - title: "Workflow syntax for GitHub Actions"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+  - title: "Using jobs in a workflow"
+    url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs

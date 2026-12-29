@@ -1,0 +1,131 @@
+id: pl300-cs2c-proseware-terminals
+status: draft
+title:
+  en: Proseware Terminals
+  fr: Proseware Terminals
+tabs:
+  - key: overview
+    title:
+      en: Overview
+      fr: Vue d'ensemble
+    body:
+      en: |-
+        Proseware Terminals operates a container terminal in the port of Antwerp, day and night. Ships, trucks and cranes move about 9,000 containers per day.
+
+        Duty supervisors monitor the yard, where the containers are stored. Account managers follow the contracts of the shipping lines. Each account manager is responsible for several shipping lines.
+      fr: |-
+        Proseware Terminals exploite jour et nuit un terminal à conteneurs dans le port d'Anvers. Des navires, des camions et des grues déplacent environ 9 000 conteneurs par jour.
+
+        Les superviseurs de service surveillent le parc, où les conteneurs sont stockés. Les responsables de compte suivent les contrats des compagnies maritimes. Chaque responsable de compte s'occupe de plusieurs compagnies.
+  - key: existing
+    title:
+      en: Existing environment
+      fr: Environnement existant
+    body:
+      en: |-
+        **Databases**
+
+        Two Azure SQL databases are in the same Microsoft Entra tenant as Power BI, and the Power BI service can reach them directly.
+
+        - **YardDB** contains the operations of the terminal.
+        - **CommercialDB** contains the contracts and invoices. A security policy of the database filters the rows according to the Microsoft Entra account that runs the query: an account manager gets only the rows of their shipping lines. All the account managers have read access to the database.
+
+        **Semantic models**
+
+        Both models use the DirectQuery storage mode and are published to a workspace named **WS-Terminal**, on an F64 capacity. In the settings of each model, the credentials are those of a technical account that can read all the rows.
+
+        | Model | Database | Report |
+        | --- | --- | --- |
+        | **YardLive** | YardDB | **Yard Monitor** |
+        | **CarrierAccounts** | CommercialDB | **Contracts** |
+
+        **Tables of YardLive**
+
+        **Move** contains one row per movement of a container. It is on the many side of three relationships:
+
+        | Column of Move | Related table | Values of the column |
+        | --- | --- | --- |
+        | **ShipID** | Ship | Empty when the container moves inside the yard. The other values all exist in Ship. |
+        | **ContainerID** | Container | Never empty. All the values exist in Container. |
+        | **DriverBadge** | Driver | Never empty. The badges of temporary drivers don't exist in Driver. |
+
+        **TruckVisit** contains one row per visit of a truck: VisitID, GateInTime and TurnMinutes. TurnMinutes is the duration of the visit in minutes. It is blank while the truck is in the terminal.
+
+        YardLive contains three measures:
+
+        | Measure | Result |
+        | --- | --- |
+        | **Containers In Yard** | Number of containers that are in the yard now |
+        | **Yard Capacity** | 12,000 |
+        | **Occupancy Threshold** | 10,200 |
+
+        **Users**
+
+        The supervisors and the account managers have a Power BI Pro license and the Viewer role in WS-Terminal.
+      fr: |-
+        **Bases de données**
+
+        Deux bases de données Azure SQL sont dans le même locataire Microsoft Entra que Power BI, et le service Power BI peut y accéder directement.
+
+        - **YardDB** contient les opérations du terminal.
+        - **CommercialDB** contient les contrats et les factures. Une stratégie de sécurité de la base filtre les lignes selon le compte Microsoft Entra qui exécute la requête : un responsable de compte n'obtient que les lignes de ses compagnies maritimes. Tous les responsables de compte ont un accès en lecture à la base.
+
+        **Modèles sémantiques**
+
+        Les deux modèles utilisent le mode de stockage DirectQuery et sont publiés dans un espace de travail nommé **WS-Terminal**, sur une capacité F64. Dans les paramètres de chaque modèle, les informations d'identification sont celles d'un compte technique qui peut lire toutes les lignes.
+
+        | Modèle | Base de données | Rapport |
+        | --- | --- | --- |
+        | **YardLive** | YardDB | **Yard Monitor** |
+        | **CarrierAccounts** | CommercialDB | **Contracts** |
+
+        **Tables de YardLive**
+
+        **Move** contient une ligne par mouvement de conteneur. Elle est du côté plusieurs de trois relations :
+
+        | Colonne de Move | Table associée | Valeurs de la colonne |
+        | --- | --- | --- |
+        | **ShipID** | Ship | Vide quand le conteneur se déplace à l'intérieur du parc. Les autres valeurs existent toutes dans Ship. |
+        | **ContainerID** | Container | Jamais vide. Toutes les valeurs existent dans Container. |
+        | **DriverBadge** | Driver | Jamais vide. Les badges des conducteurs temporaires n'existent pas dans Driver. |
+
+        **TruckVisit** contient une ligne par visite de camion : VisitID, GateInTime et TurnMinutes. TurnMinutes est la durée de la visite en minutes. La valeur est vide tant que le camion est dans le terminal.
+
+        YardLive contient trois mesures :
+
+        | Mesure | Résultat |
+        | --- | --- |
+        | **Containers In Yard** | Nombre de conteneurs actuellement dans le parc |
+        | **Yard Capacity** | 12 000 |
+        | **Occupancy Threshold** | 10 200 |
+
+        **Utilisateurs**
+
+        Les superviseurs et les responsables de compte disposent d'une licence Power BI Pro et du rôle Viewer dans WS-Terminal.
+  - key: requirements
+    title:
+      en: Requirements
+      fr: Exigences
+    body:
+      en: |-
+        **Operations**
+
+        1. The queries that YardLive sends to YardDB must be as efficient as possible. The totals shown in the reports must not change, and all the moves must be included.
+        2. A measure named **On-Time Rate** must return the percentage of completed truck visits that lasted 45 minutes or less. The trucks that are still in the terminal must have no effect on the result.
+        3. In Yard Monitor, a gauge must show the number of containers in the yard. The arc must end at the capacity of the yard, and a needle must mark the occupancy threshold.
+        4. A dashboard named **Yard Alerts** must allow each supervisor to create an alert for themselves. The number of containers in the yard must be compared with the threshold at least every 15 minutes, even when nobody has a report open.
+
+        **Contracts**
+
+        5. In the Contracts report, each account manager must see only the data of their shipping lines. The security rules must be maintained in CommercialDB only.
+      fr: |-
+        **Opérations**
+
+        1. Les requêtes que YardLive envoie à YardDB doivent être aussi efficaces que possible. Les totaux affichés dans les rapports ne doivent pas changer, et tous les mouvements doivent être inclus.
+        2. Une mesure nommée **On-Time Rate** doit renvoyer le pourcentage des visites de camion terminées qui ont duré 45 minutes ou moins. Les camions encore présents dans le terminal ne doivent avoir aucun effet sur le résultat.
+        3. Dans Yard Monitor, une jauge doit montrer le nombre de conteneurs dans le parc. L'arc doit se terminer à la capacité du parc, et une aiguille doit marquer le seuil d'occupation.
+        4. Un tableau de bord nommé **Yard Alerts** doit permettre à chaque superviseur de créer une alerte pour son propre usage. Le nombre de conteneurs dans le parc doit être comparé au seuil au moins toutes les 15 minutes, même quand personne n'a de rapport ouvert.
+
+        **Contrats**
+
+        5. Dans le rapport Contracts, chaque responsable de compte ne doit voir que les données de ses compagnies maritimes. Les règles de sécurité doivent être gérées uniquement dans CommercialDB.

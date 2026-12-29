@@ -1,0 +1,48 @@
+id: mlac02-3b-honest-ping-slow-load
+objective: "3.2.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    A company hosts a large model in a custom container on a SageMaker AI real-time endpoint. The container answers `/ping` with HTTP 200 as soon as the web server starts, but the model needs another 11 minutes to load into GPU memory. Each time the endpoint scales out, users receive errors from the new instances. The team changed `/ping` to return HTTP 200 only after the model is loaded, and now the endpoint creation fails.
+
+    Which solution will resolve the problem?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Restore the earlier `/ping` behavior, and increase the scale-out cooldown period in the scaling policy.
+    - id: b
+      text:
+        en: |-
+          Restore the earlier `/ping` behavior, and increase the minimum number of instances in the scaling policy.
+    - id: c
+      text:
+        en: |-
+          Keep the new `/ping` behavior, and increase `ContainerStartupHealthCheckTimeoutInSeconds` in the endpoint configuration.
+    - id: d
+      text:
+        en: |-
+          Keep the new `/ping` behavior, and increase `ModelDataDownloadTimeoutInSeconds` in the endpoint configuration.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      The new `/ping` behavior is the right one, because a new instance receives traffic only when it can really serve it. Loading takes longer than the default period in which a new container must pass its health checks, so the production variant must set a longer `ContainerStartupHealthCheckTimeoutInSeconds`.
+  options:
+    a:
+      en: |-
+        The cooldown delays the next scaling activity. It does not stop SageMaker AI from sending traffic to an instance that reports itself healthy too early.
+    b:
+      en: |-
+        More instances at the start do not solve the cause. Every instance that is added later would still receive requests before its model is loaded.
+    d:
+      en: |-
+        This parameter covers the download of the model artifacts from Amazon S3. The time is lost later, when the container loads the model into GPU memory.
+references:
+  - title: "Custom Inference Code with Hosting Services"
+    url: https://docs.aws.amazon.com/sagemaker/latest/dg/your-algorithms-inference-code.html
+  - title: "ProductionVariant"
+    url: https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_ProductionVariant.html

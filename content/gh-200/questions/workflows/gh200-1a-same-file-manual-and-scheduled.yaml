@@ -1,0 +1,67 @@
+id: gh200-1a-same-file-manual-and-scheduled
+objective: "1.1.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    A workflow can be started by hand or by a schedule:
+
+    ```yaml
+    on:
+      schedule:
+        - cron: '20 3 * * *'
+      workflow_dispatch:
+        inputs:
+          level:
+            type: string
+            default: info
+    jobs:
+      audit:
+        runs-on: ubuntu-latest
+        env:
+          LEVEL: ${{ inputs.level }}
+        steps:
+          - uses: actions/checkout@v6
+          - run: ./audit.sh "$LEVEL"
+    ```
+
+    Manual runs work, but `LEVEL` is empty in the scheduled runs. Which change gives `LEVEL` the value `info` in the scheduled runs and keeps the choice in manual runs?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Add `required: true` to the input `level`.
+    - id: b
+      text:
+        en: |-
+          Set `LEVEL` to `info` in the `env` of the workflow.
+    - id: c
+      text:
+        en: |-
+          Set `LEVEL` to `${{ inputs.level || 'info' }}`.
+    - id: d
+      text:
+        en: |-
+          Set `LEVEL` to `${{ github.event.inputs.level }}`.
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Inputs and their defaults belong to the `workflow_dispatch` event. In a scheduled run, `inputs.level` doesn't exist and gives an empty string. An empty string counts as false, so the operator `||` returns the second value, `info`.
+  options:
+    a:
+      en: |-
+        This only concerns manual runs. A scheduled run doesn't check or fill the inputs of `workflow_dispatch`.
+    b:
+      en: |-
+        The `env` of the job is more specific. Its empty value still replaces the one of the workflow.
+    d:
+      en: |-
+        The payload of a scheduled run has no inputs either, so the value would still be empty.
+references:
+  - title: "Workflow syntax for GitHub Actions"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+  - title: "Contexts reference"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts

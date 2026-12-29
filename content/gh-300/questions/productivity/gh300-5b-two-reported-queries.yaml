@@ -1,0 +1,59 @@
+id: gh300-5b-two-reported-queries
+objective: "5.2.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    ```python
+    COLUMNS = {"name": "name", "price": "price_eur"}
+    term = request.args.get("q", "").strip().lower()
+    column = COLUMNS.get(request.args.get("sort"), "name")
+
+    # Query A
+    db.execute(f"SELECT * FROM items WHERE name = '{term}'")
+    # Query B
+    db.execute(f"SELECT * FROM items ORDER BY {column}")
+    ```
+
+    Copilot Chat reports an SQL injection in query A and another in query B.
+
+    For which queries is the report right?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Both queries
+    - id: b
+      text:
+        en: |-
+          Query A, but not query B
+    - id: c
+      text:
+        en: |-
+          Query B, but not query A
+    - id: d
+      text:
+        en: |-
+          Neither query
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      In query A, the text of the user becomes part of the SQL. `strip()` and `lower()` remove spaces and capitals, not quotation marks, so the query needs a parameter. In query B, `column` can only be `name` or `price_eur`: the user chooses between two values written in the code. Copilot can report a flaw that doesn't exist, so check each finding.
+  options:
+    a:
+      en: |
+        Both queries are built with an f-string, which looks suspicious. In query B, no text of the user reaches the SQL.
+    c:
+      en: |
+        Query B would be vulnerable if `sort` were inserted directly. Here, it only serves as a key of `COLUMNS`.
+    d:
+      en: |
+        The cleanup of `term` leaves the quotation marks in place. A value such as `' or '1'='1` changes query A.
+references:
+  - title: "Refactoring data access layers"
+    url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/refactor-code/refactor-data-access-layers
+  - title: "Finding existing vulnerabilities in code"
+    url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/analyze-security/find-vulnerabilities

@@ -1,0 +1,53 @@
+id: gh200-2a-two-reasons-for-canceled-runs
+objective: "2.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    A workflow that starts on `push` contains:
+
+    ```yaml
+    concurrency:
+      group: ci-${{ github.ref }}
+      cancel-in-progress: true
+    jobs:
+      test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+          - uses: actions/checkout@v6
+          - run: ./test.sh
+    ```
+
+    The history shows the following. Nobody canceled a run by hand.
+
+    ```text
+    run  branch  start  duration  result of test
+    41   search  10:02   6 min    cancelled
+    42   search  10:08  14 min    success
+    43   cart    11:15  20 min    cancelled
+    44   search  11:20  13 min    success
+    ```
+
+    Why were runs 41 and 43 canceled?
+body:
+  options:
+    - { id: a, text: { en: "41 reached the time limit, and 43 was replaced by run 44." } }
+    - { id: b, text: { en: "41 was replaced by run 42, and 43 reached the time limit." } }
+    - { id: c, text: { en: "41 and 43 both reached the time limit of the job." } }
+    - { id: d, text: { en: "41 was replaced by run 42, and 43 was replaced by run 44." } }
+answer: { optionId: b }
+explanation:
+  correct:
+    en: |
+      The group contains the ref, so a run cancels only an earlier run of the same branch: 42 replaced 41. Run 43 is alone in the group of `cart`. It stopped after exactly 20 minutes, the value of `timeout-minutes`, after which GitHub cancels the job.
+  options:
+    a: { en: "Run 41 lasted 6 minutes, far below the limit, and run 44 is on another branch." }
+    c: { en: "This is true for run 43 only. Run 41 stopped after 6 minutes, when run 42 started on the same branch." }
+    d: { en: "Run 44 is on another branch, so it belongs to another concurrency group." }
+references:
+  - title: "Control the concurrency of workflows and jobs"
+    url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+  - title: "Workflow syntax for GitHub Actions"
+    url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax

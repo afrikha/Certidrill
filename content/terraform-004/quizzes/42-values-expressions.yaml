@@ -1,0 +1,400 @@
+chapter: 42-values-expressions
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: terraform004-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A root module contains this code:
+
+        ```text
+        locals {
+          prefix = "shop"
+        }
+        ```
+
+        The people who run Terraform must now be able to choose another prefix without editing the code.
+
+        What should the author do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the block, and ask users to set `TF_VAR_prefix`" } }
+        - { id: b, text: { en: "Keep the block, and ask users to add `prefix` to `terraform.tfvars`" } }
+        - { id: c, text: { en: "Declare `prefix` in a `variable` block, with `\"shop\"` as its default" } }
+        - { id: d, text: { en: "Declare `prefix` in an `output` block, with `\"shop\"` as its value" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          An input variable is the only one of these objects that receives a value from outside the module. With a default, users who choose nothing keep `shop`. The expressions that used `local.prefix` must then use `var.prefix`.
+      options:
+        a: { en: "`TF_VAR_` environment variables set input variables only. Without a `variable` block named `prefix`, this one is ignored silently." }
+        b: { en: "A `.tfvars` file sets input variables only. Terraform would display a warning about an undeclared variable, and the local value would stay `shop`." }
+        d: { en: "An output gives a value back to the user or to the calling module. It doesn't receive one." }
+    references:
+      - title: Use input variables to add module arguments
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/values/variables
+
+  # ------------------------------------------------------------------ 2
+  - id: terraform004-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An input variable receives the shell commands that a server runs when it starts. They are all text, they must run in the order given by the user, and the same command may appear several times.
+
+        Which type should the variable have?
+    body:
+      options:
+        - { id: a, text: "`list(string)`" }
+        - { id: b, text: "`set(string)`" }
+        - { id: c, text: "`map(string)`" }
+        - { id: d, text: "`object({ command = string })`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A list keeps the order of its elements and accepts duplicates. All the elements have the same type, here `string`, and their number is free.
+      options:
+        b: { en: "A set has no order and holds each value only once, so a repeated command would be lost." }
+        c: { en: "A map associates each value with a key. The user would have to invent a key for each command, and the keys, not the order of writing, would decide the order." }
+        d: { en: "This object holds a single command, in an attribute with a fixed name." }
+    references:
+      - title: Type Constraints - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/type-constraints
+
+  # ------------------------------------------------------------------ 3
+  - id: terraform004-qz-42-03
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A resource has `count = 12`. Its instances must be named `web-01`, `web-02` and so on up to `web-12`, always with two digits.
+
+        Which expression gives the right name to every instance?
+    body:
+      options:
+        - { id: a, text: "`\"web-0${count.index + 1}\"`" }
+        - { id: b, text: "`join(\"-\", [\"web\", count.index + 1])`" }
+        - { id: c, text: "`format(\"web-%d\", count.index + 1)`" }
+        - { id: d, text: "`format(\"web-%02d\", count.index + 1)`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          In `%02d`, `d` stands for a whole number, `2` is the minimum width and `0` asks for leading zeros. The number 1 becomes `01`, and 12 stays `12`.
+      options:
+        a: { en: "The zero is always written, so the last three names are `web-010`, `web-011` and `web-012`." }
+        b: { en: "`join` converts the number to text without a leading zero: the first name is `web-1`." }
+        c: { en: "`%d` without a width writes the number as it is: the first name is `web-1`." }
+    references:
+      - title: format - Functions - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/functions/format
+
+  # ------------------------------------------------------------------ 4
+  - id: terraform004-qz-42-04
+    objective: "4.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The variable `region` of a root module has the default `"eu-west-1"`. A script generates the second file of this list, next to the one that the team wrote by hand:
+
+        | Source | Value of `region` |
+        | --- | --- |
+        | `terraform.tfvars` | `eu-west-2` |
+        | `terraform.tfvars.json` | `eu-west-3` |
+        | Environment variable `TF_VAR_region` | `eu-south-1` |
+
+        `terraform plan` runs without any option. Which region does it use?
+    body:
+      options:
+        - { id: a, text: "`eu-west-2`" }
+        - { id: b, text: "`eu-west-3`" }
+        - { id: c, text: "`eu-south-1`" }
+        - { id: d, text: "`eu-west-1`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Both files are loaded automatically, and `terraform.tfvars.json` is read after `terraform.tfvars`. The last value found wins, so the generated file decides.
+      options:
+        a: { en: "`terraform.tfvars` is stronger than the environment, but `terraform.tfvars.json` comes after it." }
+        c: { en: "An environment variable is only stronger than the default. Every variable file that is loaded replaces its value." }
+        d: { en: "The default is used only when no other source gives a value." }
+    references:
+      - title: Use input variables to add module arguments
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/values/variables
+
+  # ------------------------------------------------------------------ 5
+  - id: terraform004-qz-42-05
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A developer wants to replace repeated nested blocks of several resources with `dynamic` blocks.
+
+        Which two nested blocks can't be generated in this way? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`lifecycle`, in an `aws_db_instance` resource" } }
+        - { id: b, text: { en: "`ingress`, in an `aws_security_group` resource" } }
+        - { id: c, text: { en: "`ebs_block_device`, in an `aws_instance` resource" } }
+        - { id: d, text: { en: "`provisioner`, in a `terraform_data` resource" } }
+        - { id: e, text: { en: "`setting`, in an `aws_elastic_beanstalk_environment` resource" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A `dynamic` block generates nested blocks that belong to the resource type, as the provider defines them. `lifecycle` and `provisioner` belong to Terraform itself, which must process them before it evaluates expressions, so they have to be written literally.
+      options:
+        b: { en: "`ingress` is defined by the provider and can be repeated: a typical use of `dynamic`, with one block for each rule." }
+        c: { en: "The provider defines this block, and an instance can have several of them, one for each volume." }
+        e: { en: "The provider defines this block, and an environment often has many settings, so a `dynamic` block fits well." }
+    references:
+      - title: Dynamic Blocks - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/dynamic-blocks
+
+  # ------------------------------------------------------------------ 6
+  - id: terraform004-qz-42-06
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A root module declares `variable "tags"` with the type `map(string)` and this default:
+
+        ```text
+        { Owner = "nobody" }
+        ```
+
+        The directory contains two variable files:
+
+        ```text
+        # terraform.tfvars
+        tags = {
+          Team = "web"
+          Env  = "dev"
+        }
+
+        # prod.tfvars
+        tags = {
+          Env = "prod"
+        }
+        ```
+
+        An engineer runs `terraform plan -var-file=prod.tfvars`. What is the value of `var.tags`?
+    body:
+      options:
+        - { id: a, text: "`{ Env = \"prod\", Team = \"web\" }`" }
+        - { id: b, text: "`{ Env = \"prod\", Owner = \"nobody\", Team = \"web\" }`" }
+        - { id: c, text: "`{ Env = \"prod\" }`" }
+        - { id: d, text: "`{ Env = \"dev\", Team = \"web\" }`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Precedence applies to the variable as a whole, not to each key of a map. The last source that sets `tags` is `prod.tfvars`, given on the command line, and its value replaces the others completely. To combine maps, use two variables and the function `merge`.
+      options:
+        a: { en: "Terraform doesn't merge the values of the two files. The key `Team` is lost with the rest of the value from `terraform.tfvars`." }
+        b: { en: "A default isn't a base to which the other sources add keys. It is used only when no source sets the variable." }
+        d: { en: "`terraform.tfvars` is loaded automatically, but a file named with `-var-file` is stronger." }
+    references:
+      - title: Use input variables to add module arguments
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/values/variables
+
+  # ------------------------------------------------------------------ 7
+  - id: terraform004-qz-42-07
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A root module declares this variable:
+
+        ```text
+        variable "ports" {
+          type = set(number)
+        }
+        ```
+
+        The file `terraform.tfvars` contains:
+
+        ```text
+        ports = ["443", 80, "8080"]
+        ```
+
+        Which two statements are true? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Terraform refuses the value, because it mixes strings and numbers" } }
+        - { id: b, text: { en: "The expression `[for p in var.ports : p + 1]` works for the three elements" } }
+        - { id: c, text: { en: "The expression `var.ports[0]` returns the first port of the file, `443`" } }
+        - { id: d, text: { en: "The module receives two strings and one number, as they are written" } }
+        - { id: e, text: { en: "A `resource` block that contains `for_each = var.ports` causes an error" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The type constraint converts each element: `"443"` and `"8080"` become numbers, so the addition works for all of them. The `for_each` of a resource accepts a map or a set of strings, and this is a set of numbers, so it is refused. The set would first need its elements converted, for example with `toset([for p in var.ports : tostring(p)])`.
+      options:
+        a: { en: "What the user writes is converted to the declared type. The value would be refused only if a string didn't represent a number, such as `\"https\"`." }
+        c: { en: "The elements of a set have neither an order nor an index, so this expression is an error." }
+        d: { en: "All the elements of a set have the same type. After the conversion, the module sees three numbers." }
+    references:
+      - title: Type Constraints - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/type-constraints
+      - title: for_each meta-argument reference
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/for_each
+
+  # ------------------------------------------------------------------ 8
+  - id: terraform004-qz-42-08
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A retailer describes the applications of each shop in a variable of type `map(list(string))`:
+
+        ```text
+        {
+          lyon  = ["web", "stock"]
+          paris = ["web"]
+        }
+        ```
+
+        A single `resource` block must create one instance for each application of each shop, so three instances here.
+
+        Which value should its `for_each` argument have?
+    body:
+      options:
+        - { id: a, text: "`toset(flatten(values(var.shops)))`" }
+        - { id: b, text: "`{ for shop, apps in var.shops : shop => apps }`" }
+        - { id: c, text: "`toset([for shop, apps in var.shops : [for app in apps : \"${shop}-${app}\"]])`" }
+        - { id: d, text: "`toset(flatten([for shop, apps in var.shops : [for app in apps : \"${shop}-${app}\"]]))`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The two nested `for` expressions build one string for each pair, but in a list of lists. `flatten` turns it into a single list, and `toset` into a set of strings: `lyon-stock`, `lyon-web` and `paris-web`. Each key contains the name of the shop, so it is unique.
+      options:
+        a: { en: "Without the name of the shop, the two `web` applications are the same string, and the set keeps only one of them: two instances are created." }
+        b: { en: "This map has one key for each shop, so it creates two instances, whatever the number of applications." }
+        c: { en: "Without `flatten`, the elements of the set are lists. `for_each` accepts only a set of strings, so the plan fails." }
+    references:
+      - title: flatten - Functions - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/functions/flatten
+
+  # ------------------------------------------------------------------ 9
+  - id: terraform004-qz-42-09
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A module declares this variable:
+
+        ```text
+        variable "zone" {
+          type    = string
+          default = null
+        }
+        ```
+
+        When the caller doesn't set `zone`, the module must use `"zone-a"`. Which two expressions return `"zone-a"` in this case? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`coalesce(var.zone, \"zone-a\")`" }
+        - { id: b, text: "`try(var.zone, \"zone-a\")`" }
+        - { id: c, text: "`var.zone != null ? var.zone : \"zone-a\"`" }
+        - { id: d, text: "`can(var.zone) ? var.zone : \"zone-a\"`" }
+        - { id: e, text: "`lookup({ zone = var.zone }, \"zone\", \"zone-a\")`" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          The variable exists and its value is `null`: this isn't an error. `coalesce` skips null values and returns `"zone-a"`, and the conditional tests explicitly for `null`. The functions that react to an error or to a missing key find nothing wrong and return `null`.
+      options:
+        b: { en: "`try` moves to the next argument only after an error. Reading a variable whose value is `null` succeeds, so the result is `null`." }
+        d: { en: "`can` returns `true`, because the expression succeeds. The conditional then returns `var.zone`, which is `null`." }
+        e: { en: "`lookup` uses its default only when the key is missing. Here, the key `zone` exists with the value `null`, which is returned." }
+    references:
+      - title: coalesce - Functions - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/functions/coalesce
+      - title: try - Functions - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/functions/try
+
+  # ------------------------------------------------------------------ 10
+  - id: terraform004-qz-42-10
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A root module contains this code:
+
+        ```text
+        variable "services" {
+          type = map(object({
+            port   = number
+            public = optional(bool, false)
+          }))
+        }
+
+        output "by_port" {
+          value = {
+            for name, s in var.services : s.port => name... if s.public
+          }
+        }
+        ```
+
+        The file `terraform.tfvars` contains:
+
+        ```text
+        services = {
+          web   = { port = "443", public = "true" }
+          api   = { port = 8443 }
+          docs  = { port = 443, public = true }
+          admin = { port = 8443, public = false }
+        }
+        ```
+
+        What does the output `by_port` contain after `terraform apply`?
+    body:
+      options:
+        - { id: a, text: "`{ \"443\" = [\"docs\"] }`" }
+        - { id: b, text: "`{ \"443\" = [\"docs\", \"web\"] }`" }
+        - { id: c, text: "`{ \"443\" = [\"docs\", \"web\"], \"8443\" = [\"admin\", \"api\"] }`" }
+        - { id: d, text: { en: "Nothing: the plan fails, because two services produce the key `443`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The type converts `"443"` to a number and `"true"` to a boolean, so `web` and `docs` have the same port and are both public. `api` receives the default `false`, and `if s.public` removes it with `admin`. The `...` groups the names that share a key in a list; a map is read in the order of its keys, so `docs` comes before `web`.
+      options:
+        a: { en: "`web` isn't lost: `\"true\"` and `\"443\"` are converted to the types declared in the object, so it passes the filter and has the same key as `docs`." }
+        c: { en: "The clause `if s.public` removes `admin`, whose value is `false`, and `api`, which receives the default `false`." }
+        d: { en: "This error happens without the `...` after the value. With it, the elements that share a key are grouped." }
+    references:
+      - title: For Expressions - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/for
+      - title: Type Constraints - Configuration Language
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/expressions/type-constraints

@@ -1,0 +1,54 @@
+id: gh200-1b-svc-port-conflict
+objective: "1.2.4"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Several self-hosted runners are installed on the same Linux server. A workflow job runs its steps directly on the runner and uses this service:
+
+    ```yaml
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+    ```
+
+    When two of these jobs run at the same time on the server, the second one fails because port 5432 is already in use. Both jobs must be able to run in parallel.
+
+    What should you do?
+body:
+  options:
+  - id: a
+    text:
+      en: "Replace the mapping with `5432/udp`, and keep port 5432 in the tests."
+  - id: b
+    text:
+      en: "Replace the mapping with `5432`, and read the port from `job.services.db.ports['5432']`."
+  - id: c
+    text:
+      en: "Remove the `ports` key, and connect to the host name `db` on port 5432."
+  - id: d
+    text:
+      en: "Add `--network host` to the `options` key, and keep port 5432 in the tests."
+answer:
+  optionId: b
+explanation:
+  correct:
+    en: |
+      When only the container port is given, Docker publishes it on a free port of the host chosen at random, so two jobs no longer compete for 5432. The steps read the assigned port in the `job` context.
+  options:
+    a:
+      en: "PostgreSQL clients connect over TCP. This entry publishes the UDP port only."
+    c:
+      en: "Without a job container, the steps aren't on the Docker network: the label `db` isn't resolved and nothing is published."
+    d:
+      en: "The `--network` option isn't supported for service containers, and both databases would still want the same port."
+references:
+- title: "Contexts reference"
+  url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+- title: "Workflow syntax for GitHub Actions"
+  url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax

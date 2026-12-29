@@ -1,0 +1,60 @@
+id: terraform004-4a-needless-depends-on
+objective: "4.1.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Look at this extract:
+
+    ```text
+    data "aws_ami" "base" {
+      most_recent = true
+      owners      = ["self"]
+      depends_on  = [terraform_data.settings]
+    }
+
+    resource "aws_instance" "web" {
+      ami           = data.aws_ami.base.id
+      instance_type = "t3.micro"
+    }
+    ```
+
+    Each time `terraform_data.settings` is modified, the plan proposes to replace the instance, with `ami` shown as `(known after apply)`. The image and `terraform_data.settings` have no real link.
+
+    What should be changed so that the plan keeps reading the image ID in advance?
+body:
+  options:
+  - id: a
+    text:
+      en: "Add `depends_on = [data.aws_ami.base]` to the instance"
+  - id: b
+    text:
+      en: "Add `create_before_destroy = true` to the instance"
+  - id: c
+    text:
+      en: "Remove `depends_on` from the data source"
+  - id: d
+    text:
+      en: "Move the data source to the top of the file"
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: |
+      The `depends_on` postpones the read whenever `terraform_data.settings` has pending changes. The image ID is then unknown, and Terraform must plan for a replacement in case it differs. Without this needless dependency, the ID is read during the plan and the instance stays as it is.
+  options:
+    a:
+      en: |
+        The instance already depends on the data source through its reference. The read would still be postponed.
+    b:
+      en: |
+        This setting changes the order of a replacement. It doesn't prevent it.
+    d:
+      en: |
+        The position of a block in a file has no effect on when it is processed.
+references:
+- title: "Query data from external sources"
+  url: https://developer.hashicorp.com/terraform/language/v1.12.x/data-sources
+- title: "depends_on reference"
+  url: https://developer.hashicorp.com/terraform/language/v1.12.x/meta-arguments/depends_on

@@ -1,0 +1,401 @@
+chapter: 42-runners
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-42-01
+    objective: "4.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An organization used far more minutes of GitHub-hosted runners last month than the month before. An owner wants to know which workflows consumed the most.
+
+        Which page gives this information?
+    body:
+      options:
+        - { id: a, text: "Insights > **Actions Performance Metrics**" }
+        - { id: b, text: "Settings > Actions > **Runner groups**" }
+        - { id: c, text: "Insights > **Actions Usage Metrics**" }
+        - { id: d, text: "Settings > Actions > Runners > **GitHub-hosted runners**" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The usage metrics count minutes, by workflow, job, repository, operating system and type of runner. The owner chooses the period and sees which workflows consumed the most.
+      options:
+        a: { en: "The performance metrics show run times, queue times and failure rates. They would answer a question about slow or unstable workflows, not about the minutes consumed." }
+        b: { en: "This page manages the access of repositories to larger and self-hosted runners. It doesn't count minutes." }
+        d: { en: "This page shows the jobs that are running now and the limit of concurrent jobs. It would help with a queue this morning, not with the consumption of last month." }
+    references:
+      - title: About GitHub Actions metrics
+        url: https://docs.github.com/en/actions/concepts/metrics
+      - title: Viewing GitHub Actions metrics
+        url: https://docs.github.com/en/actions/how-tos/administer/view-metrics
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-42-02
+    objective: "4.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Tomorrow, an administrator will stop the service of a persistent self-hosted runner for two hours, to add memory to the machine. No job will be running at that time.
+
+        What will the **Runners** page of the settings show during these two hours?
+    body:
+      options:
+        - { id: a, text: { en: "The runner is still in the list, with the status **Offline**." } }
+        - { id: b, text: { en: "The runner is still in the list, with the status **Idle**." } }
+        - { id: c, text: { en: "The runner is still in the list, with the status **Active**." } }
+        - { id: d, text: { en: "The runner is no longer in the list, until it is registered again." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A runner whose application is stopped keeps its registration, but it is no longer connected to GitHub: its status is **Offline**. It receives no job in the meantime, and becomes available again when the service starts. This is the way to pause a runner.
+      options:
+        b: { en: "**Idle** means that the runner is connected and waits for a job. This is what the page will show after the service has started again." }
+        c: { en: "**Active** means that the runner is executing a job at this moment. Nothing runs on the machine during the maintenance." }
+        d: { en: "GitHub removes a persistent runner after more than 14 days without a connection, not after two hours. An administrator can also remove it, but nobody does so here." }
+    references:
+      - title: Monitoring and troubleshooting self-hosted runners
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/monitor-and-troubleshoot
+      - title: Removing self-hosted runners
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/remove-runners
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-42-03
+    objective: "4.2.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In this workflow, the job `tools` succeeds, then the job `manual` fails with `dot: command not found`:
+
+        ```yaml
+        jobs:
+          tools:
+            runs-on: ubuntu-latest
+            steps:
+              - run: |
+                  sudo apt-get update
+                  sudo apt-get install -y graphviz
+          manual:
+            needs: tools
+            runs-on: ubuntu-latest
+            steps:
+              - uses: actions/checkout@v6
+              - run: dot -Tsvg plan.dot -o plan.svg
+        ```
+
+        `dot` is part of the package `graphviz`. What should you change?
+    body:
+      options:
+        - { id: a, text: { en: "Put the two jobs in the same `concurrency` group" } }
+        - { id: b, text: { en: "Add the folder of `dot` to `GITHUB_PATH` in `tools`" } }
+        - { id: c, text: { en: "Replace `ubuntu-latest` with `ubuntu-24.04` in the two jobs" } }
+        - { id: d, text: { en: "Install the package in a step of `manual`, before `dot`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Each job on a standard runner receives a new machine. The package was installed on the machine of `tools`, which no longer exists when `manual` starts. `needs` gives an order to the jobs, it doesn't make them share a disk. The installation must be in the job that uses the tool.
+      options:
+        a: { en: "A `concurrency` group prevents two jobs or runs from working at the same time. These jobs already run one after the other, and each one still has its own machine." }
+        b: { en: "`GITHUB_PATH` changes the `PATH` of the later steps of the same job. It has no effect on `manual`, whose machine doesn't contain the tool." }
+        c: { en: "A label with a version is useful when a build depends on one version of the system. Two jobs with the same label still receive two different machines." }
+    references:
+      - title: Customizing GitHub-hosted runners
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/github-hosted-runners/customize-runners
+      - title: GitHub-hosted runners
+        url: https://docs.github.com/en/actions/concepts/runners/github-hosted-runners
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-42-04
+    objective: "4.2.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A self-hosted Linux runner reaches the internet through a proxy. Its `.env` file contains:
+
+        ```text
+        https_proxy=http://proxy.corp.example:8080
+        no_proxy=10.20.0.0/16
+        ```
+
+        An action of a job calls `https://packages.corp.example`, an internal server whose address is `10.20.0.15`. The request goes to the proxy, which refuses it. It must go directly to the server.
+
+        Which line should replace the second one, before a restart of the runner?
+    body:
+      options:
+        - { id: a, text: "`no_proxy=10.20.0.15`" }
+        - { id: b, text: "`no_proxy=packages.corp.example`" }
+        - { id: c, text: "`NO_PROXY=10.20.0.0/16`" }
+        - { id: d, text: "`no_proxy=proxy.corp.example`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `no_proxy` lists the hosts that are reached without the proxy. A self-hosted runner doesn't support IP ranges in this variable, and the action calls the server by its name: the name must be in the list. The runner reads the file when it starts, which explains the restart.
+      options:
+        a: { en: "The request is made to a name, not to an address. An IP address in `no_proxy` isn't a reliable exception for a self-hosted runner, and some clients only compare it with requests sent directly to that address." }
+        c: { en: "Uppercase letters don't make the range acceptable. On Linux, lowercase names are also recommended, and they win when both forms exist." }
+        d: { en: "This is the name of the proxy itself. The exception must name the destination of the request, which is the package server." }
+    references:
+      - title: Using proxy servers with a runner
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-proxy-servers
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-42-05
+    objective: "4.2.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a persistent self-hosted runner, the `actions/setup-node` step of a job took two seconds. The team now uses ephemeral runners: each job receives a new virtual machine, created from an image that the team maintains. The same step now downloads Node.js in every job and takes one minute. The project has no npm dependency.
+
+        What should the team do to avoid this download?
+    body:
+      options:
+        - { id: a, text: { en: "Add `cache: npm` to the inputs of the setup step" } }
+        - { id: b, text: { en: "Register the new runners with `--disableupdate`" } }
+        - { id: c, text: { en: "Put this Node.js version in the tool cache of the image" } }
+        - { id: d, text: { en: "Keep several idle machines ready before the jobs arrive" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The setup action looks in the tool cache of the machine first, and downloads the version only if it is missing. The persistent machine kept what the first job had downloaded. A new machine contains only what its image contains, so the version has to be in the tool cache of the image.
+      options:
+        a: { en: "This input saves and restores the npm packages of the project in the dependency cache of GitHub. It would help a project with many dependencies, but it doesn't contain Node.js itself." }
+        b: { en: "This option stops the automatic updates of the runner application, which is useful with images that the team rebuilds. The download of Node.js by the action isn't concerned." }
+        d: { en: "Idle machines shorten the time that a job spends in the queue. Each one still starts without this version, so the step would download it as before." }
+    references:
+      - title: Building and testing Node.js
+        url: https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs
+      - title: Setting up the tool cache on self-hosted runners without internet access
+        url: https://docs.github.com/en/enterprise-server@latest/admin/managing-github-actions-for-your-enterprise/managing-access-to-actions-from-githubcom/setting-up-the-tool-cache-on-self-hosted-runners-without-internet-access
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-42-06
+    objective: "4.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Four teams share a Linux server. A script on this server registers a runner with `--ephemeral`, starts it, waits for the end of its job, then registers the next one in the same folder.
+
+        A team finds in `/var/tmp` a key file that belongs to another team. Some jobs also leave processes that continue to run. The teams must keep the server, and any job may need `sudo`.
+
+        Which change ensures that a job finds nothing from the previous ones?
+    body:
+      options:
+        - { id: a, text: { en: "Register each runner in a new virtual machine on the server, and delete the machine after the job" } }
+        - { id: b, text: { en: "Start each runner with a just-in-time configuration from the REST API, instead of a registration token" } }
+        - { id: c, text: { en: "Empty the `_work` folder of the runner with a script in `ACTIONS_RUNNER_HOOK_JOB_COMPLETED`" } }
+        - { id: d, text: { en: "Place the runners of each team in a runner group that is open to the repositories of this team" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `--ephemeral` concerns the registration: GitHub gives one job to the runner, then removes it. The disk and the processes of the server stay as the job left them, and cleaning them is the task of your automation. A virtual machine that is created for one job and deleted afterwards takes the files and the processes with it.
+      options:
+        b: { en: "A just-in-time runner also takes a single job, and it avoids handling a registration token. It would run on the same system, with the same files and processes." }
+        c: { en: "This would be enough if the jobs only wrote in their workspace. The key is in `/var/tmp`, and the processes continue to run after the folder is emptied." }
+        d: { en: "Groups decide which repositories can use a runner. Here, the runners of the four groups would still share one server, one disk and one list of processes." }
+    references:
+      - title: Self-hosted runners reference
+        url: https://docs.github.com/en/actions/reference/runners/self-hosted-runners
+      - title: Running scripts before or after a job
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/run-scripts
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-42-07
+    objective: "4.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An organization with GitHub Enterprise Cloud has these larger runners, all with x64 processors:
+
+        | Runner | System | CPUs | IP addresses |
+        | --- | --- | --- | --- |
+        | `r1` | Ubuntu | 8 | Static range of GitHub |
+        | `r2` | Windows | 16 | Dynamic |
+        | `r3` | macOS | 12 | Dynamic |
+        | `r4` | Ubuntu | 96 | Dynamic |
+        | `r5` | Ubuntu | 4 | Dynamic |
+
+        Their jobs must reach a server through Azure private networking. The subnet is in a supported region and has enough free addresses.
+
+        Which two runners can use this subnet without any change to the properties in the table? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`r1`" }
+        - { id: b, text: "`r2`" }
+        - { id: c, text: "`r3`" }
+        - { id: d, text: "`r4`" }
+        - { id: e, text: "`r5`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Azure private networking accepts larger runners of 2 to 64 vCPUs, on Ubuntu or Windows, with dynamic addresses. `r2` and `r5` meet the three conditions. Their network interface is then placed in the subnet, and the rules of the network apply to them.
+      options:
+        a: { en: "The system and the size are suitable, but private networking can't be combined with the static addresses of GitHub. `r1` would first have to go back to dynamic addresses." }
+        c: { en: "Neither private networking nor static addresses are available for macOS larger runners." }
+        d: { en: "The system and the addresses are suitable, but the size isn't: the limit is 64 vCPUs. A smaller size would be necessary." }
+    references:
+      - title: About Azure private networking for GitHub-hosted runners in your organization
+        url: https://docs.github.com/en/organizations/managing-organization-settings/about-azure-private-networking-for-github-hosted-runners-in-your-organization
+      - title: Larger runners reference
+        url: https://docs.github.com/en/actions/reference/runners/larger-runners
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-42-08
+    objective: "4.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An organization with GitHub Team starts 150 one-hour jobs at midnight: 100 on `ubuntu-latest`, and 50 on the larger runner `linux-8core`, whose maximum concurrency is 20. No other job runs at night. The jobs work on both runners, the budget is sufficient, and GitHub hasn't raised any limit for this organization.
+
+        All the jobs must start together. Which change is sufficient?
+    body:
+      options:
+        - { id: a, text: { en: "Move 20 jobs to `linux-8core`, and set its maximum concurrency to 70" } }
+        - { id: b, text: { en: "Move 40 jobs to `linux-8core`, and set its maximum concurrency to 50" } }
+        - { id: c, text: { en: "Move 40 jobs to `linux-8core`, and set its maximum concurrency to 90" } }
+        - { id: d, text: { en: "Move 60 jobs to `linux-8core`, and set its maximum concurrency to 90" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Two limits apply. With GitHub Team, 60 jobs run at the same time on standard runners, so at least 40 of the 100 jobs must leave `ubuntu-latest`. The larger runner then receives 50 + 40 = 90 jobs, and its maximum concurrency must be at least 90. Larger runners have their own, much higher, limit in the plan.
+      options:
+        a: { en: "The larger runner could execute its 70 jobs, but 80 jobs would remain on `ubuntu-latest`. The plan allows 60 of them, and 20 would wait. This would suit a plan with a higher limit, such as Enterprise." }
+        b: { en: "The 60 jobs left on `ubuntu-latest` would start, but `linux-8core` would receive 90 jobs for 50 places. The value 50 only covers the jobs that it already had." }
+        d: { en: "`ubuntu-latest` would keep 40 jobs, below its limit, but `linux-8core` would receive 110 jobs for 90 places. 20 jobs would wait." }
+    references:
+      - title: Actions limits
+        url: https://docs.github.com/en/actions/reference/limits
+      - title: Managing larger runners
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/manage-larger-runners
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-42-09
+    objective: "4.2.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The larger runner `image-builder` can generate custom images and starts from an Ubuntu image of GitHub. The larger runner `app-builder` uses the custom image `build-tools`, with the image version **Latest**. A new workflow must add two tools to `build-tools`:
+
+        ```yaml
+        jobs:
+          compiler:
+            runs-on: image-builder
+            snapshot:
+              image-name: build-tools
+              version: 2.*
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./install-compiler.sh
+          signing:
+            needs: compiler
+            runs-on: image-builder
+            snapshot:
+              image-name: build-tools
+              version: 2.*
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./install-signing.sh
+        ```
+
+        Each script installs a single tool. Which two statements describe this workflow? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The run creates one version of `build-tools`, at the end of `signing`." } }
+        - { id: b, text: { en: "The version created by `signing` doesn't contain the compiler." } }
+        - { id: c, text: { en: "`signing` continues on the machine that `compiler` has used." } }
+        - { id: d, text: { en: "If `signing` fails, the run still creates a version with the compiler." } }
+        - { id: e, text: { en: "`app-builder` keeps its present version until an owner edits it." } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Each job with `snapshot` that succeeds creates its own version of the image, from its own machine. Both jobs start from the Ubuntu image of `image-builder`, so each version contains one of the two tools. The failure of `signing` prevents its own version, not the one of `compiler`, which has already succeeded. To have both tools in one version, the two scripts must run in the same job.
+      options:
+        a: { en: "The two jobs have the key `snapshot`, so a complete run creates two versions. One version would result from a single job with both scripts." }
+        c: { en: "Each job on a larger runner receives a new machine. `needs` sets the order of the jobs, and the common name in `runs-on` designates a pool, not one machine." }
+        e: { en: "This would be true if `app-builder` were pinned to a version number. With **Latest**, it follows the new versions without an action from an owner." }
+    references:
+      - title: Using custom images
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners/use-custom-images
+      - title: Larger runners reference
+        url: https://docs.github.com/en/actions/reference/runners/larger-runners
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-42-10
+    objective: "4.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An organization has three runner groups. None of them allows public repositories.
+
+        | Group | Repository access |
+        | --- | --- |
+        | `common` | All repositories |
+        | `build` | `api`, `web` |
+        | `release` | `api` |
+
+        ```text
+        Runner  Group    Labels                             Status
+        c1      common   self-hosted, linux, x64            Idle
+        b1      build    self-hosted, linux, x64, docker    Active
+        b2      build    self-hosted, linux, ARM64, docker  Idle
+        r1      release  self-hosted, linux, x64, docker    Idle
+        ```
+
+        `api` and `web` are private, `docs` is public. Each job below is considered alone, at this moment. Which two jobs start at once? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "In `web`: `runs-on: [self-hosted, linux, docker]`" } }
+        - { id: b, text: { en: "In `web`: `runs-on: [self-hosted, linux, x64, docker]`" } }
+        - { id: c, text: { en: "In `docs`: `runs-on: [self-hosted, linux, x64]`" } }
+        - { id: d, text: { en: "In `api`: `runs-on: [self-hosted, linux, x64, docker]`" } }
+        - { id: e, text: { en: "In `api`: `runs-on: { group: build, labels: x64 }`" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          A job starts when a runner has every label, is in the requested group if there is one, is open to the repository and is **Idle**. The job of `web` that asks for `docker` without an architecture finds `b2`. The job of `api` finds `r1`: `b1` is busy, but `api` can also use the group `release`, and the job doesn't name any group.
+      options:
+        b: { en: "`b1` and `r1` have the four labels. `b1` is executing another job, and `web` has no access to the group `release`. The job waits for `b1`." }
+        c: { en: "`c1` has the three labels and is idle, but its group excludes public repositories, even with the access **All repositories**. The job stays queued." }
+        e: { en: "The group and the label must both match. In `build`, only `b1` has the label `x64`, and it is busy. `c1` and `r1` are in other groups." }
+    references:
+      - title: Using self-hosted runners in a workflow
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow
+      - title: Managing access to self-hosted runners using groups
+        url: https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access

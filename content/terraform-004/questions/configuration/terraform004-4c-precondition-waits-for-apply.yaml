@@ -1,0 +1,65 @@
+id: terraform004-4c-precondition-waits-for-apply
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    Nothing has been deployed yet. An engineer runs `terraform apply` on this configuration and approves the plan.
+
+    ```text
+    resource "terraform_data" "network" {
+      input = "10.0.0.0/8"
+    }
+
+    resource "terraform_data" "server" {
+      input = "web"
+
+      lifecycle {
+        precondition {
+          condition     = terraform_data.network.output == "10.1.0.0/16"
+          error_message = "Wrong range."
+        }
+      }
+    }
+    ```
+
+    The value of `output` is known only after the creation. What happens?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          The plan fails with an error, and neither resource is created.
+    - id: b
+      text:
+        en: |-
+          Both resources are created, and Terraform displays a warning.
+    - id: c
+      text:
+        en: |-
+          The server fails, and Terraform then destroys the network.
+    - id: d
+      text:
+        en: |-
+          The network is created, then an error stops the run before the server is created.
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      Terraform evaluates a condition as soon as its values are known. Here the value appears during the apply, once the network exists. The precondition is then false, so Terraform doesn't create the server, but the network remains.
+  options:
+    a:
+      en: |-
+        During the plan, `output` is still unknown, so Terraform can't evaluate the condition yet. The plan succeeds.
+    b:
+      en: |-
+        Only a `check` block gives a warning. A false precondition is an error.
+    c:
+      en: |-
+        Terraform has no automatic rollback. The network stays, and it is recorded in the state.
+references:
+  - title: "Validate your infrastructure in Terraform's configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/validate
+  - title: "resource block reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/resource

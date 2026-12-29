@@ -1,0 +1,59 @@
+id: terraform004-4c-check-reads-too-early
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    A configuration creates a web server and contains this block. In the first plan, before the server exists, Terraform warns that the data source can't be read.
+
+    ```text
+    check "home_page" {
+      data "http" "home" {
+        url = "https://www.example.com"
+      }
+
+      assert {
+        condition     = data.http.home.status_code == 200
+        error_message = "The home page is not available."
+      }
+    }
+    ```
+
+    The team wants Terraform to read the page only after the server has been created. What should it add?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          `depends_on` with the address of the server, in the nested `data` block
+    - id: b
+      text:
+        en: |-
+          `create_before_destroy = true`, in the `lifecycle` block of the server
+    - id: c
+      text:
+        en: |-
+          A second `assert` block that tests the address of the server
+    - id: d
+      text:
+        en: |-
+          A `precondition` block with the same condition, on the server
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      Nothing in the block refers to the server, so Terraform doesn't see that the page needs it. A data source nested in a `check` block accepts `depends_on`: its reading then waits until Terraform has finished with the server.
+  options:
+    b:
+      en: |-
+        This changes the order of a replacement. It has no effect on when the page is read.
+    c:
+      en: |-
+        One more assertion doesn't change when the data source is read.
+    d:
+      en: |-
+        Terraform would test the page before it creates the server, and the failure would stop the run.
+references:
+  - title: "check block reference for the Terraform configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/check

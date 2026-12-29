@@ -1,0 +1,414 @@
+chapter: 52-testing-security
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh300-qz-52-01
+    objective: "5.2.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        An order with an invalid number must raise a `ValueError` and write one line to the error log. The customer must not receive an email.
+
+        Copilot has written a test that sends an invalid order to `confirm()`. `mailer` and `log` are mocks. The test already checks the `ValueError` and the line in the log.
+
+        Which line should you add?
+    body:
+      options:
+        - { id: a, text: "`mailer.send.assert_called_once()`" }
+        - { id: b, text: "`mailer.send.assert_not_called()`" }
+        - { id: c, text: "`log.error.assert_called_once()`" }
+        - { id: d, text: "`log.error.assert_not_called()`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The part of the rule about the email isn't checked yet. When an operation fails, the test has to verify the error and also that the dependency was left alone. A mock records its calls, so `assert_not_called()` can verify this.
+      options:
+        a: { en: "This line belongs in the test of a valid order, which must send one email." }
+        c: { en: "This is the check of the log that the test already contains." }
+        d: { en: "The rule asks for one line in the log. This check would make the test fail with correct code." }
+    references:
+      - title: "Writing tests with GitHub Copilot"
+        url: https://docs.github.com/en/copilot/tutorials/write-tests
+
+  # ------------------------------------------------------------------ 2
+  - id: gh300-qz-52-02
+    objective: "5.2.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Your repository on GitHub already warns you when a package that you use has a known vulnerability. Each time, a developer looks for the corrected version and opens a pull request by hand.
+
+        GitHub should now open this pull request by itself, as soon as the warning appears. What should you turn on?
+    body:
+      options:
+        - { id: a, text: { en: "Dependabot alerts" } }
+        - { id: b, text: { en: "Copilot Autofix" } }
+        - { id: c, text: { en: "Dependabot security updates" } }
+        - { id: d, text: { en: "Dependency review" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Dependabot security updates act on the alerts: when a corrected version exists and the update is possible, Dependabot opens a pull request that raises the package to it. You still review the change and run the tests.
+      options:
+        a: { en: "These are the warnings that you already receive. They name the problem and the corrected version, but don't change the repository." }
+        b: { en: "It suggests changes to your own code for CodeQL alerts. Here, the flaw is in a package." }
+        d: { en: "It shows the packages that an existing pull request adds or updates. It doesn't open one." }
+    references:
+      - title: "Dependabot security updates"
+        url: https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-security-updates
+
+  # ------------------------------------------------------------------ 3
+  - id: gh300-qz-52-03
+    objective: "5.2.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A shop sells 180 articles, and its contract limits the catalog to 200. Copilot proposes a new version of `match()`, with the comment "reduces the complexity from O(n²) to O(n)". You measure both versions several times on the production server. The results are identical, and these are the median times:
+
+        | Articles | Current version | Copilot's version |
+        | --- | --- | --- |
+        | 200 | 3 ms | 8 ms |
+        | 20,000 | 950 ms | 60 ms |
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the current version" } }
+        - { id: b, text: { en: "Merge Copilot's version" } }
+        - { id: c, text: { en: "Measure both versions with 100,000 articles" } }
+        - { id: d, text: { en: "Combine them, and choose by the number of articles" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          Only the volume that the shop really has counts. With 200 articles, the maximum, the current version is faster. A better complexity pays off with large volumes, and its preparation can cost more than it saves on small ones.
+      options:
+        b: { en: "This would be right for a catalog of thousands of articles. In this shop, each call would take longer than today." }
+        c: { en: "This would help if the catalog could grow that far. The contract stops it at 200, a size that you've already measured." }
+        d: { en: "This makes sense when small and large catalogs both occur. Here, the branch for large ones would never run and would still have to be maintained." }
+    references:
+      - title: "Refactoring for performance optimization"
+        url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/refactor-code/refactor-for-optimization
+
+  # ------------------------------------------------------------------ 4
+  - id: gh300-qz-52-04
+    objective: "5.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        `Invoice.total()` adds the tax to the amounts. It gets the tax rate from a web service, which `rates` replaces. Copilot wrote this test:
+
+        ```python
+        def test_total_with_tax():
+            rates = Mock()                            # line 1
+            rates.get.return_value = 0.2              # line 2
+            invoice = Invoice([100, 50], rates)       # line 3
+            invoice.total = Mock(return_value=180)    # line 4
+            assert invoice.total("FR") == 180         # line 5
+        ```
+
+        You put an error into `total()` on purpose, and the test still passes. Which line should be deleted?
+    body:
+      options:
+        - { id: a, text: { en: "Line 2" } }
+        - { id: b, text: { en: "Line 3" } }
+        - { id: c, text: { en: "Line 4" } }
+        - { id: d, text: { en: "Line 5" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Line 4 replaces the function under test with a mock that always answers 180, so line 5 compares the mock with itself. Without line 4, the real `total()` runs with the simulated rate, and the test detects the error.
+      options:
+        a: { en: "This line simulates the answer of the web service. An external dependency is the right thing to mock." }
+        b: { en: "This line creates the real invoice, with the amounts and the simulated service. The test needs it." }
+        d: { en: "This is the only check, and its expected value is exact: 150 plus 20% is 180. It just has to reach the real function." }
+    references:
+      - title: "Test existing code with AI"
+        url: https://code.visualstudio.com/docs/agents/guides/test-code-with-ai
+      - title: "Creating mock objects to abstract layers"
+        url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/testing-code/create-mock-objects
+
+  # ------------------------------------------------------------------ 5
+  - id: gh300-qz-52-05
+    objective: "5.2.3"
+    difficulty: 2
+    status: draft
+    type: multi
+    shuffle: false
+    stem:
+      en: |
+        Copilot Chat found five weaknesses in an online shop and corrected each one:
+
+        | No. | Weakness | Correction |
+        | --- | --- | --- |
+        | 1 | `id` from the address is put into the SQL text: `WHERE id = {id}` | Quotes are removed from `id` first |
+        | 2 | The page sends the price with the order, and the server charges it | The server reads the price from its own table |
+        | 3 | An access key was pushed to the repository last week | The code reads the same key from a secret store |
+        | 4 | A visitor's message is inserted with `innerHTML` | It's inserted with `textContent` |
+        | 5 | An order with a negative quantity is accepted | JavaScript in the page refuses it; the server code is the same |
+
+        Which two corrections remove the weakness? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Correction 1" } }
+        - { id: b, text: { en: "Correction 2" } }
+        - { id: c, text: { en: "Correction 3" } }
+        - { id: d, text: { en: "Correction 4" } }
+        - { id: e, text: { en: "Correction 5" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          In correction 2, the server no longer relies on a price that a visitor can change. In correction 4, the browser shows the message as text and doesn't interpret it as HTML. The other three make an attack less obvious, but it remains possible.
+      options:
+        a: { en: "The value `0 OR 1=1` contains no quotes and still changes the query. The value has to be passed as a parameter." }
+        c: { en: "The key is still valid, and it remains in the Git history. The secret store helps only with a new key, after the old one has been revoked." }
+        e: { en: "An attacker can send the request without the page. The server has to check the quantity; the check in the page is only a convenience." }
+    references:
+      - title: "Finding existing vulnerabilities in code"
+        url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/analyze-security/find-vulnerabilities
+      - title: "Remediating a leaked secret in your repository"
+        url: https://docs.github.com/en/code-security/tutorials/remediate-leaked-secrets/remediating-a-leaked-secret
+
+  # ------------------------------------------------------------------ 6
+  - id: gh300-qz-52-06
+    objective: "5.2.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Copilot generated these tests:
+
+        ```python
+        mailer = Mock()
+
+        def test_valid_order():
+            OrderService(mailer).confirm(42, "ana@example.com")
+            mailer.send.assert_called_once()
+
+        def test_invalid_order():
+            with pytest.raises(ValueError):
+                OrderService(mailer).confirm(0, "ana@example.com")
+            mailer.send.assert_not_called()
+        ```
+
+        When you run the file, the second test fails: `Expected 'send' to not have been called. Called 1 times.` When you run the second test alone, it passes.
+
+        The tests must give the right result in any order. What should you ask Copilot to change?
+    body:
+      options:
+        - { id: a, text: { en: "Have `confirm()` check the number before it sends the email" } }
+        - { id: b, text: { en: "Have the second test expect one call of `send`" } }
+        - { id: c, text: { en: "Move the second test above the first one in the file" } }
+        - { id: d, text: { en: "Have each test create its own `mailer` mock" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Both tests share one mock, and it still remembers the email of the first test. The second test passes alone, so `confirm()` sends nothing for an invalid order. With a new mock, or a reset before each test, every test counts its own calls.
+      options:
+        a: { en: "This would be the correction if the second test also failed alone. Its success shows that the code already behaves correctly." }
+        b: { en: "The file would pass, but the test would then require an email for an invalid order. It would also fail when run alone." }
+        c: { en: "The file would pass in this order. The tests would still depend on each other, and another order would bring the failure back." }
+    references:
+      - title: "Creating mock objects to abstract layers"
+        url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/testing-code/create-mock-objects
+      - title: "Test existing code with AI"
+        url: https://code.visualstudio.com/docs/agents/guides/test-code-with-ai
+
+  # ------------------------------------------------------------------ 7
+  - id: gh300-qz-52-07
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        With `?name=../secret.txt`, visitors could download files outside `FOLDER`. Copilot corrected the code and wrote a test:
+
+        ```python
+        # old version
+        path = FOLDER / request.args["name"]
+        if not path.exists(): abort(404)
+
+        # new version
+        path = (FOLDER / request.args["name"]).resolve()
+        if not path.is_relative_to(FOLDER) or not path.exists(): abort(404)
+
+        # test, with FOLDER set to an empty temporary folder
+        reply = client.get("/files?name=../secret.txt")
+        assert reply.status_code == 404
+        ```
+
+        The test passes with the new version, but also with the old one. It must fail with the old one. What should you ask Copilot to change in the test?
+    body:
+      options:
+        - { id: a, text: { en: "Create `secret.txt` next to `FOLDER` before the request" } }
+        - { id: b, text: { en: "Create `secret.txt` inside `FOLDER` before the request" } }
+        - { id: c, text: { en: "Send the name as `..%2Fsecret.txt` in the request" } }
+        - { id: d, text: { en: "Expect the status `403` as the answer to the request" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The old version also answers 404, but for another reason: the file doesn't exist. Once `secret.txt` exists outside the folder, the old version delivers it with the status 200 and the test fails. The new version still refuses it. Only then does the test prove that the correction works.
+      options:
+        b: { en: "The request looks one level above `FOLDER`, where there is still no file. Both versions would answer 404 as before." }
+        c: { en: "The server decodes `%2F` to `/`, so the request means the same. The file is still missing, and both versions answer 404." }
+        d: { en: "Both versions answer 404 here. With 403 as the expected value, the test would fail with the new version too." }
+    references:
+      - title: "Reviewing agentic autofix pull requests"
+        url: https://docs.github.com/en/code-security/tutorials/manage-security-alerts/reviewing-agentic-autofix-pull-requests
+
+  # ------------------------------------------------------------------ 8
+  - id: gh300-qz-52-08
+    objective: "5.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The rule of a shop says: "Shipping is free from 50 euros. For members, it's free at any amount. Express shipping is never free." Copilot generates this function:
+
+        ```python
+        def free_shipping(total, member, express):
+            return member or total >= 50 and not express
+        ```
+
+        Its four tests pass, and the line coverage is 100%:
+
+        | `total` | `member` | `express` | Expected |
+        | --- | --- | --- | --- |
+        | 60 | `False` | `False` | `True` |
+        | 20 | `False` | `False` | `False` |
+        | 20 | `True` | `False` | `True` |
+        | 60 | `False` | `True` | `False` |
+
+        Which additional call reveals an error in the function?
+    body:
+      options:
+        - { id: a, text: "`free_shipping(50, member=False, express=False)`" }
+        - { id: b, text: "`free_shipping(20, member=True, express=True)`" }
+        - { id: c, text: "`free_shipping(49.99, member=False, express=True)`" }
+        - { id: d, text: "`free_shipping(60, member=True, express=False)`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Python evaluates `and` before `or`, so `not express` applies only to the amount. For a member, the function returns `True` even with express shipping, which the rule forbids. The four tests check each condition, but not the combination of member and express. The correct code is `(member or total >= 50) and not express`.
+      options:
+        a: { en: "The boundary isn't tested yet, so this case is worth adding. The function returns `True`, as the rule requires." }
+        c: { en: "The function returns `False`. This is right for two reasons: the amount is too small, and the shipping is express." }
+        d: { en: "The function returns `True`. This is right for two reasons: the customer is a member, and the amount is above 50 euros." }
+    references:
+      - title: "Writing tests with GitHub Copilot"
+        url: https://docs.github.com/en/copilot/tutorials/write-tests
+      - title: "Test existing code with AI"
+        url: https://code.visualstudio.com/docs/agents/guides/test-code-with-ai
+
+  # ------------------------------------------------------------------ 9
+  - id: gh300-qz-52-09
+    objective: "5.2.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A report takes 20 seconds: 14 to read the orders, 5 to calculate and 1 to write the file. It must take less than 5 seconds, and its content must stay the same.
+
+        Copilot proposes five changes. You measure each one alone, with production data. Each acts on one step and doesn't affect the others:
+
+        | Change | Step | Before | After | Tests |
+        | --- | --- | --- | --- | --- |
+        | Cache for the exchange rates | Calculate | 5 s | 4.5 s | Pass |
+        | One query in place of 2,000 | Read | 14 s | 0.5 s | Pass |
+        | Rounded amounts | Calculate | 5 s | 0.8 s | One total differs |
+        | Larger blocks | Write | 1 s | 0.1 s | Pass |
+        | Four processes | Calculate | 5 s | 1.5 s | Pass |
+
+        Which two changes should you make? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Cache for the exchange rates" } }
+        - { id: b, text: { en: "One query in place of 2,000" } }
+        - { id: c, text: { en: "Rounded amounts" } }
+        - { id: d, text: { en: "Larger blocks" } }
+        - { id: e, text: { en: "Four processes" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Reading takes 14 of the 20 seconds, so nothing reaches the target without the single query. It brings the report to 6.5 seconds. With four processes, the calculation loses another 3.5 seconds, and the report takes 3 seconds. Measure both changes together to confirm the estimate.
+      options:
+        a: { en: "With the single query, the report would take 6 seconds. The cache speeds up only a small part of the calculation." }
+        c: { en: "With the single query, the report would take 2.3 seconds, the best figure. But a total changes, and the content must stay the same." }
+        d: { en: "Writing becomes ten times faster, but it took only 1 second. With the single query, the report would take 5.6 seconds." }
+    references:
+      - title: "Refactoring for performance optimization"
+        url: https://docs.github.com/en/copilot/tutorials/copilot-cookbook/refactor-code/refactor-for-optimization
+
+  # ------------------------------------------------------------------ 10
+  - id: gh300-qz-52-10
+    objective: "5.2.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        CodeQL reports an SQL injection in the search of your application. You have read the alert with a colleague, and the flaw is real. Your pull request contains two commits:
+
+        - **Commit 1**: the suggestion of Copilot Autofix. It changes the query and adds a package that nobody in the team knows.
+        - **Commit 2**: your own change to the query, because the search no longer found `O'Neil`.
+
+        | Check | Commit 1 | Commit 2 |
+        | --- | --- | --- |
+        | CodeQL | Alert gone, no new alert | Canceled |
+        | Test with an attack, which fails on `main` | Passed | Passed |
+        | Other tests | One failed | Passed |
+        | Dependency review | No known vulnerability | No known vulnerability |
+        | Review by a colleague | Approved | Not requested |
+
+        Which three checks are still missing before the merge? (Choose three.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "Scan the query of commit 2 with CodeQL" } }
+        - { id: b, text: { en: "Send an attack to the query of commit 2" } }
+        - { id: c, text: { en: "Find out who maintains the new package" } }
+        - { id: d, text: { en: "Look for published flaws of the new package" } }
+        - { id: e, text: { en: "Have a colleague read the query of commit 2" } }
+        - { id: f, text: { en: "Have a colleague confirm that the alert is real" } }
+    answer: { optionIds: [a, c, e] }
+    explanation:
+      correct:
+        en: |
+          Commit 2 changes the query again, so the scan and the approval of commit 1 no longer cover the code that will be merged. The package is a separate question: Autofix can suggest a package that is unsuitable or even invented, and a clean dependency review doesn't tell you whether you can trust its origin.
+      options:
+        b: { en: "The test with the attack has run on commit 2 and passed. It also fails on `main`, so it really detects the flaw." }
+        d: { en: "This is what the dependency review did, and commit 2 doesn't change the package. It found no known vulnerability." }
+        f: { en: "This is the first step after an alert, and you've already taken it together with a colleague." }
+    references:
+      - title: "Application card: GitHub security and quality AI features"
+        url: https://docs.github.com/en/code-security/responsible-use/security-and-quality-ai-features
+      - title: "Reviewing agentic autofix pull requests"
+        url: https://docs.github.com/en/code-security/tutorials/manage-security-alerts/reviewing-agentic-autofix-pull-requests

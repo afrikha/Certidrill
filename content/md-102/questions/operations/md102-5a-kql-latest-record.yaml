@@ -1,0 +1,90 @@
+id: md102-5a-kql-latest-record
+objective: "5.2.1"
+type: dropdown
+difficulty: 3
+status: draft
+stem:
+  en: |
+    Microsoft Intune sends the **IntuneDevices** category to a Log Analytics workspace every day, so each device has several records in the `IntuneDevices` table.
+
+    For a workbook, you need a query that counts the devices by operating system. Each device must be counted once, with the data of its most recent record.
+
+    How should you complete the query? Select the appropriate options in the answer area.
+
+    NOTE: Each correct selection is worth one point.
+  fr: |
+    Microsoft Intune envoie chaque jour la catégorie **IntuneDevices** vers un espace de travail Log Analytics : chaque appareil a donc plusieurs enregistrements dans la table `IntuneDevices`.
+
+    Pour un classeur (workbook), vous avez besoin d'une requête qui compte les appareils par système d'exploitation. Chaque appareil doit être compté une fois, avec les données de son enregistrement le plus récent.
+
+    Comment devez-vous compléter la requête ? Sélectionnez les options appropriées dans la zone de réponse.
+
+    Remarque : chaque sélection correcte vaut un point.
+body:
+  layout: code
+  language: kusto
+  template: |
+    IntuneDevices
+    | where TimeGenerated > ago(3d)
+    | summarize [[fn]](TimeGenerated, *) by [[key]]
+    | summarize Devices = [[agg]] by OS
+  slots:
+  - id: fn
+    options:
+    - id: any
+      text: "take_any"
+    - id: amin
+      text: "arg_min"
+    - id: amax
+      text: "arg_max"
+  - id: key
+    options:
+    - id: os
+      text: "OS"
+    - id: dev
+      text: "DeviceId"
+    - id: batch
+      text: "BatchId"
+  - id: agg
+    options:
+    - id: cnt
+      text: "count()"
+    - id: dc
+      text: "dcount(OS)"
+    - id: max
+      text: "max(TimeGenerated)"
+answer:
+  values:
+    fn: amax
+    key: dev
+    agg: cnt
+explanation:
+  correct:
+    en: |
+      `arg_max(TimeGenerated, *) by DeviceId` keeps, for each device, all the columns of the record with the latest date. This also removes the duplicates that the export can produce. The table then has one row per device, so `count() by OS` gives the number of devices of each operating system.
+    fr: |
+      `arg_max(TimeGenerated, *) by DeviceId` garde, pour chaque appareil, toutes les colonnes de l'enregistrement dont la date est la plus récente. Cela élimine aussi les doublons que l'exportation peut produire. La table contient alors une ligne par appareil, et `count() by OS` donne le nombre d'appareils de chaque système d'exploitation.
+  options:
+    any:
+      en: "take_any keeps an arbitrary record, not the most recent one."
+      fr: "take_any garde un enregistrement arbitraire, pas le plus récent."
+    amin:
+      en: "arg_min keeps the oldest record of the period."
+      fr: "arg_min garde l'enregistrement le plus ancien de la période."
+    os:
+      en: "Only one record per operating system would be left."
+      fr: "Il ne resterait qu'un enregistrement par système d'exploitation."
+    batch:
+      en: "BatchId identifies an exported report, so only one device per export would be left."
+      fr: "BatchId identifie un rapport exporté : il ne resterait qu'un appareil par exportation."
+    dc:
+      en: "The result would be 1 for each operating system."
+      fr: "Le résultat serait 1 pour chaque système d'exploitation."
+    max:
+      en: "This returns a date, not a number of devices."
+      fr: "Cette fonction renvoie une date, pas un nombre d'appareils."
+references:
+- title: "Route logs to Azure Monitor using Microsoft Intune"
+  url: https://learn.microsoft.com/en-us/intune/governance/integrate-azure-monitor
+- title: "arg_max() (aggregation function)"
+  url: https://learn.microsoft.com/en-us/kusto/query/arg-max-aggregation-function?view=microsoft-fabric

@@ -1,0 +1,70 @@
+id: terraform004-4c-precondition-known-during-plan
+objective: "4.3.1"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    Nothing has been deployed yet. An engineer runs `terraform apply` on this configuration without any option.
+
+    ```text
+    variable "disk_size" {
+      type    = number
+      default = 5
+    }
+
+    resource "terraform_data" "network" {
+      input = "10.0.0.0/8"
+    }
+
+    resource "terraform_data" "server" {
+      input = var.disk_size
+
+      lifecycle {
+        precondition {
+          condition     = var.disk_size >= 10
+          error_message = "The disk needs at least 10 GB."
+        }
+      }
+    }
+    ```
+
+    What is the result?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          The run stops during the plan, and nothing is created.
+    - id: b
+      text:
+        en: |-
+          The network is created, then the run stops with an error.
+    - id: c
+      text:
+        en: |-
+          The network is created, and the server is skipped with a warning.
+    - id: d
+      text:
+        en: |-
+          Terraform asks for another value of `disk_size`, then continues.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      The value of `var.disk_size` is known during the plan, so Terraform evaluates the precondition at that moment. The condition is false, planning ends with an error, and Terraform doesn't propose anything to approve. Even the network, which has no condition, isn't created.
+  options:
+    b:
+      en: |-
+        This happens when the condition depends on a value that is known only during the apply. The size of the disk is known from the start.
+    c:
+      en: |-
+        A false precondition is an error, not a warning. The run doesn't reach the apply stage.
+    d:
+      en: |-
+        Terraform asks only for variables without a value. A false condition doesn't start a question.
+references:
+  - title: "Validate your infrastructure in Terraform's configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/validate
+  - title: "resource block reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/resource

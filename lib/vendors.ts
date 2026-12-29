@@ -6,7 +6,7 @@
  */
 import type { BlueprintFile, ScoringRules } from "@/lib/content/schema";
 
-export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco";
+export type VendorKey = "microsoft" | "aws" | "cncf" | "google" | "cisco" | "hashicorp" | "scrum" | "github" | "snowflake" | "isaca" | "pmi";
 type DocsLocale = "en" | "fr";
 
 export interface Vendor {
@@ -336,9 +336,96 @@ export const VENDORS: Record<VendorKey, Vendor> = {
     glossary: null,
     catalogOrder: ["ccst-it", "ccst-net", "ccst-cyber", "ccna", "ccna-auto", "ccna-cyber", "aitech", "encor", "enarsi", "ensdwi", "ensld", "encc", "enna", "scor", "sise", "sncf", "ssca", "sdsi", "cbrcor", "cbrfir", "dccor", "dcaci", "dcai", "dcit", "dcid", "autocor", "enauto", "dcnauto", "wlcor", "wlsi", "wlsd", "clcor", "clhct", "spcor", "spri"],
   },
+  hashicorp: {
+    key: "hashicorp",
+    name: "HashiCorp",
+    docsName: "HashiCorp Developer",
+    // Terraform's documentation and registry; Git for the version control workflow.
+    docsHosts: ["developer.hashicorp.com", "registry.terraform.io", "git-scm.com"],
+    docsPaths: { "git-scm.com": ["/docs", "/book/"] },
+    // English only: the exam is not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // HashiCorp publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  scrum: {
+    key: "scrum",
+    name: "Scrum.org",
+    docsName: "Scrum Guide",
+    // The Scrum Guide (CC BY-SA 4.0). Scrum.org forbids automated extraction of its site: its articles are not sources here.
+    docsHosts: ["scrumguides.org"],
+    // English only: the exam is not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Scrum.org publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  github: {
+    key: "github",
+    name: "GitHub",
+    docsName: "GitHub Docs",
+    // GitHub's documentation (CC BY 4.0) and blog; the study guides and modules on Microsoft Learn; Git, dev containers,
+    // VS Code and the Model Context Protocol, which the exams name; the supply chain standards of GH-200 (SLSA, Sigstore).
+    docsHosts: ["docs.github.com", "github.blog", "blog.github.com", "cli.github.com", "github.com", "learn.microsoft.com", "git-scm.com", "containers.dev", "code.visualstudio.com", "modelcontextprotocol.io", "slsa.dev", "docs.sigstore.dev", "opensource.org", "choosealicense.com", "yaml.org"],
+    // github.com is shared: only GitHub's own repositories.
+    docsPaths: { "github.com": ["/actions/", "/github/", "/cli/"], "git-scm.com": ["/docs", "/book/"], "code.visualstudio.com": ["/docs/"] },
+    // English only: the exams are not offered in French.
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Exams run by Microsoft: one point per correct element.
+    scoring: { multi: "per_option", dragdrop: "per_element", command: "per_check", manifest: "per_check" },
+    glossary: null,
+    catalogOrder: ["gh-900", "gh-200", "gh-300"],
+  },
+  snowflake: {
+    key: "snowflake",
+    name: "Snowflake",
+    docsName: "Snowflake Documentation",
+    docsHosts: ["docs.snowflake.com"],
+    // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Snowflake publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  isaca: {
+    key: "isaca",
+    name: "ISACA",
+    docsName: "NIST, GAO, ENISA",
+    // ISACA forbids automated access to its site, and its manuals are not free: the sources are public standards and guides
+    // on the same subjects (NIST, CISA the agency, GAO and PCAOB audit standards, FFIEC, ENISA, NCSC, OWASP, MITRE, FIRST, EU law).
+    docsHosts: ["csrc.nist.gov", "nvlpubs.nist.gov", "www.nist.gov", "www.cisa.gov", "www.gao.gov", "ithandbook.ffiec.gov", "www.enisa.europa.eu", "www.ncsc.gov.uk", "owasp.org", "cheatsheetseries.owasp.org", "attack.mitre.org", "www.first.org", "www.rfc-editor.org", "eur-lex.europa.eu", "pcaobus.org", "top10.owasp.org", "asvs.owasp.org", "pages.nist.gov", "learn.microsoft.com", "www.postgresql.org"],
+    // PostgreSQL: its documentation only.
+    docsPaths: { "www.postgresql.org": ["/docs/"] },
+    // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // Single answers only on the real exams.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
+  pmi: {
+    key: "pmi",
+    name: "PMI",
+    organization: "Project Management Institute (PMI)",
+    docsName: "Public project management guides",
+    // PMI's site refuses automated access, and its guides are not free: the sources are open guides on the same subjects
+    // (GAO cost, schedule and agile guides, NASA, the European Commission's PM², Praxis, the Scrum and Kanban guides).
+    docsHosts: ["www.gao.gov", "www.nasa.gov", "nodis3.gsfc.nasa.gov", "ntrs.nasa.gov", "pm2.europa.eu", "op.europa.eu", "www.praxisframework.org", "scrumguides.org", "kanbanguides.org", "agilemanifesto.org", "www.acquisition.gov", "csrc.nist.gov", "nvlpubs.nist.gov", "www.nist.gov"],
+    // English only for now (docs/SPECS-CERTIFICATIONS-2027.md).
+    localizeDocsUrl: (url) => url,
+    docsPage: (url) => url,
+    // PMI publishes no partial credit.
+    scoring: { multi: "all_or_nothing", dragdrop: "all_or_nothing", command: "per_check", manifest: "per_check" },
+    glossary: null,
+  },
 };
 
-const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco" };
+const ALIASES: Record<string, VendorKey> = { microsoft: "microsoft", aws: "aws", "amazon web services": "aws", cncf: "cncf", "linux foundation": "cncf", "google cloud": "google", google: "google", gcp: "google", cisco: "cisco", "cisco systems": "cisco", hashicorp: "hashicorp", "scrum.org": "scrum", github: "github", snowflake: "snowflake", isaca: "isaca", pmi: "pmi", "project management institute": "pmi" };
 
 /** The vendor named in blueprint.yaml (any case), or null when it has no entry here. */
 export function knownVendor(vendor: string): Vendor | null {
@@ -376,6 +463,17 @@ export function isDocsUrl(url: string, vendor: Vendor): boolean {
 /** The vendor whose documentation the address is on, or null. */
 export function vendorOfUrl(url: string): Vendor | null {
   return Object.values(VENDORS).find((v) => isDocsUrl(url, v)) ?? null;
+}
+
+/**
+ * The label of a correction link. Several vendors accept the same hosts (NIST, OWASP, HashiCorp...): the certification's
+ * vendor names them, not the first vendor of the list. Microsoft Learn and the AWS documentation always keep their name.
+ */
+export function docsNameOf(url: string, certificationVendor: string): string {
+  const own = vendorOf(certificationVendor);
+  const first = vendorOfUrl(url);
+  if (first?.key === "microsoft" || first?.key === "aws") return first.docsName;
+  return (isDocsUrl(url, own) ? own : (first ?? own)).docsName;
 }
 
 /** A documentation address in the reader's language, whichever vendor's; any other address as it is. */

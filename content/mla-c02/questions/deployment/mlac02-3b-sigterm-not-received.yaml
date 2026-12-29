@@ -1,0 +1,46 @@
+id: mlac02-3b-sigterm-not-received
+objective: "3.2.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    An insurance company runs a custom inference container on SageMaker AI. The server code catches SIGTERM to finish open requests and flush its audit records before it exits. When instances are removed, the audit records are lost, and the logs show that the server process never receives the signal. The Dockerfile contains the line `ENTRYPOINT python /opt/program/serve.py`.
+
+    Which change will allow the server to shut down cleanly?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Write the `ENTRYPOINT` instruction in its exec form, as a JSON array.
+    - id: b
+      text:
+        en: |-
+          Set `tini` as the entry point, and pass the server command to it.
+    - id: c
+      text:
+        en: |-
+          Move the cleanup command from the server code to a `CMD` instruction.
+    - id: d
+      text:
+        en: |-
+          Increase `TerminationWaitInSeconds` in the deployment configuration.
+answer: { optionId: a }
+explanation:
+  correct:
+    en: |-
+      With the shell form of `ENTRYPOINT`, the shell is the main process of the container and the Python server is its child, so the signal does not reach the server. With the exec form, the server itself is the main process: it receives SIGTERM and has 30 seconds to clean up before SIGKILL.
+  options:
+    b:
+      en: |-
+        AWS states that `tini` can't be the entry point of a SageMaker AI container, because the `train` and `serve` arguments confuse it.
+    c:
+      en: |-
+        SageMaker AI starts the container with the `serve` argument, which replaces the content of `CMD`. The command would never run.
+    d:
+      en: |-
+        This value sets how long the old fleet is kept after a blue/green deployment. The signal would still go to the shell and not to the server.
+references:
+  - title: "Custom Inference Code with Hosting Services"
+    url: https://docs.aws.amazon.com/sagemaker/latest/dg/your-algorithms-inference-code.html

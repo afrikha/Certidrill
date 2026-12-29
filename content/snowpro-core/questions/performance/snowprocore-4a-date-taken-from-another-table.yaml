@@ -1,0 +1,45 @@
+id: snowprocore-4a-date-taken-from-another-table
+objective: "4.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    `SALES` is loaded day by day, in the order of `SALE_DATE`. This query needs one day, but reads all the 8,000 partitions of the table:
+
+    ```sql
+    SELECT SUM(amount) FROM sales
+    WHERE sale_date = (SELECT MAX(d) FROM closed_days);
+    ```
+
+    What makes the query read fewer partitions of `SALES`?
+body:
+  options:
+    - id: a
+      text: { en: "Running the query on a larger warehouse" }
+    - id: b
+      text: { en: "Adding `LIMIT 1` at the end of the query" }
+    - id: c
+      text: { en: "Defining a clustering key on `SALE_DATE`" }
+    - id: d
+      text: { en: "Writing the date as a constant in the filter" }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      Snowflake doesn't prune micro-partitions with a condition that contains a subquery, even if the subquery returns a single value. With a constant date, it can compare this date with the range of each micro-partition. The table is already in the right order.
+  options:
+    a:
+      en: |
+        The 8,000 partitions could be read faster, but they would still be read.
+    b:
+      en: |
+        The sum is a single row already, and it needs the same rows of the table.
+    c:
+      en: |
+        It would help if the dates were spread over the whole table. They already follow the order of the loads.
+references:
+  - title: "Micro-partitions & Data Clustering"
+    url: https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions
+  - title: "Monitor query activity with Query History"
+    url: https://docs.snowflake.com/en/user-guide/ui-snowsight-activity

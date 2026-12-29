@@ -1,0 +1,369 @@
+chapter: 41-query-analysis-caching
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-41-01
+    objective: "4.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        In the Query Profile tab, a developer has already found that one `Join` operator takes most of the time. The developer now wants to read the expressions on which this operator joins its two inputs.
+
+        Which pane shows them, once the operator is selected?
+    body:
+      options:
+        - { id: a, text: { en: "Statistics" } }
+        - { id: b, text: { en: "Profile Overview" } }
+        - { id: c, text: { en: "Most Expensive Nodes" } }
+        - { id: d, text: { en: "Attributes" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The Attributes pane describes the selected operator. For a `Join`, it gives the type of join and its conditions; for a `TableScan`, the table and the columns read; for a `Filter`, the condition.
+      options:
+        a: { en: "Statistics gives quantities, such as bytes scanned, partitions scanned and bytes spilled. It doesn't show the text of a condition." }
+        b: { en: "Profile Overview divides the execution time into categories, such as Processing and Remote Disk IO." }
+        c: { en: "Most Expensive Nodes ranks the operators by time. It helps to find the costly `Join`, and the developer has already done that." }
+    references:
+      - title: "Monitor query activity with Query History"
+        url: https://docs.snowflake.com/en/user-guide/ui-snowsight-activity
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-41-02
+    objective: "4.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        All day, `BI_WH` runs different queries on the same few tables. A team has just raised its auto-suspend time from 1 to 10 minutes. It wants to check that the queries now find more of their table data on the disks of the warehouse.
+
+        Which column of the `QUERY_HISTORY` view should the team compare before and after the change?
+    body:
+      options:
+        - { id: a, text: "`PARTITIONS_SCANNED`" }
+        - { id: b, text: "`PERCENTAGE_SCANNED_FROM_CACHE`" }
+        - { id: c, text: "`BYTES_READ_FROM_RESULT`" }
+        - { id: d, text: "`QUEUED_PROVISIONING_TIME`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A running warehouse keeps on its local disks the table data that its queries have read, and loses it when it is suspended. `PERCENTAGE_SCANNED_FROM_CACHE` gives the share of the scanned data that came from these disks, from 0 to 1. It should rise if the warehouse stops less often.
+      options:
+        a: { en: "`PARTITIONS_SCANNED` shows how well the filters avoid micro-partitions. It doesn't say where the data of these micro-partitions was read." }
+        c: { en: "`BYTES_READ_FROM_RESULT` concerns stored query results, which don't depend on the warehouse." }
+        d: { en: "`QUEUED_PROVISIONING_TIME` may fall too, since the warehouse starts less often. But it measures the wait for compute resources, not the origin of the data." }
+    references:
+      - title: "Optimizing the warehouse cache"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-cache
+      - title: "QUERY_HISTORY view"
+        url: https://docs.snowflake.com/en/sql-reference/account-usage/query_history
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-41-03
+    objective: "4.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        At 10:00, with the role `DEV`, Lea runs two statements:
+
+        ```sql
+        SHOW TABLES IN SCHEMA shop.public;
+        SELECT COUNT(DISTINCT client_id) FROM shop.public.orders;
+        ```
+
+        At 10:10, Lea switches to the role `ANALYST` and sends the same two texts again. `ANALYST` can also list the tables of the schema and read `ORDERS`, a standard table. Nothing else has changed.
+
+        Which of the two statements can return the result stored at 10:00?
+    body:
+      options:
+        - { id: a, text: { en: "The `SELECT`, but not the `SHOW`" } }
+        - { id: b, text: { en: "The `SHOW`, but not the `SELECT`" } }
+        - { id: c, text: { en: "Both statements" } }
+        - { id: d, text: { en: "Neither statement" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The rule on roles differs between the two. For a `SELECT`, the current role needs the privileges on the tables of the query, and `ANALYST` has them. For a `SHOW` command, the current role must be the one that produced the stored result, and here it was `DEV`.
+      options:
+        b: { en: "This reverses the two rules. The `SHOW` command is the one that requires the same role." }
+        c: { en: "This would be right if Lea had kept the role `DEV`. The new role prevents reuse for the `SHOW` command." }
+        d: { en: "A change of role alone doesn't prevent reuse for a `SELECT`. This would be right if `ANALYST` couldn't read `ORDERS`." }
+    references:
+      - title: "Using Persisted Query Results"
+        url: https://docs.snowflake.com/en/user-guide/querying-persisted-results
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-41-04
+    objective: "4.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The same report ran on Monday and on Tuesday, with the same text, on the same warehouse. No other query was running. Its figures were:
+
+        | Figure | Monday | Tuesday |
+        | --- | --- | --- |
+        | Partitions scanned | 900 | 900 |
+        | Rows that enter the `Join` | 80 million | 80 million |
+        | Rows that leave the `Join` | 75 million | 75 million |
+        | Spilled to local storage | 0 | 48 GB |
+        | Execution time | 40 s | 190 s |
+
+        Which event between the two runs best explains the figures of Tuesday?
+    body:
+      options:
+        - { id: a, text: { en: "A load added duplicate keys to a joined table" } }
+        - { id: b, text: { en: "A load mixed the order of the data in a table" } }
+        - { id: c, text: { en: "An administrator reduced the size of the warehouse" } }
+        - { id: d, text: { en: "An administrator suspended and resumed the warehouse" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The report handled the same quantity of data on both days, but on Tuesday its intermediate results no longer fitted in memory. A smaller warehouse has less memory, so data that it held on Monday now spills to the local disks, and the report slows down.
+      options:
+        a: { en: "Duplicate keys make the join return more rows. It returned 75 million rows on both days." }
+        b: { en: "Data in another order makes the filters less effective, so more partitions are scanned. The number stayed at 900." }
+        d: { en: "Suspension empties the cache of table data, so the report reads more from table storage. That can slow it down, but it doesn't take memory away from it and doesn't explain the spilling." }
+    references:
+      - title: "Queries too large to fit in memory"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory
+      - title: "Monitor query activity with Query History"
+        url: https://docs.snowflake.com/en/user-guide/ui-snowsight-activity
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-41-05
+    objective: "4.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A report combines twelve monthly tables with `UNION`. Each row has an identifier that is unique across the twelve tables. The report runs alone on a Medium warehouse. In its profile, the `Aggregate` operator above `UnionAll` takes 70 % of the time and spills 60 GB to remote storage.
+
+        Which change avoids the work that causes the spilling?
+    body:
+      options:
+        - { id: a, text: { en: "Run the report on a Large warehouse" } }
+        - { id: b, text: { en: "Process the tables in three batches" } }
+        - { id: c, text: { en: "Allow a second cluster for the warehouse" } }
+        - { id: d, text: { en: "Combine the tables with `UNION ALL`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `UNION` looks for duplicate rows, and the profile shows this step as an `Aggregate` above `UnionAll`. The unique identifier means that there is nothing to remove. `UNION ALL` gives the same rows without this step, on the same warehouse.
+      options:
+        a: { en: "More memory reduces the spilling, but the report would still search for duplicates that can't exist. This would be a good choice if the step were necessary." }
+        b: { en: "Smaller batches also reduce the spilling, but each batch would still search for duplicates. This helps when a necessary operation is too large for the memory." }
+        c: { en: "Another cluster serves queries that wait. This report runs alone, and its memory problem stays the same." }
+    references:
+      - title: "Monitor query activity with Query History"
+        url: https://docs.snowflake.com/en/user-guide/ui-snowsight-activity
+      - title: "Using query insights to improve performance"
+        url: https://docs.snowflake.com/en/user-guide/query-insights
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-41-06
+    objective: "4.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        It is 15:00 on 28 December 2026. An auditor may read a single source: the `QUERY_HISTORY` view of `SNOWFLAKE.ACCOUNT_USAGE`. The queries of the account read standard tables.
+
+        Which two figures can the auditor count on finding there now? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "The duration of a query that ended today at 14:50" } }
+        - { id: b, text: { en: "The time that an update of 10 November waited for a lock" } }
+        - { id: c, text: { en: "The number of rows that left each join of a query of yesterday" } }
+        - { id: d, text: { en: "The number of queries that failed in October 2025" } }
+        - { id: e, text: { en: "The volume that a query of 3 December spilled to remote storage" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The view keeps one row for each query for 365 days, with figures for the query as a whole. Among them are the time blocked by another change (`TRANSACTION_BLOCKED_TIME`) and the bytes spilled to remote storage. Both dates are well within the year, although they are too old for the Query History page, which goes back 14 days.
+      options:
+        a: { en: "The view can be up to 45 minutes late, so a query that ended ten minutes ago may be missing. The Query History page would show it." }
+        c: { en: "The view describes the whole query, not its operators. The profile and `GET_QUERY_OPERATOR_STATS` give the rows of each join, for 14 days." }
+        d: { en: "October 2025 is more than 365 days ago, so these queries have left the view." }
+    references:
+      - title: "QUERY_HISTORY view"
+        url: https://docs.snowflake.com/en/sql-reference/account-usage/query_history
+      - title: "GET_QUERY_OPERATOR_STATS"
+        url: https://docs.snowflake.com/en/sql-reference/functions/get_query_operator_stats
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-41-07
+    objective: "4.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        At 9:00, Noor runs a query that adds up sales by region from two standard tables, then leaves. At 9:30, Pia, who uses the role `ACCOUNTADMIN`, needs the totals that Noor obtained. The warehouses are suspended, and none may start.
+
+        Pia finds the query in the Query History page, with its ID and its text. The data and the settings haven't changed, and Pia's role can read both tables.
+
+        Which action can give Pia the totals?
+    body:
+      options:
+        - { id: a, text: { en: "Open the Results section in the details of Noor's query" } }
+        - { id: b, text: { en: "Call `RESULT_SCAN` with the ID of Noor's query" } }
+        - { id: c, text: { en: "Run a query with the same text as Noor's query" } }
+        - { id: d, text: { en: "Call `GET_QUERY_OPERATOR_STATS` with the ID of Noor's query" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The stored result of a `SELECT` can serve another user, provided that the text is identical, the data and settings are unchanged, and the role can read the tables. All of this is true here, 30 minutes after the first run. Snowflake can then answer from the stored result, without a warehouse.
+      options:
+        a: { en: "The details of the query are visible to `ACCOUNTADMIN`, but its results are shown only to the user who ran it. Noor could use this section." }
+        b: { en: "For a query run by a person, `RESULT_SCAN` works only for that same person, even against the role `ACCOUNTADMIN`. Noor could use it for 24 hours." }
+        d: { en: "This function returns statistics on the operators, such as the number of rows, and not the values that the query returned." }
+    references:
+      - title: "Using Persisted Query Results"
+        url: https://docs.snowflake.com/en/user-guide/querying-persisted-results
+      - title: "RESULT_SCAN"
+        url: https://docs.snowflake.com/en/sql-reference/functions/result_scan
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-41-08
+    objective: "4.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        On an Enterprise account, a report runs each morning at 9:00 on a Medium warehouse with one cluster, shared with many users. It joins `ORDERS`, filtered on `ORDER_DATE`, with `CLIENTS`. Its figures are the same every day:
+
+        | Figure | Value |
+        | --- | --- |
+        | Partitions of `ORDERS`, scanned / total | 310 / 41,000 |
+        | Percentage scanned from cache | 94 % |
+        | Rows that enter the `Join` | 52 million and 3 million |
+        | Rows that leave the `Join` | 52 million |
+        | Spilled to local / remote storage | 35 GB / 12 GB |
+        | Queued, provisioning | 0 |
+        | Queued, overload | 4 minutes |
+
+        Which two changes act on a problem that these figures show? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Choose a larger size for the warehouse" } }
+        - { id: b, text: { en: "Define a clustering key on `ORDER_DATE`" } }
+        - { id: c, text: { en: "Raise the auto-suspend time of the warehouse" } }
+        - { id: d, text: { en: "Allow more clusters for the warehouse" } }
+        - { id: e, text: { en: "Add a column to the join condition" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The figures show two separate problems. The report spills to remote storage, so its intermediate results fit neither in memory nor on the local disks: a larger size gives it more of both. It also waits four minutes because other queries occupy the warehouse: more clusters let more queries run at the same time.
+      options:
+        b: { en: "The filter already avoids more than 99 % of the micro-partitions. A clustering key would be worth studying if most of them were scanned." }
+        c: { en: "A longer delay keeps the cache and avoids restarts. Here, 94 % of the data already comes from the cache, and the report never waits for a start." }
+        e: { en: "The join returns as many rows as its larger input, so it doesn't multiply rows. This change would suit a join that returns far more rows than it receives." }
+    references:
+      - title: "Queries too large to fit in memory"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-memory
+      - title: "Reducing queues"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-queue
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-41-09
+    objective: "4.1.4"
+    difficulty: 3
+    status: draft
+    shuffle: false
+    type: multi
+    stem:
+      en: |
+        An engineer wants to know how much faster a query is on a Large warehouse than on a Medium. The query always has the same text, runs alone, reads the same data and never spills. The engineer has noted five runs:
+
+        | Run | Size | Operators in the profile | Scanned from cache | Duration |
+        | --- | --- | --- | --- | --- |
+        | 1 | Large | `TableScan`, `Aggregate`, `Result` | 50 % | 29 s |
+        | 2 | Medium | `TableScan`, `Aggregate`, `Result` | 0 % | 80 s |
+        | 3 | Large | `Query Result Reuse` | Not shown | 0.3 s |
+        | 4 | Medium | `TableScan`, `Aggregate`, `Result` | 93 % | 31 s |
+        | 5 | Large | `TableScan`, `Aggregate`, `Result` | 0 % | 44 s |
+
+        Which two runs should be compared, so that the size is the only difference between them? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run 1" } }
+        - { id: b, text: { en: "Run 2" } }
+        - { id: c, text: { en: "Run 3" } }
+        - { id: d, text: { en: "Run 4" } }
+        - { id: e, text: { en: "Run 5" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          Two caches can distort such a test: the stored result, and the table data kept on the disks of the warehouse. Runs 2 and 5 used neither of them: both executed the query and read all the data from table storage. The size is the only difference left, and the duration falls from 80 to 44 seconds.
+      options:
+        a: { en: "Half of the data came from the disks of the warehouse. No run on the Medium has the same share, so part of the gain would come from the cache." }
+        c: { en: "Snowflake returned a stored result and didn't execute the query. This duration says nothing about the Large warehouse." }
+        d: { en: "Almost all the data came from the disks of the warehouse. No run on the Large has a similar share, so the comparison would favor the Medium." }
+    references:
+      - title: "Optimizing the warehouse cache"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-cache
+      - title: "Monitor query activity with Query History"
+        url: https://docs.snowflake.com/en/user-guide/ui-snowsight-activity
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-41-10
+    objective: "4.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an Enterprise account, `FIN_WH` is a Medium warehouse with one cluster. It runs from 8:00 to 18:00 for dashboards, whose queries take one second on any size. On the last day of the month, a closing calculation also runs there, and the dashboards then wait for minutes. On other days, they never wait.
+
+        The query of the calculation is correct. It was tested alone:
+
+        | Size | Credits per hour | Duration | Spilled to remote storage |
+        | --- | --- | --- | --- |
+        | Medium | 4 | 70 min | 90 GB |
+        | Large | 8 | 36 min | 25 GB |
+        | X-Large | 16 | 15 min | 0 |
+
+        The calculation must finish within 40 minutes, and the dashboards must not wait. A new warehouse would start for the calculation and be suspended as soon as it ends.
+
+        Which solution uses the fewest credits?
+    body:
+      options:
+        - { id: a, text: { en: "`FIN_WH` stays as it is, and the calculation moves to a new Large warehouse" } }
+        - { id: b, text: { en: "`FIN_WH` stays as it is, and the calculation moves to a new X-Large warehouse" } }
+        - { id: c, text: { en: "`FIN_WH` stays a Medium with up to three clusters, and keeps the calculation" } }
+        - { id: d, text: { en: "`FIN_WH` becomes a Large with up to three clusters, and keeps the calculation" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          On its own warehouse, the calculation no longer disturbs the dashboards, for which one Medium cluster is enough. The X-Large costs 16 × 15/60 = 4 credits, and the Large 8 × 36/60 = 4.8 credits. Without remote spilling, the larger size is so much faster that it is also cheaper, and it meets the limit of 40 minutes.
+      options:
+        a: { en: "This meets both needs, but the calculation costs 4.8 credits instead of 4. It would win if the X-Large took more than 18 minutes." }
+        c: { en: "More clusters remove the wait of the dashboards, but don't speed up a single query. The calculation would still take about 70 minutes." }
+        d: { en: "This can meet both needs, but `FIN_WH` would use 8 credits per hour instead of 4 for each running cluster, all day, for dashboards that gain nothing from a larger size." }
+    references:
+      - title: "Increasing warehouse size"
+        url: https://docs.snowflake.com/en/user-guide/performance-query-warehouse-size
+      - title: "Warehouse considerations"
+        url: https://docs.snowflake.com/en/user-guide/warehouses-considerations

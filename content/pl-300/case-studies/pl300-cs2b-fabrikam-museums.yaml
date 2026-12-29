@@ -1,0 +1,127 @@
+id: pl300-cs2b-fabrikam-museums
+status: draft
+title:
+  en: Fabrikam Museums
+  fr: Fabrikam Museums
+tabs:
+  - key: overview
+    title:
+      en: Overview
+      fr: Vue d'ensemble
+    body:
+      en: |-
+        Fabrikam Museums runs 12 museums in France and Belgium. The museums are managed by eight directors. Some directors manage two or more museums.
+
+        A data team at the head office maintains one semantic model named **MuseumVisits** and the reports based on it. The head office also employs a planning team, which organizes the staff of the ticket desks.
+      fr: |-
+        Fabrikam Museums gère 12 musées en France et en Belgique. Les musées sont dirigés par huit directeurs. Certains directeurs dirigent deux musées ou plus.
+
+        Au siège, une équipe de données gère un modèle sémantique nommé **MuseumVisits** et les rapports qui en dépendent. Le siège emploie aussi une équipe de planification, qui organise le personnel des caisses.
+  - key: existing
+    title:
+      en: Existing environment
+      fr: Environnement existant
+    body:
+      en: |-
+        **Semantic model**
+
+        MuseumVisits uses the Import storage mode and contains these tables:
+
+        | Table | Rows | Columns |
+        | --- | --- | --- |
+        | **Visit** | One per museum, day, hour and ticket type | MuseumCode, VisitDate, Hour, TicketType, Quantity |
+        | **Museum** | One per museum | MuseumCode, MuseumName, City |
+        | **MuseumAccess** | One per director and museum | UserEmail, MuseumCode |
+        | **Date** | One per day, from January 1, 2022 to December 31, 2027 | Date, Weekday, Month, Year |
+
+        - Date is marked as a date table. A measure named **Visits** returns the sum of Quantity.
+        - UserEmail contains the sign-in name of the director.
+
+        All the relationships are one-to-many and active, with the Single cross-filter direction. Date filters Visit. Museum filters Visit and MuseumAccess.
+
+        The model contains two security roles:
+
+        | Role | Table | Filter |
+        | --- | --- | --- |
+        | **Directors** | MuseumAccess | `[UserEmail] = USERPRINCIPALNAME()` |
+        | **HeadOffice** | Museum | `TRUE()` |
+
+        **Door sensors**
+
+        A sensor on each door writes a row every five minutes in a table named **DoorReading** of an Azure SQL database. The table isn't in the model yet. It contains the columns MuseumCode, DoorNo, ReadingDate, ReadingTime and RunningCount.
+
+        - RunningCount is the number of people who have entered through the door since midnight. It goes back to 0 at midnight.
+        - A museum has two to six doors, numbered from 1 in each museum.
+
+        **Workspace**
+
+        MuseumVisits and the reports are in a workspace named **WS-Museums**, on an F64 capacity. The directors have the Viewer role in WS-Museums and the Build permission on MuseumVisits. The planning team has the Viewer role.
+
+        - The report **Attendance** has three pages: **Overview**, **Tickets** and **Staffing**.
+        - The report **Museum Detail** has one page, which describes a single museum.
+      fr: |-
+        **Modèle sémantique**
+
+        MuseumVisits utilise le mode de stockage Import et contient les tables suivantes :
+
+        | Table | Lignes | Colonnes |
+        | --- | --- | --- |
+        | **Visit** | Une par musée, jour, heure et type de billet | MuseumCode, VisitDate, Hour, TicketType, Quantity |
+        | **Museum** | Une par musée | MuseumCode, MuseumName, City |
+        | **MuseumAccess** | Une par directeur et par musée | UserEmail, MuseumCode |
+        | **Date** | Une par jour, du 1er janvier 2022 au 31 décembre 2027 | Date, Weekday, Month, Year |
+
+        - Date est marquée comme table de dates. Une mesure nommée **Visits** renvoie la somme de Quantity.
+        - UserEmail contient le nom de connexion du directeur.
+
+        Toutes les relations sont de type un-à-plusieurs et actives, avec la direction du filtrage croisé À sens unique (Single). Date filtre Visit. Museum filtre Visit et MuseumAccess.
+
+        Le modèle contient deux rôles de sécurité :
+
+        | Rôle | Table | Filtre |
+        | --- | --- | --- |
+        | **Directors** | MuseumAccess | `[UserEmail] = USERPRINCIPALNAME()` |
+        | **HeadOffice** | Museum | `TRUE()` |
+
+        **Capteurs des portes**
+
+        Un capteur placé sur chaque porte écrit une ligne toutes les cinq minutes dans une table nommée **DoorReading** d'une base de données Azure SQL. La table n'est pas encore dans le modèle. Elle contient les colonnes MuseumCode, DoorNo, ReadingDate, ReadingTime et RunningCount.
+
+        - RunningCount est le nombre de personnes entrées par la porte depuis minuit. Il revient à 0 à minuit.
+        - Un musée a de deux à six portes, numérotées à partir de 1 dans chaque musée.
+
+        **Espace de travail**
+
+        MuseumVisits et les rapports sont dans un espace de travail nommé **WS-Museums**, sur une capacité F64. Les directeurs ont le rôle Viewer dans WS-Museums et l'autorisation Build sur MuseumVisits. L'équipe de planification a le rôle Viewer.
+
+        - Le rapport **Attendance** a trois pages : **Overview**, **Tickets** et **Staffing**.
+        - Le rapport **Museum Detail** a une seule page, qui décrit un seul musée.
+  - key: requirements
+    title:
+      en: Requirements
+      fr: Exigences
+    body:
+      en: |-
+        **Data and calculations**
+
+        1. A new table named **DoorCount** must contain one row per museum and day, with the total number of people who entered through all the doors of the museum.
+        2. A measure named **Visits LY** must compare the attendance with the previous year on the same weekdays: a Saturday must be compared with the Saturday that comes exactly 52 weeks earlier. The measure must work for a day, a week or a month.
+
+        **Reports**
+
+        3. On the Overview page, a bar chart shows the visits by museum. When a reader hovers over a museum, a small line chart must show the visits of this museum by hour.
+        4. From a museum of this bar chart, a reader must be able to open the Museum Detail report, filtered on this museum.
+        5. A period selected on any page of Attendance must also apply to the two other pages, where readers must be able to see and change it.
+        6. On the Staffing page, one visual must show the average number of visits for each weekday and each hour. The planning team must be able to read each value and to spot the busiest time slots by their color. The hours must be in chronological order.
+      fr: |-
+        **Données et calculs**
+
+        1. Une nouvelle table nommée **DoorCount** doit contenir une ligne par musée et par jour, avec le nombre total de personnes entrées par toutes les portes du musée.
+        2. Une mesure nommée **Visits LY** doit comparer la fréquentation avec celle de l'année précédente aux mêmes jours de la semaine : un samedi doit être comparé au samedi situé exactement 52 semaines plus tôt. La mesure doit fonctionner pour un jour, une semaine ou un mois.
+
+        **Rapports**
+
+        3. Sur la page Overview, un graphique à barres montre les visites par musée. Au survol d'un musée, un petit graphique en courbes doit montrer les visites de ce musée par heure.
+        4. À partir d'un musée de ce graphique à barres, les lecteurs doivent pouvoir ouvrir le rapport Museum Detail, filtré sur ce musée.
+        5. Une période sélectionnée sur une page d'Attendance doit aussi s'appliquer aux deux autres pages, où les lecteurs doivent pouvoir la voir et la modifier.
+        6. Sur la page Staffing, un seul visuel doit montrer le nombre moyen de visites pour chaque jour de la semaine et chaque heure. L'équipe de planification doit pouvoir lire chaque valeur et repérer les créneaux les plus chargés grâce à leur couleur. Les heures doivent être dans l'ordre chronologique.

@@ -1,0 +1,123 @@
+id: pl300-cs1b-alpine-ski-house
+status: draft
+title:
+  en: Alpine Ski House
+  fr: Alpine Ski House
+tabs:
+- key: overview
+  title:
+    en: Overview
+    fr: Vue d'ensemble
+  body:
+    en: |
+      Alpine Ski House operates five ski resorts in the French and Swiss Alps, with 64 ski lifts. The head office is in Grenoble. A control room supervises the lifts of all the resorts.
+
+      A team of analysts creates the Power BI content. Data engineers manage the operational database. All the people who use Power BI, guests included, have a Power BI Pro license.
+    fr: |
+      Alpine Ski House exploite cinq stations de ski dans les Alpes françaises et suisses, avec 64 remontées mécaniques. Le siège est à Grenoble. Une salle de contrôle supervise les remontées de toutes les stations.
+
+      Une équipe d'analystes crée le contenu Power BI. Des ingénieurs données gèrent la base de données opérationnelle. Toutes les personnes qui utilisent Power BI, invités compris, disposent d'une licence Power BI Pro.
+- key: existing
+  title:
+    en: Existing environment
+    fr: Environnement existant
+  body:
+    en: |
+      **Database**
+
+      An Azure SQL database named **LiftDB** contains the operational data. The Power BI service can reach it directly.
+
+      - **LiftStatus** contains exactly one row per lift: LiftID, LiftCode, State, QueueMinutes and UpdatedAt. When the state or the waiting time of a lift changes, the control system overwrites the row and writes the current date and time in UpdatedAt.
+      - **GateScan** contains one row each time a ski pass goes through the gate of a lift.
+
+      **Semantic models**
+
+      | Model | Storage mode | Content |
+      | --- | --- | --- |
+      | **LiftOps** | DirectQuery | Table LiftStatus |
+      | **SkiSeason** | Import, refreshed every night | Tables **Scan** (ScanDate, PassID, ResortID), **Resort**, **Season** and **Date** |
+
+      In SkiSeason, Date and Resort filter Scan. **Season** contains one row per season, with the columns Season and OpeningDate. The opening date is the same for all the resorts, but it changes from one season to the next. **Date** contains one row per day and a Season column, and it is related to Season.
+
+      **Workspaces**
+
+      | Workspace | License mode | Content |
+      | --- | --- | --- |
+      | **WS-Operations** | Fabric capacity (F8) | The operational reports, including **Lifts Live** and **Lift Safety** |
+      | **WS-Office** | Pro | The reports of the head office |
+
+      The administrator of the F8 capacity allows the two types of automatic page refresh, with a minimum interval of 5 seconds for both.
+
+      **Groups**
+
+      The Microsoft Entra ID tenant contains the security groups **SG-Analysts** and **SG-ControlRoom**. A safety consultant from Trey Research is a guest user of the tenant.
+    fr: |
+      **Base de données**
+
+      Une base de données Azure SQL nommée **LiftDB** contient les données opérationnelles. Le service Power BI peut y accéder directement.
+
+      - **LiftStatus** contient exactement une ligne par remontée : LiftID, LiftCode, State, QueueMinutes et UpdatedAt. Quand l'état ou le temps d'attente d'une remontée change, le système de contrôle écrase la ligne et inscrit la date et l'heure actuelles dans UpdatedAt.
+      - **GateScan** contient une ligne pour chaque passage d'un forfait de ski à la borne d'une remontée.
+
+      **Modèles sémantiques**
+
+      | Modèle | Mode de stockage | Contenu |
+      | --- | --- | --- |
+      | **LiftOps** | DirectQuery | Table LiftStatus |
+      | **SkiSeason** | Import, actualisé chaque nuit | Tables **Scan** (ScanDate, PassID, ResortID), **Resort**, **Season** et **Date** |
+
+      Dans SkiSeason, Date et Resort filtrent Scan. **Season** contient une ligne par saison, avec les colonnes Season et OpeningDate. La date d'ouverture est la même pour toutes les stations, mais elle change d'une saison à l'autre. **Date** contient une ligne par jour et une colonne Season, et elle est liée à Season.
+
+      **Espaces de travail**
+
+      | Espace de travail | Mode de licence | Contenu |
+      | --- | --- | --- |
+      | **WS-Operations** | Capacité Fabric (F8) | Les rapports opérationnels, dont **Lifts Live** et **Lift Safety** |
+      | **WS-Office** | Pro | Les rapports du siège |
+
+      L'administrateur de la capacité F8 autorise les deux types d'actualisation automatique des pages (automatic page refresh), avec un intervalle minimal de 5 secondes pour chacun.
+
+      **Groupes**
+
+      Le locataire Microsoft Entra ID contient les groupes de sécurité **SG-Analysts** et **SG-ControlRoom**. Un consultant en sécurité de Trey Research est un utilisateur invité du locataire.
+- key: requirements
+  title:
+    en: Requirements
+    fr: Exigences
+  body:
+    en: |
+      **Lift operations**
+
+      1. The data of LiftOps must always be current. No copy of it may be stored in Power BI.
+      2. LiftOps must contain a column named **ServiceZone**, computed from LiftCode. The data engineers can create objects in LiftDB.
+      3. Lifts Live is displayed all day on the screens of the control room. A change of state must appear on the screens within 30 seconds, with as few queries as possible sent to LiftDB.
+
+      **Season analysis**
+
+      4. A **skier day** is one ski pass that is scanned at least once on a given day, whatever the number of scans, lifts and resorts.
+      5. A line chart must compare the seasons with each other. For each season, it must show the cumulative number of skier days according to the number of days since the opening.
+
+      **Access**
+
+      6. The analysts must create, modify and publish reports in WS-Operations. They must not be able to give other people access to the content.
+      7. The control room must be able to read all the reports of WS-Operations, including the reports that are added later.
+      8. The safety consultant must be able to read only the Lift Safety report.
+      9. The principle of least privilege must be followed.
+    fr: |
+      **Exploitation des remontées**
+
+      1. Les données de LiftOps doivent toujours être à jour. Aucune copie ne doit en être stockée dans Power BI.
+      2. LiftOps doit contenir une colonne nommée **ServiceZone**, calculée à partir de LiftCode. Les ingénieurs données peuvent créer des objets dans LiftDB.
+      3. Lifts Live est affiché toute la journée sur les écrans de la salle de contrôle. Un changement d'état doit apparaître sur les écrans en moins de 30 secondes, avec le moins de requêtes possible envoyées à LiftDB.
+
+      **Analyse des saisons**
+
+      4. Une **journée-skieur** correspond à un forfait de ski scanné au moins une fois un jour donné, quel que soit le nombre de passages, de remontées et de stations.
+      5. Un graphique en courbes doit comparer les saisons entre elles. Pour chaque saison, il doit présenter le nombre cumulé de journées-skieur en fonction du nombre de jours écoulés depuis l'ouverture.
+
+      **Accès**
+
+      6. Les analystes doivent créer, modifier et publier des rapports dans WS-Operations. Ils ne doivent pas pouvoir donner à d'autres personnes l'accès au contenu.
+      7. La salle de contrôle doit pouvoir lire tous les rapports de WS-Operations, y compris ceux qui sont ajoutés plus tard.
+      8. Le consultant en sécurité doit pouvoir lire uniquement le rapport Lift Safety.
+      9. Le principe des privilèges minimum doit être respecté.

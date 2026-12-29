@@ -1,0 +1,119 @@
+id: pl300-cs1c-humongous-insurance
+status: draft
+title:
+  en: Humongous Insurance
+  fr: Humongous Insurance
+tabs:
+- key: overview
+  title:
+    en: Overview
+    fr: Vue d'ensemble
+  body:
+    en: |
+      Humongous Insurance sells car and home insurance through 140 agencies in France. In 2025, the company took over the insurance contracts of Proseware, Inc. The two claims systems are still in use.
+
+      A central BI team in Lyon maintains one shared semantic model. Business analysts in the departments create their own reports from this model. Each agency is run by one agency manager.
+    fr: |
+      Humongous Insurance vend des assurances automobile et habitation par l'intermédiaire de 140 agences en France. En 2025, l'entreprise a repris les contrats d'assurance de Proseware, Inc. Les deux systèmes de gestion des sinistres sont toujours utilisés.
+
+      Une équipe BI centrale, à Lyon, gère un modèle sémantique partagé. Des analystes métier des différents services créent leurs propres rapports à partir de ce modèle. Chaque agence est dirigée par un responsable d'agence.
+- key: existing
+  title:
+    en: Existing environment
+    fr: Environnement existant
+  body:
+    en: |
+      **Claims systems**
+
+      | System | Tables |
+      | --- | --- |
+      | **HI** | ClaimHI, PaymentHI |
+      | **PW** (formerly Proseware) | ClaimPW, PaymentPW |
+
+      The tables of the two systems have the same columns. In each system, the claims are numbered 1, 2, 3 and so on in the ClaimNumber column. The payment tables contain the ClaimNumber of the claim that was paid. A claim can have several payments.
+
+      **Semantic model**
+
+      The central BI team is building a semantic model named **ClaimsModel** in Import mode. It contains no calculation group. All the relationships are one-to-many, with the Single cross-filter direction.
+
+      | Table | Columns | Related to |
+      | --- | --- | --- |
+      | **Claim** (one row per claim) | OpenedOn, ClosedOn, ClaimType, Decision, SettlementDays, AgencyID | Date (on OpenedOn), Agency |
+      | **Payment** (one row per payment) | PaidOn, Amount | Claim |
+      | **Agency** (one row per agency) | AgencyID, Region, ManagerEmail | |
+      | **Date** (one row per day) | Date, Month, Year | |
+
+      - ClosedOn is blank while the claim is open.
+      - Decision contains the value Accepted, Partial or Rejected. SettlementDays contains the number of days between the opening and the closing of the claim.
+      - A security role named **AgencyManager** filters the Agency table with the rule `[ManagerEmail] = USERPRINCIPALNAME()`.
+
+      **Workspace and app**
+
+      ClaimsModel and the report **Agency Claims** are in a workspace named **WS-Claims**, on an F64 capacity. The agency managers read Agency Claims in an app. They are members of the AgencyManager role and have no role in the workspace.
+    fr: |
+      **Systèmes de gestion des sinistres**
+
+      | Système | Tables |
+      | --- | --- |
+      | **HI** | ClaimHI, PaymentHI |
+      | **PW** (anciennement Proseware) | ClaimPW, PaymentPW |
+
+      Les tables des deux systèmes ont les mêmes colonnes. Dans chaque système, les sinistres sont numérotés 1, 2, 3, etc. dans la colonne ClaimNumber. Les tables de paiements contiennent le ClaimNumber du sinistre payé. Un sinistre peut donner lieu à plusieurs paiements.
+
+      **Modèle sémantique**
+
+      L'équipe BI centrale crée un modèle sémantique nommé **ClaimsModel** en mode Import. Il ne contient aucun groupe de calcul. Toutes les relations sont de type un-à-plusieurs, avec la direction du filtrage croisé À sens unique (Single).
+
+      | Table | Colonnes | Liée à |
+      | --- | --- | --- |
+      | **Claim** (une ligne par sinistre) | OpenedOn, ClosedOn, ClaimType, Decision, SettlementDays, AgencyID | Date (sur OpenedOn), Agency |
+      | **Payment** (une ligne par paiement) | PaidOn, Amount | Claim |
+      | **Agency** (une ligne par agence) | AgencyID, Region, ManagerEmail | |
+      | **Date** (une ligne par jour) | Date, Month, Year | |
+
+      - ClosedOn est vide tant que le sinistre est ouvert.
+      - Decision contient la valeur Accepted, Partial ou Rejected. SettlementDays contient le nombre de jours entre l'ouverture et la clôture du sinistre.
+      - Un rôle de sécurité nommé **AgencyManager** filtre la table Agency avec la règle `[ManagerEmail] = USERPRINCIPALNAME()`.
+
+      **Espace de travail et application**
+
+      ClaimsModel et le rapport **Agency Claims** se trouvent dans un espace de travail nommé **WS-Claims**, sur une capacité F64. Les responsables d'agence lisent Agency Claims dans une application. Ils sont membres du rôle AgencyManager et n'ont aucun rôle dans l'espace de travail.
+- key: requirements
+  title:
+    en: Requirements
+    fr: Exigences
+  body:
+    en: |
+      **Data and calculations**
+
+      1. Claim must contain all the claims of the two systems. Each payment must be related to the right claim.
+      2. A measure named **Open Claims** must return the number of claims that are open at the end of the last day of the selected period, whatever the date on which they were opened. A claim that is closed on that day isn't counted.
+
+      **Analysis**
+
+      3. The management team wants to know which characteristics of a claim make a rejection more likely, and by how much. The analysis must be made at the level of the individual claim.
+      4. On a card of Agency Claims, each agency manager must see the average settlement time of their agency next to that of the whole company. An agency manager must never see the claims of another agency.
+
+      **Governance**
+
+      5. When data is exported to Excel, only the employees of the company must be able to open the file, even if it is sent outside the company.
+      6. The readers of Agency Claims must be able to export the figures that the visuals show, but not the detailed rows of the claims.
+      7. Business analysts must recognize that ClaimsModel was checked by a reviewer whom the company has authorized.
+      8. Business analysts must be able to create reports from ClaimsModel. They must not be able to modify the model or the content of WS-Claims.
+    fr: |
+      **Données et calculs**
+
+      1. Claim doit contenir tous les sinistres des deux systèmes. Chaque paiement doit être lié au bon sinistre.
+      2. Une mesure nommée **Open Claims** doit renvoyer le nombre de sinistres ouverts à la fin du dernier jour de la période sélectionnée, quelle que soit leur date d'ouverture. Un sinistre clôturé ce jour-là n'est pas compté.
+
+      **Analyse**
+
+      3. La direction veut savoir quelles caractéristiques d'un sinistre rendent un refus plus probable, et dans quelle proportion. L'analyse doit être effectuée au niveau du sinistre individuel.
+      4. Sur une carte d'Agency Claims, chaque responsable d'agence doit voir le délai de règlement moyen de son agence à côté de celui de toute l'entreprise. Un responsable d'agence ne doit jamais voir les sinistres d'une autre agence.
+
+      **Gouvernance**
+
+      5. Quand des données sont exportées vers Excel, seuls les employés de l'entreprise doivent pouvoir ouvrir le fichier, même s'il est envoyé hors de l'entreprise.
+      6. Les lecteurs d'Agency Claims doivent pouvoir exporter les chiffres présentés par les visuels, mais pas les lignes détaillées des sinistres.
+      7. Les analystes métier doivent reconnaître que ClaimsModel a été vérifié par un réviseur que l'entreprise a autorisé.
+      8. Les analystes métier doivent pouvoir créer des rapports à partir de ClaimsModel. Ils ne doivent pas pouvoir modifier le modèle ni le contenu de WS-Claims.

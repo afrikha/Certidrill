@@ -1,0 +1,336 @@
+chapter: 13-storage-tables-views
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-13-01
+    objective: "1.3.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A standard table has a date column and a column with long comments.
+
+        How is the data compressed inside its micro-partitions?
+    body:
+      options:
+        - { id: a, text: { en: "Row by row, with a method that Snowflake chooses" } }
+        - { id: b, text: { en: "Column by column, with a method that Snowflake chooses" } }
+        - { id: c, text: { en: "Row by row, with a method that the table owner declares" } }
+        - { id: d, text: { en: "Column by column, with a method that the table owner declares" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A micro-partition is columnar: each column is stored on its own and compressed on its own. Snowflake picks the method that suits the values of each column, so the dates and the comments can be compressed in different ways.
+      options:
+        a: { en: "The choice of the method does belong to Snowflake, but the unit is the column. A row isn't stored as one block." }
+        c: { en: "Neither part is right for a standard table: the storage is columnar, and the owner has no compression method to declare." }
+        d: { en: "The unit is right, but the owner declares nothing. Snowflake decides for each column in each micro-partition." }
+    references:
+      - title: "Micro-partitions & Data Clustering"
+        url: https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-13-02
+    objective: "1.3.7"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every Sunday at 3 a.m., Snowflake must run a `DELETE` statement that removes the visits older than two years, even if no data has arrived during the week.
+
+        Which object should the team create?
+    body:
+      options:
+        - { id: a, text: { en: "A stream" } }
+        - { id: b, text: { en: "A pipe" } }
+        - { id: c, text: { en: "A sequence" } }
+        - { id: d, text: { en: "A task" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A task runs a SQL statement or a procedure on a schedule, here once a week. It's created suspended, so the team must also resume it.
+      options:
+        a: { en: "A stream shows which rows have changed in a table. It runs no statement, and here the need doesn't depend on changes." }
+        b: { en: "A pipe holds a `COPY INTO` statement and loads files that arrive in a stage. It can't run a `DELETE`." }
+        c: { en: "A sequence produces unique numbers, for example for a key. It has no schedule." }
+    references:
+      - title: "Introduction to tasks"
+        url: https://docs.snowflake.com/en/user-guide/tasks-intro
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-13-03
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A table lists the planned openings of stores in several countries, such as `2027-01-04 09:00`. This value is the time on the clock of the store. Every reader must see 09:00, whatever the time zone of the session, and no offset from UTC may be stored or shown.
+
+        Which data type suits the column?
+    body:
+      options:
+        - { id: a, text: "`TIMESTAMP_TZ`" }
+        - { id: b, text: "`TIMESTAMP_LTZ`" }
+        - { id: c, text: "`TIMESTAMP_NTZ`" }
+        - { id: d, text: "`TIME`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `TIMESTAMP_NTZ` keeps the date and the clock time as they are written, with no time zone. A change of the `TIMEZONE` parameter has no effect on what readers see.
+      options:
+        a: { en: "This type also keeps 09:00 for every reader, but it stores an offset with each value. It would suit events whose offset must be known." }
+        b: { en: "This type stores a moment in UTC and shows it in the time zone of the session. A reader in another zone would see another hour." }
+        d: { en: "This type has no time zone either, but it holds only the time of day. The date of the opening would be lost." }
+    references:
+      - title: "Date & time data types"
+        url: https://docs.snowflake.com/en/sql-reference/data-types-datetime
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-13-04
+    objective: "1.3.6"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The standard view `MY_ORDERS` joins `ORDERS` with a table that lists the regions each role may see. Partner roles have `SELECT` on the view and no privilege on the two tables. The definition of the view is public. A test shows that a partner can still deduce that hidden rows exist, with a filter that causes an error on them.
+
+        What should the owner of the view do?
+    body:
+      options:
+        - { id: a, text: { en: "Set the `SECURE` property on `MY_ORDERS`" } }
+        - { id: b, text: { en: "Replace `MY_ORDERS` with a materialized view" } }
+        - { id: c, text: { en: "Revoke the partners' privileges on both tables" } }
+        - { id: d, text: { en: "Give partners a standard view built on `MY_ORDERS`" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          For a standard view, the optimizer may apply the user's filter before the filter of the view, so an error can reveal a hidden row. A secure view applies its own filter first. Hiding the definition isn't the only reason to choose one: here the definition is public, but the hidden rows must not leak.
+      options:
+        b: { en: "A materialized view would suit a costly query on one table. This view joins two tables, which a materialized view can't do." }
+        c: { en: "This would be right if the partners could query the tables directly. They have no privilege on them, so nothing would change." }
+        d: { en: "A second standard view can hide columns or give another name. It's subject to the same optimizations, so the leak would remain possible." }
+    references:
+      - title: "Working with Secure Views"
+        url: https://docs.snowflake.com/en/user-guide/views-secure
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-13-05
+    objective: "1.3.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On a Standard edition account, the transient table `RATES` has a Time Travel retention of 1 day. The team will recreate it as a permanent table, with the longest retention that the account allows.
+
+        What will the new table have, compared with the old one?
+    body:
+      options:
+        - { id: a, text: { en: "A Fail-safe period, and a longer Time Travel" } }
+        - { id: b, text: { en: "A Fail-safe period, and the same Time Travel" } }
+        - { id: c, text: { en: "No Fail-safe period, and a longer Time Travel" } }
+        - { id: d, text: { en: "No Fail-safe period, and the same Time Travel" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A permanent table has 7 days of Fail-safe, which a transient table never has. Its Time Travel depends on the edition: with Standard edition, 1 day is the maximum for a permanent table too.
+      options:
+        a: { en: "This would be the result on Enterprise edition, where a permanent table can have up to 90 days of Time Travel." }
+        c: { en: "Both parts are wrong here: each permanent table has Fail-safe, and Standard edition stops at 1 day of Time Travel." }
+        d: { en: "The Time Travel doesn't change, but the type does: Fail-safe comes with every permanent table, and its 7 days can't be configured." }
+    references:
+      - title: "Working with Temporary and Transient Tables"
+        url: https://docs.snowflake.com/en/user-guide/tables-temp-transient
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-13-06
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The standard table `EVENTS` has 90 columns and five years of data, loaded day by day. Each device sends events every day. A report uses three columns of this query:
+
+        ```sql
+        SELECT * FROM events
+        WHERE event_date = (SELECT MAX(day) FROM calendar)
+          AND device_id = 4412;
+        ```
+
+        Which two changes reduce the amount of data that the query reads from `EVENTS`? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the Time Travel retention of `EVENTS` to 0 days" } }
+        - { id: b, text: { en: "Write the date itself in place of the subquery" } }
+        - { id: c, text: { en: "Declare `DEVICE_ID` as a foreign key to `DEVICES`" } }
+        - { id: d, text: { en: "Run the query on a warehouse that is twice as large" } }
+        - { id: e, text: { en: "Name the three columns in place of the asterisk" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The table was loaded in the order of the dates, so a filter on a fixed date can skip almost all the micro-partitions. A comparison with a subquery can't, even if the subquery returns a single value. In the micro-partitions that remain, Snowflake reads only the columns that the query names, so three columns cost less than 90.
+      options:
+        a: { en: "This lowers the storage of old versions. The query reads the current micro-partitions, and their number stays the same." }
+        c: { en: "On a standard table, a foreign key is information for tools and for the optimizer of joins. It isn't an index, and it doesn't help to find the rows of one device." }
+        d: { en: "A larger warehouse can read the same data faster. It doesn't change which micro-partitions and columns the query needs." }
+    references:
+      - title: "Micro-partitions & Data Clustering"
+        url: https://docs.snowflake.com/en/user-guide/tables-clustering-micropartitions
+      - title: "Overview of constraints"
+        url: https://docs.snowflake.com/en/sql-reference/constraints-overview
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-13-07
+    objective: "1.3.7"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        An application uploads files to a named internal stage, then calls the Snowpipe REST API to have them loaded into `ORDERS_RAW`. Each hour, `ORDERS` must receive the changes of `ORDERS_RAW`. Each new row of `ORDERS` needs a number that neither `ORDERS` nor `RETURNS` has already used; gaps are accepted.
+
+        The schema already contains the stage, the three tables, a file format, a stream on `ORDERS_RAW` and a task that merges its changes.
+
+        Which two objects are still missing? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A pipe" } }
+        - { id: b, text: { en: "An external stage" } }
+        - { id: c, text: { en: "A stream on `ORDERS`" } }
+        - { id: d, text: { en: "A sequence" } }
+        - { id: e, text: { en: "A second task" } }
+    answer: { optionIds: [a, d] }
+    explanation:
+      correct:
+        en: |
+          The REST API tells a pipe which staged files to load, and the pipe contains the `COPY INTO` statement: without it, there is nothing to call. A sequence gives unique numbers that several tables can share, for example as the default value of a column in `ORDERS` and in `RETURNS`. It can leave gaps, which the team accepts.
+      options:
+        b: { en: "An external stage would be needed for files in the company's own cloud storage. These files are in an internal stage, which a pipe can read with the REST API." }
+        c: { en: "This stream would serve a later step that reads the changes of `ORDERS`. The merge needs the changes of `ORDERS_RAW`, and that stream exists." }
+        e: { en: "The only scheduled work is the hourly merge, which the existing task does. The calls of the application start the loads." }
+    references:
+      - title: "Load data with the Snowpipe REST API"
+        url: https://docs.snowflake.com/en/user-guide/data-load-snowpipe-rest-overview
+      - title: "Using Sequences"
+        url: https://docs.snowflake.com/en/user-guide/querying-sequences
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-13-08
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The external table `SALES_EXT` reads CSV files that a supplier adds to a bucket, in one folder for each month. It was created with a location and a file format only, and automatic refresh isn't configured. Its owner receives five requests.
+
+        Which two can the owner meet without recreating the table or copying its data? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Correct ten wrong amounts with an `UPDATE` statement" } }
+        - { id: b, text: { en: "Let queries on one month skip the folders of the others" } }
+        - { id: c, text: { en: "Show the amount, now inside `VALUE`, as a `NUMBER` column" } }
+        - { id: d, text: { en: "Query the table as it was yesterday, with an `AT` clause" } }
+        - { id: e, text: { en: "Return the rows of the files that were added this morning" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Each row of the files is in the `VARIANT` column `VALUE`, and `ALTER TABLE ... ADD COLUMN` can add a virtual column computed from it. The new files become visible when the owner refreshes the metadata of the table with `ALTER EXTERNAL TABLE ... REFRESH`.
+      options:
+        a: { en: "An external table is read-only. The amounts can be corrected in the files of the supplier, or in a table that holds a copy of the rows." }
+        b: { en: "This is the role of partitions, and their columns are defined when the table is created. The owner would have to recreate it with `PARTITION BY`." }
+        d: { en: "External tables don't support Time Travel. The files belong to the bucket, and Snowflake keeps no older version of them." }
+    references:
+      - title: "Introduction to external tables"
+        url: https://docs.snowflake.com/en/user-guide/tables-external-intro
+      - title: "CREATE EXTERNAL TABLE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-external-table
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-13-09
+    objective: "1.3.6"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an Enterprise account, analysts run this costly query hundreds of times a day. `ORDERS` is a standard table that changes once a month.
+
+        ```sql
+        SELECT region, product, SUM(amount) AS total
+        FROM orders
+        GROUP BY region, product
+        HAVING SUM(amount) > 48000;
+        ```
+
+        The team wants one view with exactly this query as its definition. Analysts will have `SELECT` on the view, but must not be able to read the threshold in its definition.
+
+        Which type of view can the team create?
+    body:
+      options:
+        - { id: a, text: { en: "A standard view that isn't materialized" } }
+        - { id: b, text: { en: "A materialized view that isn't secure" } }
+        - { id: c, text: { en: "A secure view that isn't materialized" } }
+        - { id: d, text: { en: "A secure view that is materialized" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Everything seems to call for a materialized view: a costly query, repeated often, on one table that rarely changes. But the definition of a materialized view can't contain `HAVING`, so this query is refused. A secure view accepts it and hides its definition from the analysts. The query still runs in full, unless a stored result can be reused.
+      options:
+        a: { en: "This view accepts the query, but roles with a privilege on it can display its definition, with the threshold." }
+        b: { en: "`HAVING` isn't allowed in a materialized view. Without this clause, the view could be created, but its definition would be visible." }
+        d: { en: "This would be the best choice if the query had no `HAVING`: the total would be stored and the definition hidden. With this clause, the creation fails." }
+    references:
+      - title: "Working with Materialized Views"
+        url: https://docs.snowflake.com/en/user-guide/views-materialized
+      - title: "Working with Secure Views"
+        url: https://docs.snowflake.com/en/user-guide/views-secure
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-13-10
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The standard table `PRODUCTS` has `SKU` as its primary key. Each hour, a job copies a file of new and changed products into an empty staging table, then adds its rows to `PRODUCTS` with `INSERT`. A file never contains the same SKU twice, but `PRODUCTS` had several rows for some SKUs. The team has just removed the older ones.
+
+        A stream on `PRODUCTS` feeds a search tool, and a direct share gives the table to a partner. Both must keep working.
+
+        What should the team do to keep one row, the latest, for each SKU?
+    body:
+      options:
+        - { id: a, text: { en: "Set the `RELY` property on the primary key of `PRODUCTS`" } }
+        - { id: b, text: { en: "Recreate `PRODUCTS` as a hybrid table with the same key" } }
+        - { id: c, text: { en: "Define a clustering key on the column `SKU` of `PRODUCTS`" } }
+        - { id: d, text: { en: "Replace the `INSERT` of the job with a `MERGE` on `SKU`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A standard table records its primary key but doesn't enforce it, so the load itself must prevent duplicates. A `MERGE` on `SKU` updates the products that exist and inserts the others. The table keeps its type, so the stream and the share go on working.
+      options:
+        a: { en: "`RELY` tells the optimizer that the data respects the key, so that it can remove useless joins. It doesn't check the rows, and duplicates would still get in." }
+        b: { en: "A hybrid table does enforce its primary key, and it would suit an application that changes one product at a time. But it supports neither streams nor data sharing, which must both remain. The `INSERT` would also fail on each SKU that exists." }
+        c: { en: "A clustering key groups close values in the same micro-partitions, to read less data. It accepts several rows with the same value." }
+    references:
+      - title: "Limitations and unsupported features for hybrid tables"
+        url: https://docs.snowflake.com/en/user-guide/tables-hybrid-limitations
+      - title: "Overview of constraints"
+        url: https://docs.snowflake.com/en/sql-reference/constraints-overview

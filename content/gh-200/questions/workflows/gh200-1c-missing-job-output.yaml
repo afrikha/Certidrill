@@ -1,0 +1,76 @@
+id: gh200-1c-missing-job-output
+objective: "1.3.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    In the job `deploy`, the variable `VERSION` is empty.
+
+    ```yaml
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - id: meta
+            run: echo "version=2.4.1" >> "$GITHUB_OUTPUT"
+      deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        steps:
+          - env:
+              VERSION: ${{ needs.build.outputs.version }}
+            run: ./deploy.sh "$VERSION"
+    ```
+
+    What is missing or wrong?
+body:
+  options:
+  - id: a
+    text:
+      en: |
+        ```yaml
+        # change in the deploy job
+        VERSION: ${{ steps.meta.outputs.version }}
+        ```
+  - id: b
+    text:
+      en: |
+        ```yaml
+        # add to the build job
+        env:
+          version: ${{ steps.meta.outputs.version }}
+        ```
+  - id: c
+    text:
+      en: |
+        ```yaml
+        # add to the build job
+        outputs:
+          version: ${{ steps.meta.outputs.version }}
+        ```
+  - id: d
+    text:
+      en: |
+        ```yaml
+        # change in the deploy job
+        VERSION: ${{ jobs.build.outputs.version }}
+        ```
+answer:
+  optionId: c
+explanation:
+  correct:
+    en: |
+      A step output stays inside its job. The job has to declare an output that maps the value of the step, and a job that depends on it can then read the value in the `needs` context. Here, `needs` is correct, but `build` declares no output.
+  options:
+    a:
+      en: "The `steps` context contains the steps of the current job only."
+    b:
+      en: "Variables of a job aren't passed to other jobs, and the `steps` context isn't available in the `env` key of a job."
+    d:
+      en: "The `jobs` context is available only in the outputs of a reusable workflow."
+references:
+- title: "Passing information between jobs"
+  url: https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs
+- title: "Workflow syntax for GitHub Actions"
+  url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax

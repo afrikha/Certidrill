@@ -1,0 +1,93 @@
+id: pl300-2c-rr-rolling-three-years
+objective: "2.3.1"
+type: dropdown
+difficulty: 2
+status: draft
+stem:
+  en: |
+    You have an Import table named **Sales** that contains 12 years of orders. The OrderDate column has the Date type. Reports use only the last three years.
+
+    You need the query to load only the orders of the last three years, counted back from the day of the refresh. The period must move forward automatically.
+
+    How should you complete the query? Select the appropriate options in the answer area.
+
+    NOTE: Each correct selection is worth one point.
+  fr: |
+    Vous disposez d'une table Import nommée **Sales** qui contient 12 ans de commandes. La colonne OrderDate est de type Date. Les rapports n'utilisent que les trois dernières années.
+
+    La requête ne doit charger que les commandes des trois dernières années, comptées à partir du jour de l'actualisation. La période doit avancer automatiquement.
+
+    Comment devez-vous compléter la requête ? Sélectionnez les options appropriées dans la zone de réponse.
+
+    Remarque : chaque sélection correcte vaut un point.
+body:
+  layout: code
+  language: text
+  template: |
+    let
+        Source = Sql.Database("sql01", "Retail"),
+        Sales = Source{[Schema = "dbo", Item = "Sales"]}[Data],
+        Today = Date.From([[now]]),
+        Recent = [[fn]](Sales, each [OrderDate] >= [[start]])
+    in
+        Recent
+  slots:
+  - id: now
+    options:
+    - id: "fixed"
+      text: "#datetime(2026, 12, 28, 0, 0, 0)"
+    - id: "local"
+      text: "DateTime.LocalNow()"
+    - id: "max"
+      text: "List.Max(Sales[OrderDate])"
+  - id: fn
+    options:
+    - id: "rows"
+      text: "Table.SelectRows"
+    - id: "cols"
+      text: "Table.SelectColumns"
+    - id: "group"
+      text: "Table.Group"
+  - id: start
+    options:
+    - id: "soy"
+      text: "Date.StartOfYear(Today)"
+    - id: "plus"
+      text: "Date.AddYears(Today, 3)"
+    - id: "minus"
+      text: "Date.AddYears(Today, -3)"
+answer:
+  values:
+    now: local
+    fn: rows
+    start: minus
+explanation:
+  correct:
+    en: |
+      `DateTime.LocalNow()` is evaluated at each refresh, so the start date moves with time. `Table.SelectRows` keeps the rows that meet a condition, and `Date.AddYears(Today, -3)` returns the date three years earlier. The filter is applied before the load, so the older rows never enter the model.
+    fr: |
+      `DateTime.LocalNow()` est évaluée à chaque actualisation : la date de début avance donc avec le temps. `Table.SelectRows` garde les lignes qui remplissent une condition, et `Date.AddYears(Today, -3)` renvoie la date située trois ans plus tôt. Le filtre s'applique avant le chargement : les lignes plus anciennes n'entrent jamais dans le modèle.
+  options:
+    fixed:
+      en: "A fixed date never moves, so the model would keep more history at each refresh."
+      fr: "Une date fixe n'avance jamais : le modèle garderait plus d'historique à chaque actualisation."
+    max:
+      en: "This returns the date of the last order, not the day of the refresh."
+      fr: "Cette fonction renvoie la date de la dernière commande, pas le jour de l'actualisation."
+    cols:
+      en: "Table.SelectColumns keeps columns, not rows."
+      fr: "Table.SelectColumns garde des colonnes, pas des lignes."
+    group:
+      en: "Table.Group aggregates rows; it does not filter them."
+      fr: "Table.Group agrège des lignes ; elle ne les filtre pas."
+    soy:
+      en: "Only the orders of the current year would be loaded."
+      fr: "Seules les commandes de l'année en cours seraient chargées."
+    plus:
+      en: "The start date would be in the future, so no row would be loaded."
+      fr: "La date de début serait dans le futur : aucune ligne ne serait chargée."
+references:
+- title: "Table.SelectRows"
+  url: https://learn.microsoft.com/en-us/powerquery-m/table-selectrows
+- title: "Date.AddYears"
+  url: https://learn.microsoft.com/en-us/powerquery-m/date-addyears

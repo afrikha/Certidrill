@@ -1,0 +1,342 @@
+chapter: 71-import-inspect-debug
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: terraform004-qz-71-01
+    objective: "7.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A storage bucket was created by hand. What does Terraform do when it imports this bucket?
+    body:
+      options:
+        - { id: a, text: { en: "It creates a copy of the bucket that it can manage" } }
+        - { id: b, text: { en: "It records the bucket in the state, at a resource address" } }
+        - { id: c, text: { en: "It adds a tag to the bucket to mark it as managed" } }
+        - { id: d, text: { en: "It downloads the content of the bucket into the state" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An import links an existing object to an address such as `aws_s3_bucket.reports`, and stores this link and the attributes of the object in the state. The object itself isn't modified by the import.
+      options:
+        a: { en: "The purpose of an import is to manage the original object. Nothing new is created." }
+        c: { en: "Terraform recognizes its objects through the state. It puts no mark on the real object." }
+        d: { en: "The state contains the settings of the bucket, not the files stored in it." }
+    references:
+      - title: "Import existing resources"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/import/usage
+
+  # ------------------------------------------------------------------ 2
+  - id: terraform004-qz-71-02
+    objective: "7.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Where does an engineer set the level of detail of Terraform's logs?
+    body:
+      options:
+        - { id: a, text: { en: "In an argument of the `terraform` block" } }
+        - { id: b, text: { en: "In an option of `terraform plan` and `terraform apply`" } }
+        - { id: c, text: { en: "In a line of the `terraform.tfvars` file" } }
+        - { id: d, text: { en: "In an environment variable, such as `TF_LOG`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          Logs are controlled from the environment of the command: `TF_LOG`, or `TF_LOG_CORE` and `TF_LOG_PROVIDER` for one part only. The value is a level, from `TRACE` to `ERROR`.
+      options:
+        a: { en: "The `terraform` block sets versions, providers and the backend. It has no argument for logs." }
+        b: { en: "Neither command has an option for logs." }
+        c: { en: "This file gives values to the input variables of the configuration. It doesn't configure Terraform itself." }
+    references:
+      - title: "Enable logs to debug Terraform"
+        url: https://developer.hashicorp.com/terraform/internals/v1.12.x/debugging
+
+  # ------------------------------------------------------------------ 3
+  - id: terraform004-qz-71-03
+    objective: "7.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a large project, `aws_instance.web` uses `count`, and its value comes from a variable. An engineer wants to see which instances of this resource are in the state, without the other resources of the project.
+
+        Which command should the engineer run?
+    body:
+      options:
+        - { id: a, text: "`terraform state list aws_instance.web`" }
+        - { id: b, text: "`terraform state show aws_instance.web`" }
+        - { id: c, text: "`terraform show aws_instance.web`" }
+        - { id: d, text: "`terraform output aws_instance.web`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `terraform state list` accepts an address as a filter. With the address of the whole resource, it prints one line per instance: `aws_instance.web[0]`, `aws_instance.web[1]`, and so on.
+      options:
+        b: { en: "`state show` displays a single instance. For a resource with `count`, it refuses an address without an index." }
+        c: { en: "The argument of `terraform show` is the path of a state file or a saved plan, not a resource address." }
+        d: { en: "`terraform output` expects the name of an output of the root module. It doesn't read resources." }
+    references:
+      - title: "terraform state list command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/state/list
+
+  # ------------------------------------------------------------------ 4
+  - id: terraform004-qz-71-04
+    objective: "7.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A state already contains the server `i-0a1b2c3d4e5f67890` at the address `aws_instance.web`. A developer adds the block `resource "aws_instance" "frontend"` to the configuration, keeps the `web` block, and plans to run:
+
+        ```bash
+        terraform import aws_instance.frontend i-0a1b2c3d4e5f67890
+        ```
+
+        Why should the team refuse this import?
+    body:
+      options:
+        - { id: a, text: { en: "The import would delete the server, then create it again" } }
+        - { id: b, text: { en: "The import would remove the `web` block from the code" } }
+        - { id: c, text: { en: "The same server would be bound to two addresses" } }
+        - { id: d, text: { en: "The same server would be renamed in the cloud account" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Terraform assumes that each real object belongs to one address only. The command doesn't check this, and here it would succeed. Two blocks would then control the same server, and removing or changing one of them would affect the object that the other one describes.
+      options:
+        a: { en: "An import never deletes or creates an object. It only writes to the state." }
+        b: { en: "`terraform import` doesn't modify the configuration files." }
+        d: { en: "The address is Terraform's name for the object. It has no effect on the name of the server in the cloud account." }
+    references:
+      - title: "terraform import command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/import
+      - title: "State"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/state
+
+  # ------------------------------------------------------------------ 5
+  - id: terraform004-qz-71-05
+    objective: "7.1.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer has recorded a `TRACE` log of a failing apply and wants to attach the file to a public bug report. The configuration uses a database password, in a variable declared with `sensitive = true`.
+
+        What should the engineer do with the file first?
+    body:
+      options:
+        - { id: a, text: { en: "Nothing, because `sensitive` also masks the value in the logs" } }
+        - { id: b, text: { en: "Look for secrets in it and remove them, because logs can contain them" } }
+        - { id: c, text: { en: "Record it again with `TF_LOG=JSON`, because this format omits values" } }
+        - { id: d, text: { en: "Record it again with `TF_LOG_PATH`, because this file is encrypted" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          Detailed logs show the internal exchanges of Terraform and its providers, and a sensitive value can appear there in clear text. The person who shares the file has to check it first.
+      options:
+        a: { en: "`sensitive` hides the value in the usual display of plans and outputs. It gives no protection in detailed logs." }
+        c: { en: "`JSON` changes the presentation of the messages. The logs are as detailed as with `TRACE`." }
+        d: { en: "`TF_LOG_PATH` only chooses the file that receives the logs. The file is plain text." }
+    references:
+      - title: "Enable logs to debug Terraform"
+        url: https://developer.hashicorp.com/terraform/internals/v1.12.x/debugging
+      - title: "Manage sensitive data in your configuration"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/manage-sensitive-data
+
+  # ------------------------------------------------------------------ 6
+  - id: terraform004-qz-71-06
+    objective: "7.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        One configuration is applied to two environments, `test` and `prod`. Each environment has its own state and its own `.tfvars` file. Each one also has a network that was created by hand, with a different identifier. The root module declares `aws_vpc.main`, and the team wants the ordinary plan and apply of each environment to import the right network.
+
+        What should the team add to the root module?
+    body:
+      options:
+        - { id: a, text: { en: "Two `import` blocks with `to = aws_vpc.main`, one for each identifier" } }
+        - { id: b, text: { en: "One `import` block with `id = aws_vpc.main.id`, which each state resolves" } }
+        - { id: c, text: { en: "One `import` block with the list of the two identifiers in `id`" } }
+        - { id: d, text: { en: "One `import` block with `id = var.network_id`, set for each environment" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          The `id` of an `import` block can be an expression, provided that Terraform knows its value during the plan. An input variable meets this condition, so the same block imports a different network in each environment.
+      options:
+        a: { en: "A resource can have only one `import` block. Terraform reports a duplicate import configuration." }
+        b: { en: "The identifier can't come from the resource being imported: Terraform needs it to find the object. The plan fails." }
+        c: { en: "`id` must be a single string. Terraform doesn't choose an identifier from a list." }
+    references:
+      - title: "import block reference"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/import
+
+  # ------------------------------------------------------------------ 7
+  - id: terraform004-qz-71-07
+    objective: "7.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The state contains the resource `random_password.db`, whose `result` attribute is marked as sensitive by the provider. The root module returns it in an output declared with `sensitive = true`. The saved plan `release.tfplan` only adds a server.
+
+        A pipeline produces five files for the reviewers. Which two don't contain the password in clear text? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`terraform show release.tfplan > plan.txt`" }
+        - { id: b, text: "`terraform show -json release.tfplan > plan.json`" }
+        - { id: c, text: "`terraform output > outputs.txt`" }
+        - { id: d, text: "`terraform output -json > outputs.json`" }
+        - { id: e, text: "`terraform state pull > state.json`" }
+    answer: { optionIds: [a, c] }
+    explanation:
+      correct:
+        en: |
+          Terraform masks sensitive values in what it formats for people. The readable form of the plan hides them, and the general list of outputs prints `<sensitive>`. The formats meant for programs contain the real values.
+      options:
+        b: { en: "The JSON form of a plan also includes the state from which it was made. The password is in it, although the plan doesn't change it." }
+        d: { en: "`-json` returns the value of every output, sensitive ones included, and only adds a `sensitive` field." }
+        e: { en: "This is the complete state. `sensitive` doesn't remove or encrypt anything in it." }
+    references:
+      - title: "terraform show command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/show
+      - title: "terraform output command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/output
+
+  # ------------------------------------------------------------------ 8
+  - id: terraform004-qz-71-08
+    objective: "7.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A pipeline runs these commands in a Linux shell. None of the three files exists beforehand.
+
+        ```bash
+        export TF_LOG=TRACE
+        export TF_LOG_PATH=tf.log
+        terraform plan > plan.txt 2> errors.txt
+        ```
+
+        The configuration contains an invalid expression, so the plan fails. Which two statements are correct? Choose two.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "`plan.txt` contains the error message that explains the failure" } }
+        - { id: b, text: { en: "`errors.txt` contains the error message that explains the failure" } }
+        - { id: c, text: { en: "`errors.txt` contains the `TRACE` messages, and `tf.log` is a copy of them" } }
+        - { id: d, text: { en: "`tf.log` contains the `TRACE` messages, and `errors.txt` doesn't" } }
+        - { id: e, text: { en: "`tf.log` isn't created, because the plan has failed" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Two kinds of messages normally use the standard error stream: the errors that Terraform reports to the user, and the logs. `TF_LOG_PATH` diverts only the logs, to `tf.log`. The error message stays on the standard error stream, which the shell sends to `errors.txt`.
+      options:
+        a: { en: "Errors aren't written to the standard output. Here, `plan.txt` receives no error message." }
+        c: { en: "`TF_LOG_PATH` replaces the destination of the logs. It doesn't add a second copy." }
+        e: { en: "Logs are written while the command runs, so they are available after a failure. This is their main use." }
+    references:
+      - title: "Enable logs to debug Terraform"
+        url: https://developer.hashicorp.com/terraform/internals/v1.12.x/debugging
+
+  # ------------------------------------------------------------------ 9
+  - id: terraform004-qz-71-09
+    objective: "7.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The state of a project is in a remote backend. A pipeline applies the `main` branch to it. On a feature branch, an engineer adds the `resource` block of an existing queue, connects to the same state, and runs `terraform import aws_sqs_queue.orders` with the address of the queue. The import succeeds. The branch isn't merged yet.
+
+        The pipeline now runs `terraform plan` on `main`. What does the plan propose for the queue?
+    body:
+      options:
+        - { id: a, text: { en: "To destroy it, because it's in the state but not in the code of `main`" } }
+        - { id: b, text: { en: "To import it, because the import is only complete after an apply" } }
+        - { id: c, text: { en: "To create it, because the code of `main` doesn't know that it exists" } }
+        - { id: d, text: { en: "Nothing, because the import only concerns the feature branch" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `terraform import` writes to the shared state at once, whatever the Git branch. For the code of `main`, the queue is then a managed object without a `resource` block, and Terraform plans its destruction. An `import` block avoids this trap: the import and the `resource` block reach `main` together.
+      options:
+        b: { en: "The command has no plan or apply stage. The queue is already in the state." }
+        c: { en: "Terraform proposes a creation for a block without an object. Here, it's the opposite: an object without a block." }
+        d: { en: "The state knows nothing about Git branches. Both branches use the same one." }
+    references:
+      - title: "terraform import command reference"
+        url: https://developer.hashicorp.com/terraform/cli/v1.12.x/commands/import
+      - title: "State"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/state
+
+  # ------------------------------------------------------------------ 10
+  - id: terraform004-qz-71-10
+    objective: "7.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Last month, a team imported the `blue` server with this code, when `local.existing` contained only `blue`. Today, the team adds the `green` line and the `green` and `red` keys:
+
+        ```text
+        locals {
+          existing = {
+            blue  = "i-0a1b2c3d4e5f67890"
+            green = "i-0f9e8d7c6b5a43210"
+          }
+        }
+
+        import {
+          for_each = local.existing
+          to       = aws_instance.web[each.key]
+          id       = each.value
+        }
+
+        resource "aws_instance" "web" {
+          for_each      = toset(["blue", "green", "red"])
+          ami           = var.image_id
+          instance_type = "t3.micro"
+        }
+        ```
+
+        The arguments match the real `blue` and `green` servers. The state contains only `blue`. What does `terraform plan` announce?
+    body:
+      options:
+        - { id: a, text: "`Plan: 2 to import, 1 to add, 0 to change, 0 to destroy.`" }
+        - { id: b, text: "`Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.`" }
+        - { id: c, text: "`Plan: 1 to import, 1 to add, 0 to change, 0 to destroy.`" }
+        - { id: d, text: "`Plan: 1 to import, 2 to add, 0 to change, 0 to destroy.`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Each key follows its own path. `blue` is already in the state, so its import has no further effect. `green` has an identifier in the map and isn't in the state: it's imported. `red` is declared but has no identifier to import, so Terraform creates a new server.
+      options:
+        a: { en: "An `import` block that stays in the code doesn't import again an object that is already in the state. `blue` isn't counted." }
+        b: { en: "This forgets `red`. An instance that is neither in the state nor covered by an import must be created." }
+        d: { en: "`green` is counted once, as an import. An imported object isn't created as well." }
+    references:
+      - title: "import block reference"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/import
+      - title: "Import existing resources into Terraform state"
+        url: https://developer.hashicorp.com/terraform/language/v1.12.x/import

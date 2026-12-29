@@ -1,0 +1,65 @@
+id: terraform004-3b-independent-resources-after-error
+objective: "3.2.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    The exhibit shows a configuration in which nothing exists yet. During `terraform apply -auto-approve`, the creation of `local_file.server` fails. The other resources have no problem of their own.
+
+    Which resources are in the state when the command ends?
+exhibits:
+  - id: exhibit
+    title:
+      en: "main.tf"
+    body: |-
+      ```text
+      resource "random_pet" "network" {}
+
+      resource "local_file" "server" {
+        content  = random_pet.network.id
+        filename = "${path.module}/servers/web.txt"
+      }
+
+      resource "terraform_data" "monitoring" {
+        input = local_file.server.id
+      }
+
+      resource "terraform_data" "bucket" {
+        input = "logs"
+      }
+      ```
+body:
+  options:
+    - id: a
+      text:
+        en: "`random_pet.network` only"
+    - id: b
+      text:
+        en: "`random_pet.network`, `terraform_data.bucket` and `terraform_data.monitoring`"
+    - id: c
+      text:
+        en: "`random_pet.network` and `terraform_data.bucket`"
+    - id: d
+      text:
+        en: "None, because Terraform cancels the actions of a failed run"
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      A failure stops the resources that depend on the failed one, here `terraform_data.monitoring`. The network was created before the server, and the bucket is independent, so both are created and recorded in the state. The next apply will propose the two missing resources.
+  options:
+    a:
+      en: |-
+        The error doesn't cancel work that is unrelated to it. `terraform_data.bucket` needs neither the network nor the server.
+    b:
+      en: |-
+        `terraform_data.monitoring` uses the `id` of the server, which doesn't exist. Terraform can't create it.
+    d:
+      en: |-
+        There is no return to the previous situation. The objects that were created stay, and are recorded.
+references:
+  - title: "Dependency Graph | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/internals/v1.12.x/graph
+  - title: "Apply Terraform configuration | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/tutorials/cli/apply

@@ -1,0 +1,89 @@
+id: md102-1a-stale-devices-script
+objective: "1.1.3"
+type: dropdown
+difficulty: 2
+status: draft
+stem:
+  en: |
+    You manage a Microsoft Entra tenant that contains only registered and Microsoft Entra joined devices. None of them is a Windows Autopilot device.
+
+    You need a PowerShell script that disables, without deleting them, the devices that have shown no activity for at least 90 days.
+
+    How should you complete the script? Select the appropriate options in the answer area.
+
+    NOTE: Each correct selection is worth one point.
+  fr: |
+    Vous gérez un locataire Microsoft Entra qui ne contient que des appareils inscrits et des appareils joints à Microsoft Entra. Aucun n'est un appareil Windows Autopilot.
+
+    Vous avez besoin d'un script PowerShell qui désactive, sans les supprimer, les appareils sans activité depuis au moins 90 jours.
+
+    Comment devez-vous compléter le script ? Sélectionnez les options appropriées dans la zone de réponse.
+
+    Remarque : chaque sélection correcte vaut un point.
+body:
+  layout: code
+  language: powershell
+  template: |
+    $dt = (Get-Date).AddDays(-90)
+    $params = @{ accountEnabled = $false }
+
+    $devices = Get-MgDevice -All | Where-Object { $_.[[prop]] [[op]] $dt }
+
+    foreach ($device in $devices) {
+        [[cmd]] -DeviceId $device.Id -BodyParameter $params
+    }
+  slots:
+    - id: prop
+      options:
+        - id: p1
+          text: RegistrationDateTime
+        - id: p2
+          text: ApproximateLastSignInDateTime
+        - id: p3
+          text: ComplianceExpirationDateTime
+    - id: op
+      options:
+        - id: o1
+          text: "-le"
+        - id: o2
+          text: "-ge"
+        - id: o3
+          text: "-eq"
+    - id: cmd
+      options:
+        - id: m1
+          text: Remove-MgDevice
+        - id: m2
+          text: New-MgDevice
+        - id: m3
+          text: Update-MgDevice
+answer:
+  values:
+    prop: p2
+    op: o1
+    cmd: m3
+explanation:
+  correct:
+    en: |-
+      The activity timestamp of a device is stored in **ApproximateLastSignInDateTime**. An inactive device has a value earlier than or equal to the date calculated 90 days ago, hence `-le`. `Update-MgDevice` with `accountEnabled` set to `$false` disables the device, which can be undone.
+    fr: |-
+      L'horodatage d'activité d'un appareil est stocké dans **ApproximateLastSignInDateTime**. Un appareil inactif a une valeur antérieure ou égale à la date calculée 90 jours plus tôt, d'où `-le`. `Update-MgDevice` avec `accountEnabled` défini sur `$false` désactive l'appareil, ce qui est réversible.
+  options:
+    p1:
+      en: "This is the date of the registration. An old device can still be active."
+      fr: "C'est la date de l'inscription. Un appareil ancien peut être toujours actif."
+    p3:
+      en: "This date relates to compliance, not to the last activity."
+      fr: "Cette date concerne la conformité, pas la dernière activité."
+    o2:
+      en: "This would select the devices that were active during the last 90 days."
+      fr: "Cela sélectionnerait les appareils actifs au cours des 90 derniers jours."
+    m1:
+      en: "This command deletes the devices, without a prompt and without any way to recover them."
+      fr: "Cette commande supprime les appareils, sans confirmation ni possibilité de récupération."
+    m2:
+      en: "This command creates a device object."
+      fr: "Cette commande crée un objet appareil."
+references:
+  - title: "How to manage stale devices in Microsoft Entra ID"
+    url: "https://learn.microsoft.com/en-us/entra/identity/devices/manage-stale-devices"

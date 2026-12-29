@@ -1,0 +1,59 @@
+id: gh200-1c-matrix-job-outputs
+objective: "1.3.3"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |
+    The job `publish`, which has `needs: build`, must receive the digest of each region. It receives only one. The list of regions comes from the job `plan`: it changes from run to run, and new regions are added without a change to this file.
+
+    ```yaml
+    build:
+      needs: plan
+      runs-on: ubuntu-latest
+      strategy:
+        matrix:
+          region: ${{ fromJSON(needs.plan.outputs.regions) }}
+      outputs:
+        digest: ${{ steps.push.outputs.digest }}
+      steps:
+        - id: push
+          run: ./push.sh "${{ matrix.region }}" >> "$GITHUB_OUTPUT"
+    ```
+
+    `push.sh` prints a line such as `digest=sha256:4be1`. What should you do?
+body:
+  options:
+  - id: a
+    text:
+      en: "Declare one output for each region in `build`, and read them with `toJSON` in `publish`."
+  - id: b
+    text:
+      en: "Set `max-parallel: 1` in `build`, and append each digest to the output `digest`."
+  - id: c
+    text:
+      en: "Write each digest to `GITHUB_ENV` in `build`, and read the variables in `publish`."
+  - id: d
+    text:
+      en: "Upload each digest in an artifact named after its region, and download them in `publish`."
+answer:
+  optionId: d
+explanation:
+  correct:
+    en: |
+      The jobs of a matrix share one set of outputs, and the last job that writes `digest` replaces the value of the others. Separate output names would have to be listed in the file, but the regions aren't known in advance. Artifact names can be built from `matrix.region`, and `publish` can download all the artifacts of the run without naming them.
+  options:
+    a:
+      en: |
+        This is the usual solution when the list is fixed, for example three regions written in the file. Here, a new region would have no declared output.
+    b:
+      en: |
+        The jobs would run one by one, which suits a shared server. Each job would still replace the output, because it can't read the value set by the previous one.
+    c:
+      en: |
+        This file passes variables to the later steps of the same job. Nothing in it reaches `publish`.
+references:
+- title: "Workflow syntax for GitHub Actions"
+  url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+- title: "Store and share data with workflow artifacts"
+  url: https://docs.github.com/en/actions/tutorials/store-and-share-data

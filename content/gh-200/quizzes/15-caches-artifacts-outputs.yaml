@@ -1,0 +1,425 @@
+chapter: 15-caches-artifacts-outputs
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-15-01
+    objective: "1.3.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A private repository uses the default retention settings of GitHub Actions. On November 2, a run saved a dependency cache and uploaded an artifact without `retention-days`. Since that day, no workflow has run and nobody has used these two items.
+
+        What is still stored on December 1?
+    body:
+      options:
+        - { id: a, text: { en: "The cache and the artifact" } }
+        - { id: b, text: { en: "The cache, but not the artifact" } }
+        - { id: c, text: { en: "The artifact, but not the cache" } }
+        - { id: d, text: { en: "Neither the cache nor the artifact" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          By default, GitHub keeps an artifact for 90 days, whether somebody downloads it or not. A cache is removed when nobody has read it for more than 7 days. After 29 days without any use, only the artifact remains.
+      options:
+        a: { en: "This would be true a few days after the run. On December 1, the cache has been unused for much longer than 7 days." }
+        b: { en: "The two rules are reversed. The cache would still be there if runs had read it regularly, and the artifact would be gone only with a shorter retention period." }
+        d: { en: "The artifact would also be gone with a retention period of 14 days, for example. Here, the default value of 90 days applies." }
+    references:
+      - title: Dependency caching reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+      - title: "Configuring the retention period for checks, workflow runs, commit statuses, artifacts, and logs in your organization"
+        url: https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-15-02
+    objective: "1.3.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The job `build` calculates a version, which it declares as a job output named `version` for the next jobs. Its last step must use the same version to tag an image:
+
+        ```yaml
+        jobs:
+          build:
+            runs-on: ubuntu-latest
+            # outputs: declared here
+            steps:
+              - uses: actions/checkout@v6
+              - id: meta
+                run: echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+              - env:
+                  TAG: # to complete
+                run: ./tag-image.sh "$TAG"
+        ```
+
+        Which expression gives the version to the last step?
+    body:
+      options:
+        - { id: a, text: "`${{ steps.meta.outputs.version }}`" }
+        - { id: b, text: "`${{ needs.build.outputs.version }}`" }
+        - { id: c, text: "`${{ jobs.build.outputs.version }}`" }
+        - { id: d, text: "`${{ env.version }}`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The last step belongs to the same job as `meta`. Inside a job, a step output is read with the `steps` context, the `id` of the step and the name of the output. The `outputs` key of the job is useful only outside the job.
+      options:
+        b: { en: "This is the right expression in another job that has `needs: build`. A job doesn't find itself in its own `needs` context." }
+        c: { en: "The `jobs` context is used in a reusable workflow, to set the value of an output under `on.workflow_call.outputs`. A step can't read it." }
+        d: { en: "This would work if the step had written the line to `GITHUB_ENV`. A line written to `GITHUB_OUTPUT` creates an output, not an environment variable." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-15-03
+    objective: "1.3.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In a public repository, the environment `production` has a required reviewer. One job tests the application, then deploys it:
+
+        ```yaml
+        jobs:
+          release:
+            runs-on: ubuntu-latest
+            environment: production
+            steps:
+              - uses: actions/checkout@v6
+              - run: ./test.sh
+              - run: ./deploy.sh
+        ```
+
+        The reviewer must approve the job before the tests have even started. The reviewer wants to see the result of the tests first, then approve the deployment.
+
+        What should you do?
+    body:
+      options:
+        - { id: a, text: { en: "Move the deployment to a second job that needs `release`, and leave the `environment` key in `release`." } }
+        - { id: b, text: { en: "Move the deployment and the `environment` key to a second job that needs `release`." } }
+        - { id: c, text: { en: "Move the `environment` key from the job `release` to the step that runs `deploy.sh`." } }
+        - { id: d, text: { en: "Replace the required reviewer of `production` with a wait timer longer than the tests." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The protection rules apply to a whole job: GitHub doesn't send it to a runner before they pass. With two jobs, `release` has no environment and runs the tests at once. The second job, which references `production`, then waits for the approval, and `needs` prevents it from starting if the tests fail.
+      options:
+        a: { en: "The tests would still wait for the approval, and the deployment would then start without any review. This split protects the wrong job." }
+        c: { en: "`environment` is a key of the job. It doesn't exist for a step, so a single step can't be protected this way." }
+        d: { en: "A wait timer suits a deployment that needs a delay and no human decision. Here, it would delay the tests too, and nobody would approve the deployment." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Deployments and environments
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-15-04
+    objective: "1.3.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A workflow runs every day on `main` with this step:
+
+        ```yaml
+        - id: pip
+          uses: actions/cache@v4
+          with:
+            path: ~/.cache/pip
+            key: ${{ runner.os }}-pip
+            restore-keys: ${{ runner.os }}-
+        ```
+
+        Three weeks ago, a new package was added to `requirements.txt`. Since then, each run has downloaded it again, while the older packages come from the cache. In each run, the output `cache-hit` is `true`.
+
+        What explains this behavior?
+    body:
+      options:
+        - { id: a, text: { en: "The runs are too far apart, so the cache is removed before the next run reads it." } }
+        - { id: b, text: { en: "The restore key finds an older cache, so the packages come from another key." } }
+        - { id: c, text: { en: "The new package was cached by another branch, so the runs on `main` can't read it." } }
+        - { id: d, text: { en: "The key still matches the first cache, so no cache is saved with the new package." } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `cache-hit` is `true` only when a cache has exactly the requested key. In this case, the action saves nothing at the end of the job, and an existing cache can't be modified. The constant key therefore keeps the content of the first day. A hash of `requirements.txt` in the key would create a new cache after each change.
+      options:
+        a: { en: "This happens after more than 7 days without any access. Here, the cache is read every day, and the older packages are found." }
+        b: { en: "After a match through a restore key, `cache-hit` isn't `true`, and the job saves a new cache that contains the new package." }
+        c: { en: "Caches of other branches are indeed out of reach, but `main` could save the package in its own cache. The exact match prevents this." }
+    references:
+      - title: Dependency caching reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-15-05
+    objective: "1.3.3"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        In each run, the job `plan` creates a new list of test cases, `cases.json`, of about 4 MB. The job `test` has `needs: plan`. It runs on another runner and must use the list of the same run.
+
+        How should `plan` hand over the list?
+    body:
+      options:
+        - { id: a, text: { en: "Declare the content of the file as a job output, and read it with `needs` in `test`." } }
+        - { id: b, text: { en: "Upload the file as an artifact, and download it by its name in `test`." } }
+        - { id: c, text: { en: "Write the content of the file to `GITHUB_ENV`, and read the variable in `test`." } }
+        - { id: d, text: { en: "Cache the file under a key made of the branch name, and restore it in `test`." } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          An artifact passes files between the jobs of a run, and 4 MB is a small size for it. `needs: plan` guarantees that the upload is finished when `test` starts the download.
+      options:
+        a: { en: "This is the usual way to pass a short value, such as a version. The outputs of a job are limited to 1 MB, so this list is too large." }
+        c: { en: "`GITHUB_ENV` serves the later steps of the same job. The variable doesn't exist in `test`, which is another job." }
+        d: { en: "The first run on the branch would save its list. The next runs would find the same key and save nothing, so `test` would receive an old list." }
+    references:
+      - title: Store and share data with workflow artifacts
+        url: https://docs.github.com/en/actions/tutorials/store-and-share-data
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-15-06
+    objective: "1.3.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A public repository has two workflows, and its default branch is `main`. These are all their runs:
+
+        | Workflow | Branch | Event | Finished | Result |
+        | --- | --- | --- | --- | --- |
+        | `ci.yml` | `main` | `schedule` | 5 hours ago | Failure |
+        | `ci.yml` | `main` | `push` | 2 hours ago | Success |
+        | `ci.yml` | `release` | `push` | 1 hour ago | Failure |
+        | `docs.yml` | `release` | `push` | 3 hours ago | Success |
+        | `docs.yml` | `guide` | `push` | 1 hour ago | Failure |
+
+        The README shows four badges. Their addresses differ only in the part after `/actions/workflows/`. Which badge reports a failure?
+    body:
+      options:
+        - { id: a, text: "`ci.yml/badge.svg`" }
+        - { id: b, text: "`ci.yml/badge.svg?branch=main&event=push`" }
+        - { id: c, text: "`docs.yml/badge.svg`" }
+        - { id: d, text: "`docs.yml/badge.svg?branch=release`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          Without a parameter, a badge shows the status of the default branch. `docs.yml` has never run on `main`, so its badge shows the most recent run of all the branches: the failure on `guide`, one hour ago.
+      options:
+        a: { en: "`ci.yml` has runs on `main`, so the badge ignores the recent failure on `release`. The latest run on `main` is the push that succeeded two hours ago." }
+        b: { en: "The two parameters keep only the pushes to `main`. This run succeeded. The failure on `main` would appear with `event=schedule`." }
+        d: { en: "The parameter `branch` limits the badge to `release`, where the only run of `docs.yml` succeeded." }
+    references:
+      - title: Adding a workflow status badge
+        url: https://docs.github.com/en/actions/how-tos/monitor-workflows/add-a-status-badge
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-15-07
+    objective: "1.3.4"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A job on `ubuntu-latest` contains these steps:
+
+        ```yaml
+        steps:
+          - uses: actions/checkout@v6
+          - name: Test
+            run: ./test.sh
+          - name: Results
+            run: ./results-table.sh > "$GITHUB_STEP_SUMMARY"
+          - name: Coverage
+            run: ./coverage-table.sh > "$GITHUB_STEP_SUMMARY"
+        ```
+
+        The two last scripts print a complete Markdown table, even after failed tests. When `Test` fails, the page of the run shows no table. The team wants to see both tables in this case, and the job must still end as failed.
+
+        What should you change?
+    body:
+      options:
+        - { id: a, text: { en: "Add `if: ${{ !cancelled() }}` to `Results` and to `Coverage`." } }
+        - { id: b, text: { en: "Add `if: ${{ !cancelled() }}` to `Results`, and use `>>` in `Coverage`." } }
+        - { id: c, text: { en: "Add `continue-on-error: true` to `Test`, and use `>>` in `Coverage`." } }
+        - { id: d, text: { en: "Add `continue-on-error: true` to `Test` and to `Results`." } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A step without a status function has the implicit condition `success()`, which is false after any failed step of the job. Both steps need `!cancelled()`, and the failure of `Test` still decides the result of the job. The single `>` isn't a problem: each step has its own summary file, so `Coverage` can't erase the table of `Results`.
+      options:
+        b: { en: "Only the first table would appear. The success of `Results` doesn't cancel the failure of `Test`, so `Coverage` would still be skipped." }
+        c: { en: "Both tables would appear, but the job would succeed in spite of the failed tests. `>>` matters only when one step writes several times." }
+        d: { en: "Both tables would appear here too, but `continue-on-error` hides the failure of `Test`, and the job must end as failed." }
+    references:
+      - title: Workflow commands for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-15-08
+    objective: "1.3.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The retention period of a private repository has changed twice this year:
+
+        - until September 30: 90 days;
+        - from October 1 to November 19: 30 days;
+        - since November 20: 60 days.
+
+        Five artifacts were uploaded, and nobody has deleted any of them:
+
+        | Artifact | Uploaded on | `retention-days` |
+        | --- | --- | --- |
+        | `alpha` | September 5 | Not set |
+        | `beta` | September 28 | Not set |
+        | `gamma` | November 5 | Not set |
+        | `delta` | November 25 | 14 |
+        | `omega` | November 25 | Not set |
+
+        Which two artifacts can still be downloaded on December 15? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: "`alpha`" }
+        - { id: b, text: "`beta`" }
+        - { id: c, text: "`gamma`" }
+        - { id: d, text: "`delta`" }
+        - { id: e, text: "`omega`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          A new retention period applies only to the artifacts created afterwards. `beta` keeps the 90 days that applied on September 28 and expires on December 27, although the period was reduced three days later. `omega` was created under the period of 60 days and expires in January.
+      options:
+        a: { en: "`alpha` also has 90 days, but they started on September 5. It expired on December 4." }
+        c: { en: "`gamma` was created when the period was 30 days, so it expired on December 5. The increase to 60 days on November 20 didn't extend it." }
+        d: { en: "The value of the upload step is below the limit of the repository, so it applies: `delta` expired on December 9, after 14 days." }
+    references:
+      - title: "Configuring the retention period for checks, workflow runs, commit statuses, artifacts, and logs in your organization"
+        url: https://docs.github.com/en/organizations/managing-organization-settings/configuring-the-retention-period-for-github-actions-artifacts-and-logs-in-your-organization
+      - title: Store and share data with workflow artifacts
+        url: https://docs.github.com/en/actions/tutorials/store-and-share-data
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-15-09
+    objective: "1.3.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A repository has no cache. Its only workflow uses `actions/cache` with a key made of the hash of the lock file, and no restore keys. The lock file is the same in all the branches and tags. The default branch is `main`.
+
+        These are all the runs of the day. Each one succeeds before the next one starts.
+
+        | Run | Started by |
+        | --- | --- |
+        | 1 | Push of the tag `v1` |
+        | 2 | Push of the tag `v2` |
+        | 3 | Pull request 8, from `fix-a` to `main` |
+        | 4 | Pull request 9, from `fix-b` to `main` |
+        | 5 | Rerun of run 3 |
+        | 6 | Push to `main`, by the merge of pull request 8 |
+        | 7 | Push to `release/3`, created from `main` |
+
+        Which two runs restore a cache? (Choose two.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Run 2" } }
+        - { id: b, text: { en: "Run 4" } }
+        - { id: c, text: { en: "Run 5" } }
+        - { id: d, text: { en: "Run 6" } }
+        - { id: e, text: { en: "Run 7" } }
+    answer: { optionIds: [c, e] }
+    explanation:
+      correct:
+        en: |
+          Run 3 saved its cache for the merge ref of pull request 8, and a rerun of this pull request can read it. Run 6 found nothing, so it saved a cache on `main`. This is the default branch, whose caches are available to the other branches, so run 7 finds this cache.
+      options:
+        a: { en: "The cache of run 1 belongs to the tag `v1`. A run for another tag can't read it, and `main` has no cache yet." }
+        b: { en: "The cache of run 3 is limited to pull request 8. Pull request 9 has another merge ref, although both target `main`." }
+        d: { en: "The merge brings the commits to `main`, not the caches. The base branch can't read the cache saved by the pull request." }
+    references:
+      - title: Dependency caching reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-15-10
+    objective: "1.3.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The job `build` of a caller uses the reusable workflow `package.yml`. The next job reads `needs.build.outputs.linux` and `needs.build.outputs.macos`, which must contain the checksum of each package. Both are empty. The reusable workflow contains:
+
+        ```yaml
+        on: workflow_call
+        jobs:
+          pack:
+            runs-on: ubuntu-latest
+            strategy:
+              matrix:
+                target: [linux, macos]
+            steps:
+              - uses: actions/checkout@v6
+              - id: sum
+                run: echo "sha=$(./pack.sh ${{ matrix.target }})" >> "$GITHUB_OUTPUT"
+        ```
+
+        `pack.sh` prints only the checksum. The caller is correct and must not change. Which three changes should you make in `package.yml`? (Choose three.) Each correct answer presents part of the solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: { en: "In the step, replace the output name `sha` with `sha_${{ matrix.target }}`." } }
+        - { id: b, text: { en: "In the strategy, add `max-parallel: 1`, and keep the output name `sha`." } }
+        - { id: c, text: { en: "In the job, map the output `sha` to `steps.sum.outputs.sha`." } }
+        - { id: d, text: { en: "In the job, map `linux` to `steps.sum.outputs.sha_linux`, and `macos` to `steps.sum.outputs.sha_macos`." } }
+        - { id: e, text: { en: "Under `workflow_call`, map `linux` to `jobs.pack.outputs.linux`, and `macos` to `jobs.pack.outputs.macos`." } }
+        - { id: f, text: { en: "Under `workflow_call`, map `linux` to `steps.sum.outputs.sha_linux`, and `macos` to `steps.sum.outputs.sha_macos`." } }
+    answer: { optionIds: [a, d, e] }
+    explanation:
+      correct:
+        en: |
+          A value goes through three levels: step output, job output, workflow output. The two matrix jobs share the outputs of `pack`, so each one needs its own name. The Linux job sets `sha_linux` and leaves `macos` empty. An empty output isn't set, so it doesn't replace the value of the other job. The workflow outputs then read the job outputs with the `jobs` context.
+      options:
+        b: { en: "The jobs would run one after the other, but both would still write `sha`. The second value would replace the first one." }
+        c: { en: "This mapping suits a job without a matrix. Here, one name for two jobs keeps a single checksum, and the caller expects two names." }
+        f: { en: "A workflow output can only take the value of a job output. A step output must first be mapped in the job." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Reuse workflows
+        url: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows

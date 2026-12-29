@@ -1,0 +1,46 @@
+id: snowprocore-x03-owner-counts-its-own-invoices
+objective: "2.3.2"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    The role `FIN_OWNER` owns the table `INVOICES`, which has 900 rows. It also owns the row access policy set on this table:
+
+    ```sql
+    CREATE ROW ACCESS POLICY by_region AS (reg STRING)
+    RETURNS BOOLEAN ->
+      EXISTS (SELECT 1 FROM sec.map m
+              WHERE m.role_name = CURRENT_ROLE()
+                AND m.region = reg);
+    ```
+
+    The table `SEC.MAP` has lines for `NORTH` and `SOUTH`, and none for `FIN_OWNER`. What does `FIN_OWNER` get from `SELECT COUNT(*) FROM invoices`?
+body:
+  options:
+    - id: a
+      text: { en: "The value `900`, as the owner of the table" }
+    - id: b
+      text: { en: "The value `900`, as the owner of the policy" }
+    - id: c
+      text: { en: "The value `0`" }
+    - id: d
+      text: { en: "An error, as the role is missing from `SEC.MAP`" }
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |
+      A row access policy applies to every role, including the owner of the table and of the policy. For `FIN_OWNER`, the condition is false for each row, so no row is visible and the count is 0. The owner sees rows when the policy provides for it.
+  options:
+    a:
+      en: |
+        Owning the table gives no exemption. The policy itself must contain a condition for the owner.
+    b:
+      en: |
+        The owner of the policy can change it, but its queries are filtered like the others.
+    d:
+      en: |
+        The policy returns false when it finds no line. The query succeeds without any visible row.
+references:
+  - title: "Understanding row access policies"
+    url: https://docs.snowflake.com/en/user-guide/security-row-intro

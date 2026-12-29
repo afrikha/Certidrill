@@ -1,0 +1,455 @@
+chapter: 31-build-actions
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: gh200-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        A developer has written a first JavaScript action. Its code imports two npm packages, and `node_modules` is listed in `.gitignore`. The code works on the developer's computer, but in the first workflow that calls the action, Node.js doesn't find the packages.
+
+        What should the developer do?
+    body:
+      options:
+        - { id: a, text: { en: "Commit `package-lock.json` beside `package.json`, with the exact versions of the packages" } }
+        - { id: b, text: { en: "Bundle the code and the packages into one file, commit it, and name it in `main`" } }
+        - { id: c, text: { en: "Ask the callers to run `npm ci` in a step before the one that calls the action" } }
+        - { id: d, text: { en: "Move the two packages from `devDependencies` to `dependencies` in `package.json`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The runner downloads the files of the action and runs the file named by `main` as it is, without installing anything. The packages must therefore be in the commit that the callers use. A bundle contains the code and its packages in one file, which avoids committing the whole `node_modules` folder.
+      options:
+        a: { en: "The lock file makes the next `npm ci` reproducible, but the runner doesn't run this command for an action." }
+        c: { en: "This command would install the packages of the caller's own project, in the caller's workspace. The action is stored in another folder of the runner." }
+        d: { en: "This is good practice for a package published on npm. Here, nobody reads `package.json` to install anything." }
+    references:
+      - title: Creating a JavaScript action
+        url: https://docs.github.com/en/actions/tutorials/create-actions/create-a-javascript-action
+
+  # ------------------------------------------------------------------ 2
+  - id: gh200-qz-31-02
+    objective: "3.2.2"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The shell script of an old action ends with this line:
+
+        ```bash
+        echo "::set-output name=url::$url"
+        ```
+
+        Each run shows a warning about a deprecated command. The callers read `steps.<id>.outputs.url`, and their workflows must not change.
+
+        Which line should replace this one?
+    body:
+      options:
+        - { id: a, text: "`echo \"url=$url\" >> \"$GITHUB_OUTPUT\"`" }
+        - { id: b, text: "`echo \"url=$url\" >> \"$GITHUB_STATE\"`" }
+        - { id: c, text: "`echo \"url=$url\" >> \"$GITHUB_ENV\"`" }
+        - { id: d, text: "`echo \"::notice title=url::$url\"`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          The `set-output` command is replaced by the file whose path is in `GITHUB_OUTPUT`. A line `name=value` in this file sets the same output, so the callers continue to read it in the `steps` context.
+      options:
+        b: { en: "This file replaces another deprecated command, `save-state`. It keeps a value for the `post` script of the same action." }
+        c: { en: "This would create a variable `url` for the next steps of the job. The output would be empty, and each caller would have to change its workflow." }
+        d: { en: "This creates an annotation on the run. People can read it, but it doesn't set an output." }
+    references:
+      - title: Workflow commands for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands
+      - title: "GitHub Actions: Update on save-state and set-output commands"
+        url: https://github.blog/changelog/2023-07-24-github-actions-update-on-save-state-and-set-output-commands/
+
+  # ------------------------------------------------------------------ 3
+  - id: gh200-qz-31-03
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A composite action sends a message to a chat. Its metadata file contains this step:
+
+        ```yaml
+        - run: bash "$GITHUB_ACTION_PATH/send.sh"
+          shell: bash
+          env:
+            TOKEN: ${{ secrets.CHAT_TOKEN }}
+        ```
+
+        GitHub refuses the expression, although each calling repository has a secret named `CHAT_TOKEN`.
+
+        What should the team do?
+    body:
+      options:
+        - { id: a, text: { en: "Keep the expression, and have the callers add `secrets: inherit` to their step" } }
+        - { id: b, text: { en: "Keep the expression, and replace the repository secrets with an organization secret" } }
+        - { id: c, text: { en: "Declare `token` under `inputs`, and have the callers pass the secret under `with`" } }
+        - { id: d, text: { en: "Declare `token` under `secrets`, and have the callers pass the secret under `secrets`" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          The `secrets` context isn't available in a composite action. The calling workflow can read it, so it passes the value as an ordinary input: `with: { token: "${{ secrets.CHAT_TOKEN }}" }`. In the action, the step then reads `${{ inputs.token }}`.
+      options:
+        a: { en: "`secrets: inherit` belongs to a job that calls a reusable workflow. A step has no such key." }
+        b: { en: "The level where the secret is stored makes no difference. The context is missing in the action, not the secret in the repository." }
+        d: { en: "This is how a reusable workflow receives a secret, with `on.workflow_call.secrets`. The metadata file of an action has no `secrets` key." }
+    references:
+      - title: Contexts reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
+      - title: Metadata syntax reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+
+  # ------------------------------------------------------------------ 4
+  - id: gh200-qz-31-04
+    objective: "3.2.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A composite action deploys to the server named by its input `server`, which has `required: true` and no default value. A caller forgot this input, and the deployment script started with an empty name.
+
+        In this case, the job must now fail with a clear message, before the script starts. What should the maintainer add to the action?
+    body:
+      options:
+        - { id: a, text: { en: "A default value for the input, with the name of the test server" } }
+        - { id: b, text: { en: "A condition on the deployment step: `if: inputs.server != ''`" } }
+        - { id: c, text: { en: "A first step that, for an empty input, prints an `::error::` line and a job summary" } }
+        - { id: d, text: { en: "A first step that, for an empty input, prints an `::error::` line and runs `exit 1`" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          GitHub doesn't enforce `required: true` for an action, so the action has to check the input itself. The `::error::` line gives the message, and the exit code 1 makes the step fail. The deployment step is then skipped, and the job fails.
+      options:
+        a: { en: "This suits an input that has a reasonable usual value. The caller's mistake would go unnoticed, and the job would deploy to the test server." }
+        b: { en: "The script wouldn't start, but a skipped step isn't a failure. The job would be green without any deployment." }
+        c: { en: "The message would be visible, but an annotation doesn't change the exit code. The step would succeed and the script would start." }
+    references:
+      - title: Metadata syntax reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+      - title: Setting exit codes for actions
+        url: https://docs.github.com/en/actions/how-tos/create-and-publish-actions/set-exit-codes
+
+  # ------------------------------------------------------------------ 5
+  - id: gh200-qz-31-05
+    objective: "3.2.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A JavaScript action installs the tools listed in `tools.json`, a file of the calling repository. Its metadata contains:
+
+        ```yaml
+        runs:
+          using: node24
+          pre: dist/read-list.js
+          main: dist/install.js
+        ```
+
+        On `ubuntu-latest`, a job runs `actions/checkout`, then this action. `read-list.js` reports that `tools.json` doesn't exist, although the file is in the commit.
+
+        What should the maintainer do?
+    body:
+      options:
+        - { id: a, text: { en: "Read the list at the beginning of the script named by `main`" } }
+        - { id: b, text: { en: "Read the list in a script named by `post` instead of `pre`" } }
+        - { id: c, text: { en: "Add `pre-if: success()`, and keep the script named by `pre`" } }
+        - { id: d, text: { en: "Add `$GITHUB_WORKSPACE` to the path used in the `pre` script" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          A `pre` script runs at the start of the job, before the first step, whatever the place of the action in the list. The workspace is still empty at that time, because the checkout hasn't run. The script named by `main` runs when the job reaches the step, so it finds the file.
+      options:
+        b: { en: "A `post` script runs at the end of the job. The file would be there, but `install.js` would already have run without the list." }
+        c: { en: "The condition decides whether the script runs, not when. The job has no failure yet, so the script would run at the same time as before." }
+        d: { en: "This would help if the script looked in the wrong folder. Here the right folder doesn't contain the file yet." }
+    references:
+      - title: Metadata syntax reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+
+  # ------------------------------------------------------------------ 6
+  - id: gh200-qz-31-06
+    objective: "3.2.2"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        A composite action contained this step, which failed when `run-checks` returned the code 1:
+
+        ```yaml
+        - shell: bash
+          run: |
+            echo "report=checks.txt" >> "$GITHUB_OUTPUT"
+            run-checks | tee checks.txt
+        ```
+
+        The team converts it into a Docker container action. The entrypoint script consists of `#!/bin/bash`, followed by the same two commands. Now `run-checks` still returns 1, but the step is green. The results must stay visible in the log and in the file.
+
+        Which change to the script restores the failure?
+    body:
+      options:
+        - { id: a, text: { en: "Add `set -e` below the first line" } }
+        - { id: b, text: { en: "Add `exit $?` below the last line" } }
+        - { id: c, text: { en: "Add `set -o pipefail` below the first line" } }
+        - { id: d, text: { en: "Add `2>&1` before the pipe in the last line" } }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          With `shell: bash`, the runner starts Bash with the options `-e` and `-o pipefail`. An entrypoint script is started by Docker without them, so the pipeline returns the code of `tee`, which is 0. With `pipefail`, the pipeline returns 1. As it is the last command, this is also the exit code of the container, and the action fails.
+      options:
+        a: { en: "This stops a script at a command that fails. Here the pipeline as a whole succeeds, because its last command is `tee`. The option would be enough if `run-checks` stood alone." }
+        b: { en: "`$?` contains the code of the pipeline, which is that of `tee`. The script would still end with 0." }
+        d: { en: "This also sends the error messages of `run-checks` to the file. It has no effect on the exit code." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+      - title: Setting exit codes for actions
+        url: https://docs.github.com/en/actions/how-tos/create-and-publish-actions/set-exit-codes
+
+  # ------------------------------------------------------------------ 7
+  - id: gh200-qz-31-07
+    objective: "3.2.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A Docker container action has an input named `dry-run`. Its `runs` block contains only `using: docker` and `image: Dockerfile`. The Dockerfile ends with `ENTRYPOINT ["/entrypoint.sh"]`, and the script is:
+
+        ```text
+        #!/bin/sh
+        sync-files --dry-run="$INPUT_DRY-RUN"
+        ```
+
+        Whatever the caller passes, the tool receives `--dry-run=-RUN`. The name of the input can't change.
+
+        Which two changes give the tool the value of the input? (Choose two.) Each correct answer presents a complete solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 2
+      options:
+        - id: a
+          text:
+            en: |-
+              Leave `runs` as it is, and write `"$INPUT_DRY_RUN"` in the script
+        - id: b
+          text:
+            en: |-
+              Add `args: ['${{ inputs.dry-run }}']` to `runs`, and write `"$1"` in the script
+        - id: c
+          text:
+            en: |-
+              Add `args: ['$INPUT_DRY-RUN']` to `runs`, and write `"$1"` in the script
+        - id: d
+          text:
+            en: |-
+              Leave `runs` as it is, and write `"${INPUT_DRY-RUN}"` in the script
+        - id: e
+          text:
+            en: |-
+              Add `env: { DRY_RUN: '${{ inputs.dry-run }}' }` to `runs`, and write `"$DRY_RUN"` in the script
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          GitHub keeps the hyphen in the name of the variable, `INPUT_DRY-RUN`, and a shell can't read such a name: it reads `$INPUT_DRY`, which is empty, then the text `-RUN`. The metadata file has to hand over the value in another way: as an argument, or as a variable with a simple name. In both cases, GitHub replaces the `inputs` expression before the container starts.
+      options:
+        a: { en: "GitHub replaces the spaces of an input name with underscores, not the hyphens. No variable has this name, so the tool would receive an empty value." }
+        c: { en: "The `ENTRYPOINT` is in exec form, so no shell replaces variables in `args`. The script would receive the text `$INPUT_DRY-RUN` itself." }
+        d: { en: "In a shell, `${NAME-text}` means \"the variable `NAME`, or this text if it isn't set\". The tool would receive `RUN`." }
+    references:
+      - title: Metadata syntax reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+      - title: Dockerfile support for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/dockerfile-support
+
+  # ------------------------------------------------------------------ 8
+  - id: gh200-qz-31-08
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        An operator starts a workflow from `main` to package an old release again:
+
+        ```yaml
+        steps:
+          - uses: actions/checkout@v6
+            with:
+              ref: ${{ inputs.tag }}
+          - uses: ./.github/actions/package
+        ```
+
+        The action was added in `v1.3`, and corrected on `main` after `v1.4`. With the tag `v1.1`, the runner finds no metadata file. With `v1.4`, the corrected defect comes back.
+
+        The action packages the folder `src` at the root of the workspace. Which sequence of steps works for both tags?
+    body:
+      options:
+        - id: a
+          text:
+            en: |-
+              Check out the tag, then call `./.github/actions/package@main`
+        - id: b
+          text:
+            en: |-
+              Check out the tag, then `main` with `path: ci`, and call `./ci/.github/actions/package`
+        - id: c
+          text:
+            en: |-
+              Check out `main`, call `./.github/actions/package`, then check out the tag
+        - id: d
+          text:
+            en: |-
+              Check out `main`, then the tag with `path: ci`, and call `./.github/actions/package`
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          A path that starts with `./` is read in the workspace, so the version of the action is the one that was checked out, not the one of the workflow. The tag must stay at the root, because the action packages its `src` folder. A second checkout puts the current action in the folder `ci`, and the path in `uses` names this folder.
+      options:
+        a: { en: "A local path has no version part. The form `@main` needs the owner and the name of a repository in front of the folder." }
+        c: { en: "The current action would be found, but it would package `src` as it is on `main`. The files of the tag would arrive too late." }
+        d: { en: "The current action would be found, but the root contains the files of `main`. This sequence would suit an action that packages `ci/src`." }
+    references:
+      - title: Workflow syntax for GitHub Actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+
+  # ------------------------------------------------------------------ 9
+  - id: gh200-qz-31-09
+    objective: "3.1.1"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A platform team plans six actions. Each caller will add one step to an existing job. The actions may use only the published action named in the table.
+
+        | Action | Requirement |
+        | --- | --- |
+        | `lease` | Reserves a test device for the steps that follow, and releases it after the last step of the job |
+        | `tests` | Installs Node.js with `actions/setup-node`, runs `npm test`, and fails if a test fails |
+        | `sign` | Builds a package on the Linux runner of the caller, then signs it on a Windows runner |
+        | `count` | Runs a PowerShell script on Linux, Windows and macOS hosted runners, and returns a number |
+        | `alert` | Calls an address that each calling repository stores in a secret |
+        | `clean` | Empties a folder of a self-hosted runner before the first step of the job, wherever the caller places the action |
+
+        Which three can be composite actions? (Choose three.)
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 3
+      options:
+        - { id: a, text: "`lease`" }
+        - { id: b, text: "`tests`" }
+        - { id: c, text: "`sign`" }
+        - { id: d, text: "`count`" }
+        - { id: e, text: "`alert`" }
+        - { id: f, text: "`clean`" }
+    answer: { optionIds: [b, d, e] }
+    explanation:
+      correct:
+        en: |
+          A composite action can mix `uses` and `run` steps, and it fails when one of them fails, which suits `tests`. For `count`, `shell: pwsh` works on the three systems, and an output is mapped with `value`. For `alert`, the action can't read the `secrets` context, but the caller can pass the secret as an input.
+      options:
+        a: { en: "The steps of a composite action all run at the place of the calling step. The release needs a `post` script, which a JavaScript or a Docker container action has." }
+        c: { en: "A composite action runs entirely on the runner of its caller and has no `runs-on`. Two runners need two jobs, so a reusable workflow." }
+        f: { en: "Only a `pre` script runs before the first step of the job. The `runs` block of a composite action has no such key." }
+    references:
+      - title: Metadata syntax reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+      - title: About custom actions
+        url: https://docs.github.com/en/actions/concepts/workflows-and-actions/custom-actions
+
+  # ------------------------------------------------------------------ 10
+  - id: gh200-qz-31-10
+    objective: "3.1.3"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A composite action has its own repository. The executable script `measure.sh`, beside `action.yml`, prints a score from 0 to 100.
+
+        ```yaml
+        inputs:
+          strict:
+            description: Fail when the score is below 80
+            default: 'false'
+        outputs:
+          score:
+            description: Score of the code
+            value: ${{ steps.measure.outputs.score }}
+        runs:
+          using: composite
+          steps:
+            - id: measure
+              run: echo "score=$(./measure.sh)" >> "$GITHUB_OUTPUT"
+              shell: bash
+            - if: inputs.strict && steps.measure.outputs.score < 80
+              run: echo "::error::Score below 80"
+              shell: bash
+        ```
+
+        In other repositories, the output is always empty, the error message appears even with `strict: 'false'`, and the step is green even with `strict: 'true'`.
+
+        Which three changes does the action need? (Choose three.) Each correct answer presents part of the solution.
+
+        NOTE: Each correct selection is worth one point.
+    body:
+      choose: 3
+      options:
+        - id: a
+          text:
+            en: |-
+              In the first step, call `"$GITHUB_ACTION_PATH/measure.sh"`
+        - id: b
+          text:
+            en: |-
+              In the first step, write the score to the file named by `GITHUB_ENV`
+        - id: c
+          text:
+            en: |-
+              In the input `strict`, write the default value without quotes
+        - id: d
+          text:
+            en: |-
+              In the second step, begin the condition with `inputs.strict == 'true'`
+        - id: e
+          text:
+            en: |-
+              In the second step, add the line `continue-on-error: false`
+        - id: f
+          text:
+            en: |-
+              In the second step, run `exit 1` after the `echo` command
+    answer: { optionIds: [a, d, f] }
+    explanation:
+      correct:
+        en: |
+          Each symptom has its own cause. The working directory is the workspace of the caller, which doesn't contain `measure.sh`; `echo` still succeeds, so the first step is green with an empty score. The input is a string, and the text `'false'` isn't empty, so it counts as true in a condition. Finally, `::error::` only creates an annotation: without a nonzero exit code, the step succeeds.
+      options:
+        b: { en: "`value` reads the output of the step `measure`, which is set through `GITHUB_OUTPUT`. This change would leave the output empty even after the path is corrected." }
+        c: { en: "The default value of an action input is a string, with or without quotes in the YAML file. The value passed by the caller is a string too." }
+        e: { en: "This is already the default behavior. The key matters when a step fails, and this one never does." }
+    references:
+      - title: Metadata syntax reference
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+      - title: Evaluate expressions in workflows and actions
+        url: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions

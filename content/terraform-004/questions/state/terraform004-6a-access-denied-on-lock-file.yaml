@@ -1,0 +1,56 @@
+id: terraform004-6a-access-denied-on-lock-file
+objective: "6.1.2"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    A pipeline works with this backend. Its AWS role can list the bucket, and can read and write the object `network/prod.tfstate`.
+
+    ```text
+    terraform {
+      backend "s3" {
+        bucket = "example-terraform-state"
+        key    = "network/prod.tfstate"
+        region = "eu-west-1"
+      }
+    }
+    ```
+
+    The team adds `use_lockfile = true` and initializes the directory again. What else does the role need for the plans to work?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Permission to read and write items in a DynamoDB table with the key `LockID`
+    - id: b
+      text:
+        en: |-
+          Permission to delete the state object `network/prod.tfstate`
+    - id: c
+      text:
+        en: |-
+          Permission to change the versioning settings of the bucket `example-terraform-state`
+    - id: d
+      text:
+        en: |-
+          Permission to read, write and delete the object `network/prod.tfstate.tflock`
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      With `use_lockfile`, Terraform creates a lock object named after the state key with the suffix `.tflock`, and deletes it at the end of the operation. A role limited to the state object can't do this, so its policy must also cover the lock object.
+  options:
+    a:
+      en: |-
+        A table is only used by the deprecated method, with the `dynamodb_table` argument.
+    b:
+      en: |-
+        Terraform doesn't delete the state object of the default workspace. Only the lock object is deleted.
+    c:
+      en: |-
+        Terraform doesn't manage the versioning of the bucket, and locking doesn't depend on it.
+references:
+  - title: "Backend Type: s3 | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/backend/s3

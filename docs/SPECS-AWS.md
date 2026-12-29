@@ -43,7 +43,7 @@ Règle inchangée : une certification = des fichiers dans `content/<code>/`, jam
 
 **Correctifs du 23/11/2026 sur le contenu existant** : SAP-C03, chapitre 13 : Amazon Bedrock Agents présenté comme Bedrock Agents Classic fermé aux nouveaux clients (aucune question SAP, SAA, CLF, AIF, DVA, SOA, SCS ou DEA n'en faisait une bonne réponse, vérifié). SOA-C03, chapitre 11 : cinq filtres d'abonnement par groupe de journaux CloudWatch Logs (et non deux), d'après la page des quotas.
 
-**Certifications AWS écartées** : Advanced Networking – Specialty (ANS-C01, retirée le 31 décembre 2026), Machine Learning Engineer – Associate (MLA-C01 en cours de remplacement, MLA-C02 en bêta sans date), AI Business Strategist (bêta). À reprendre quand leur nouvelle version sera disponible.
+**Certifications AWS écartées** : Advanced Networking – Specialty (ANS-C01, retirée le 31 décembre 2026), AI Business Strategist (bêta). À reprendre quand leur nouvelle version sera disponible. **MLA-C02 (Machine Learning Engineer – Associate)**, d'abord écartée, est écrite depuis le 28/12/2026 dans `content/mla-c02/` : voir `docs/SPECS-CERTIFICATIONS-2027.md`.
 
 **Durée maximale d'une fonction Lambda** : la page des quotas Lambda indique 30 minutes (90 minutes pour certaines invocations de Lambda Managed Instances), la FAQ et la référence de l'API encore 15 minutes. Aucune question des quatre banques AWS ne dépend de cette valeur (scénarios d'au moins 2 heures) ; les cours donnent les deux valeurs. Détail : `factory/reports/F-lambda-timeout.md`.
 

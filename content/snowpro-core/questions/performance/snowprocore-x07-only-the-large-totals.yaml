@@ -1,0 +1,44 @@
+id: snowprocore-x07-only-the-large-totals
+objective: "4.2.5"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |
+    On an Enterprise account, a dashboard runs this slow query on one huge table all day:
+
+    ```sql
+    SELECT store, SUM(amount) AS total
+    FROM sales GROUP BY store
+    HAVING SUM(amount) > 10000;
+    ```
+
+    Its result must be fast and always include the latest rows. `CREATE MATERIALIZED VIEW` refuses this `SELECT`. What should the team create?
+body:
+  options:
+    - id: a
+      text: { en: "A secure materialized view with the same query, `HAVING` included" }
+    - id: b
+      text: { en: "A materialized view with `WHERE amount > 10000` in place of `HAVING`" }
+    - id: c
+      text: { en: "A standard view with the same query, `HAVING` included" }
+    - id: d
+      text: { en: "A materialized view of the totals, and a standard view to filter it" }
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |
+      A materialized view can't contain `HAVING`, but it can store `SUM(amount)` for each store. A standard view on top then keeps the totals above 10,000: it only filters rows that are already added up. Snowflake keeps the results of the materialized view current, so the latest sales are included.
+  options:
+    a:
+      en: |
+        `SECURE` hides the definition of the view. It doesn't remove the limits on the query, so `HAVING` is still refused.
+    b:
+      en: |
+        This filter applies to each sale, before the sum. The small sales would be missing from the totals, so the result would be different.
+    c:
+      en: |
+        A standard view accepts this query and is always current, but it stores no result: each refresh of the dashboard would add up the huge table again.
+references:
+  - title: "Working with Materialized Views"
+    url: https://docs.snowflake.com/en/user-guide/views-materialized

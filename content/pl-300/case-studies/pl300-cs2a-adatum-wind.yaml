@@ -1,0 +1,123 @@
+id: pl300-cs2a-adatum-wind
+status: draft
+title:
+  en: Adatum Wind
+  fr: Adatum Wind
+tabs:
+  - key: overview
+    title:
+      en: Overview
+      fr: Vue d'ensemble
+    body:
+      en: |-
+        Adatum Wind operates 14 wind farms with 220 turbines in northern Europe. The farms are divided into three regions: North, Central and South. In each region, a duty team of five engineers monitors the turbines.
+
+        Two analysts are building a semantic model named **WindOutput** and a report named **Turbine Performance**.
+
+        All the users have a Power BI Pro license. Adatum Wind doesn't plan to buy a capacity or other licenses.
+      fr: |-
+        Adatum Wind exploite 14 parcs éoliens et 220 éoliennes en Europe du Nord. Les parcs sont répartis en trois régions : North, Central et South. Dans chaque région, une équipe d'astreinte de cinq ingénieurs surveille les éoliennes.
+
+        Deux analystes créent un modèle sémantique nommé **WindOutput** et un rapport nommé **Turbine Performance**.
+
+        Tous les utilisateurs disposent d'une licence Power BI Pro. Adatum Wind ne prévoit d'acheter ni capacité ni autres licences.
+  - key: existing
+    title:
+      en: Existing environment
+      fr: Environnement existant
+    body:
+      en: |-
+        **Production files**
+
+        A supplier stores the production data in Azure Data Lake Storage Gen2. There is one CSV file for each farm and month, and the file of the current month is replaced every night. The name of a file contains the code of the farm, then the year and the month, for example `FARM07_2026-11.csv`.
+
+        A file contains one row for each turbine and hour, in Coordinated Universal Time (UTC), with these columns: Day, Hour, TurbineNo, EnergyMWh and WindSpeed.
+
+        - The turbines are numbered from 1 in each farm. The farm and the month don't appear in the columns.
+        - EnergyMWh is the energy produced during the hour. It comes from the electricity meter, which has never failed.
+        - WindSpeed is the average wind speed of the hour in meters per second, with one decimal. When the wind sensor of a turbine fails, the file contains `-999` for the hour.
+
+        In Power Query, the analysts combined the files into a query named **Combined**. They kept the **Source.Name** column, which contains the name of the file.
+
+        **Semantic model**
+
+        WindOutput uses the Import storage mode. All the relationships are one-to-many, with the Single cross-filter direction. Turbine and Date filter Production.
+
+        | Table | Rows | Columns |
+        | --- | --- | --- |
+        | **Production** | One per turbine and hour | TurbineKey, Date, Hour, EnergyMWh, WindSpeed |
+        | **Turbine** | One per turbine | TurbineKey, FarmCode, Region, TurbineModel, RatedMW |
+        | **Date** | One per day, from January 1, 2024 to the last full day of data | Date, Month, Year |
+
+        - RatedMW is the rated power of the turbine. It ranges from 2 to 6.
+        - The 220 turbines have been in service since 2023, and Production has no missing row.
+
+        **Workspace**
+
+        WindOutput and Turbine Performance are published to a workspace on shared capacity. WindOutput has a single scheduled refresh, every night. It ends between 03:00 and 05:00 UTC. No security role is defined.
+
+        The first page of the report, **Overview**, contains a **Region** slicer. No region is selected in the published report.
+      fr: |-
+        **Fichiers de production**
+
+        Un fournisseur dépose les données de production dans Azure Data Lake Storage Gen2. Il y a un fichier CSV par parc et par mois, et le fichier du mois en cours est remplacé chaque nuit. Le nom d'un fichier contient le code du parc, puis l'année et le mois, par exemple `FARM07_2026-11.csv`.
+
+        Un fichier contient une ligne par éolienne et par heure, en temps universel coordonné (UTC), avec les colonnes suivantes : Day, Hour, TurbineNo, EnergyMWh et WindSpeed.
+
+        - Les éoliennes sont numérotées à partir de 1 dans chaque parc. Le parc et le mois ne figurent pas dans les colonnes.
+        - EnergyMWh est l'énergie produite pendant l'heure. Elle provient du compteur électrique, qui n'a jamais eu de panne.
+        - WindSpeed est la vitesse moyenne du vent pendant l'heure, en mètres par seconde, avec une décimale. Quand le capteur de vent d'une éolienne est en panne, le fichier contient `-999` pour l'heure concernée.
+
+        Dans Power Query, les analystes ont combiné les fichiers dans une requête nommée **Combined**. Ils ont conservé la colonne **Source.Name**, qui contient le nom du fichier.
+
+        **Modèle sémantique**
+
+        WindOutput utilise le mode de stockage Import. Toutes les relations sont de type un-à-plusieurs, avec la direction du filtrage croisé À sens unique (Single). Turbine et Date filtrent Production.
+
+        | Table | Lignes | Colonnes |
+        | --- | --- | --- |
+        | **Production** | Une par éolienne et par heure | TurbineKey, Date, Hour, EnergyMWh, WindSpeed |
+        | **Turbine** | Une par éolienne | TurbineKey, FarmCode, Region, TurbineModel, RatedMW |
+        | **Date** | Une par jour, du 1er janvier 2024 au dernier jour complet de données | Date, Month, Year |
+
+        - RatedMW est la puissance nominale de l'éolienne. Elle va de 2 à 6.
+        - Les 220 éoliennes sont en service depuis 2023, et il ne manque aucune ligne dans Production.
+
+        **Espace de travail**
+
+        WindOutput et Turbine Performance sont publiés dans un espace de travail sur une capacité partagée. WindOutput a une seule actualisation planifiée, chaque nuit. Elle se termine entre 03:00 et 05:00 UTC. Aucun rôle de sécurité n'est défini.
+
+        La première page du rapport, **Overview**, contient un segment (slicer) **Region**. Aucune région n'est sélectionnée dans le rapport publié.
+  - key: requirements
+    title:
+      en: Requirements
+      fr: Exigences
+    body:
+      en: |-
+        **Data**
+
+        1. Each row of Production must be linked to its farm and its month.
+        2. The total energy must include all the hours, even when a wind sensor has failed. The average wind speed must be calculated from the valid measurements only.
+
+        **Calculations**
+
+        3. A measure named **Capacity Factor** must divide the energy produced by the energy that the turbines would have produced at their rated power during all the hours of the period. For a farm, a region or a turbine model, a 6 MW turbine must have more weight than a 2 MW turbine.
+
+        **Reports and distribution**
+
+        4. A line chart must show the power curve of each turbine model: the average energy per hour for each range of wind speed, such as 7 to 8 meters per second. All the ranges must have a width of 1 meter per second. New data must be classified without any manual work.
+        5. Every day, each duty team must receive an email with an image of the Overview page filtered on its region. The image must show the data of the last nightly refresh, and the email must arrive as early as possible.
+      fr: |-
+        **Données**
+
+        1. Chaque ligne de Production doit être rattachée à son parc et à son mois.
+        2. L'énergie totale doit inclure toutes les heures, même quand un capteur de vent était en panne. La vitesse moyenne du vent doit être calculée à partir des seules mesures valides.
+
+        **Calculs**
+
+        3. Une mesure nommée **Capacity Factor** (facteur de charge) doit diviser l'énergie produite par l'énergie que les éoliennes auraient produite à leur puissance nominale pendant toutes les heures de la période. Pour un parc, une région ou un modèle d'éolienne, une éolienne de 6 MW doit avoir plus de poids qu'une éolienne de 2 MW.
+
+        **Rapports et distribution**
+
+        4. Un graphique en courbes doit montrer la courbe de puissance de chaque modèle d'éolienne : l'énergie moyenne par heure pour chaque plage de vitesse du vent, par exemple de 7 à 8 mètres par seconde. Toutes les plages doivent avoir une largeur de 1 mètre par seconde. Les nouvelles données doivent être classées sans travail manuel.
+        5. Chaque jour, chaque équipe d'astreinte doit recevoir un e-mail avec une image de la page Overview filtrée sur sa région. L'image doit montrer les données de la dernière actualisation nocturne, et l'e-mail doit arriver le plus tôt possible.

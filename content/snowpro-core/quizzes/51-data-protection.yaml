@@ -1,0 +1,345 @@
+chapter: 51-data-protection
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-51-01
+    objective: "5.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The role `ENG` can create tables in the schema `LAB.WORK`. It also has `USAGE` on the database `SALES` and on its schema `PROD`, but no privilege on the tables. It must run this statement:
+
+        ```sql
+        CREATE TABLE lab.work.orders_test CLONE sales.prod.orders;
+        ```
+
+        What is the lowest privilege on `ORDERS` that allows it?
+    body:
+      options:
+        - { id: a, text: "`REFERENCES`" }
+        - { id: b, text: "`OWNERSHIP`" }
+        - { id: c, text: "`SELECT`" }
+        - { id: d, text: "`INSERT`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A role that can read a table can clone it: `SELECT` on the source is the privilege required. The role also needs access to the database and schema of the source, and the right to create a table in the target schema, which it already has.
+      options:
+        a: { en: "`REFERENCES` lets a role name the table in a foreign key and see its structure. It gives no access to the rows." }
+        b: { en: "`OWNERSHIP` is required to clone a pipe, a stream or a task. For a table, it is more than the statement needs." }
+        d: { en: "`INSERT` lets the role add rows to `ORDERS`. The clone only reads the source, and writes nothing to it." }
+    references:
+      - title: "CREATE <object> ... CLONE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-clone
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-51-02
+    objective: "5.1.4"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        The permanent table `ORDERS` has a Time Travel retention of 1 day. Its backup set, `ORDERS_BK`, contains a backup of 1 December. On 20 December, an analyst needs to read three rows as they were in this backup. `ORDERS` must not change.
+
+        What should the administrator do?
+    body:
+      options:
+        - { id: a, text: { en: "Query `ORDERS` with the `AT` clause" } }
+        - { id: b, text: { en: "Clone the backup set `ORDERS_BK`" } }
+        - { id: c, text: { en: "Open a case with Snowflake Support" } }
+        - { id: d, text: { en: "Create a new table from the backup" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A backup is used by restoring it as a new object: `CREATE TABLE ... FROM BACKUP SET ... IDENTIFIER ...`. The analyst can then query this new table, and `ORDERS` stays as it is.
+      options:
+        a: { en: "`AT` reads the history of the table, which goes back 1 day here. This would work for a state of a few hours ago." }
+        b: { en: "Tables, schemas and databases can be cloned, but a backup set can't." }
+        c: { en: "Support can recover data that is in Fail-safe. For this table, a row leaves Fail-safe 8 days after its change, and the backup doesn't need Support." }
+    references:
+      - title: "Backups for disaster recovery and immutable storage"
+        url: https://docs.snowflake.com/en/user-guide/backups
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-51-03
+    objective: "5.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        On an Enterprise account, rows were deleted by mistake from four tables. There is no clone and no backup.
+
+        | Table | Type | Time Travel retention | Rows deleted |
+        | --- | --- | --- | --- |
+        | `SALES` | Permanent | 30 days | 12 days ago |
+        | `STOCK` | Permanent | 1 day | 5 days ago |
+        | `VISITS` | Permanent | 1 day | 10 days ago |
+        | `LINES` | Transient | 1 day | 5 days ago |
+
+        For which table is a request to Snowflake Support the last chance to get the rows back?
+    body:
+      options:
+        - { id: a, text: "`SALES`" }
+        - { id: b, text: "`STOCK`" }
+        - { id: c, text: "`VISITS`" }
+        - { id: d, text: "`LINES`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          The rows of `STOCK` spent 1 day in Time Travel, then entered Fail-safe for 7 days. On day 5 they are still there, but only Snowflake can recover them, without a guarantee.
+      options:
+        a: { en: "The rows are still in Time Travel until day 30, so the team can restore them itself in SQL." }
+        c: { en: "Time Travel and Fail-safe last 8 days in total for this table. On day 10, the rows no longer exist." }
+        d: { en: "A transient table has no Fail-safe. Its rows disappeared after 1 day of Time Travel." }
+    references:
+      - title: "Understanding and viewing Fail-safe"
+        url: https://docs.snowflake.com/en/user-guide/data-failsafe
+      - title: "Storage costs for Time Travel and Fail-safe"
+        url: https://docs.snowflake.com/en/user-guide/data-cdp-storage-costs
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-51-04
+    objective: "5.1.5"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        A company has two Enterprise edition accounts, in two regions. A replication group must give the second account a read-only copy of what the first one contains. The team has listed four requirements for this group.
+
+        Which one can't be met without a higher edition?
+    body:
+      options:
+        - { id: a, text: { en: "Copy the custom roles" } }
+        - { id: b, text: { en: "Copy two databases together" } }
+        - { id: c, text: { en: "Copy a share created by the company" } }
+        - { id: d, text: { en: "Refresh the copy every 10 minutes" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          In every edition, a replication group can copy databases and shares. The other objects of an account, such as roles, users and warehouses, can be replicated only from Business Critical edition.
+      options:
+        b: { en: "A group can contain several databases in any edition. They are then refreshed to the same point in time." }
+        c: { en: "Shares that the account provides can be replicated in every edition. Shares received from a provider can't be replicated in any." }
+        d: { en: "The schedule is an option of the group, `REPLICATION_SCHEDULE`, and doesn't depend on a higher edition. Frequent refreshes can cost more." }
+    references:
+      - title: "Introduction to replication and failover across multiple accounts"
+        url: https://docs.snowflake.com/en/user-guide/account-replication-intro
+      - title: "CREATE REPLICATION GROUP"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-replication-group
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-51-05
+    objective: "5.1.1"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        This morning, the schema `EU` was dropped by mistake, with 40 tables. An hour later, a script created a new schema named `EU`, without any table. Nobody needs this new schema. The Time Travel retention is 1 day everywhere.
+
+        The team is going to run `UNDROP SCHEMA eu;` to get the 40 tables back. Which statement should it run just before?
+    body:
+      options:
+        - { id: a, text: "`DROP SCHEMA eu;`" }
+        - { id: b, text: "`CREATE SCHEMA eu_copy CLONE eu;`" }
+        - { id: c, text: "`ALTER SCHEMA eu SET DATA_RETENTION_TIME_IN_DAYS = 0;`" }
+        - { id: d, text: "`ALTER SCHEMA eu RENAME TO eu_empty;`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `UNDROP` fails while another schema has the same name. Once the new schema is renamed, the name `EU` is free, and the only dropped schema with this name is the one with the 40 tables.
+      options:
+        a: { en: "This also frees the name, but `UNDROP SCHEMA eu` restores the version dropped last. That would now be the empty schema." }
+        b: { en: "The clone copies the empty schema under another name. `EU` still exists, so `UNDROP` returns an error." }
+        c: { en: "This turns Time Travel off for the new schema, not for the dropped one. The name `EU` is still taken, so `UNDROP` returns an error." }
+    references:
+      - title: "Understanding & using Time Travel"
+        url: https://docs.snowflake.com/en/user-guide/data-time-travel
+      - title: "UNDROP SCHEMA"
+        url: https://docs.snowflake.com/en/sql-reference/sql/undrop-schema
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-51-06
+    objective: "5.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The database `CRM`, with a Time Travel retention of 1 day, was dropped 20 days ago. An administrator restores it from a backup set of the database. The backup was taken the evening before the drop, when `CRM` contained the five items below. The roles of the account haven't changed since.
+
+        Which two must the team create again after the restore? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "A task that ran every hour" } }
+        - { id: b, text: { en: "A stream on a permanent table" } }
+        - { id: c, text: { en: "A secure view on two permanent tables" } }
+        - { id: d, text: { en: "The `SELECT` grants on the permanent tables" } }
+        - { id: e, text: { en: "A named external stage" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The backup of a database leaves out streams, stages and pipes. This differs from a clone of the database, which includes streams and external stages. The team must therefore create the stream and the stage again.
+      options:
+        a: { en: "Tasks are part of the backup. After the restore, the task exists but is suspended: it has to be resumed, not created." }
+        c: { en: "Views, secure or not, are part of the backup. Materialized views aren't." }
+        d: { en: "Grants are part of the backup, and the roles still exist. The roles themselves are account objects, which no backup contains." }
+    references:
+      - title: "Backups for disaster recovery and immutable storage"
+        url: https://docs.snowflake.com/en/user-guide/backups
+      - title: "Cloning considerations"
+        url: https://docs.snowflake.com/en/user-guide/object-clone
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-51-07
+    objective: "5.1.1"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        The table `ORDERS` has a Time Travel retention of 2 days. At 09:00, the statement `q1`, an `UPDATE` without a `WHERE` clause, set the column `STATUS` to `SENT` in all the rows. Since then, loads have added new orders, and other statements have corrected the column `AMOUNT` of old ones. These later changes are right, and no statement has modified `STATUS` again.
+
+        It is now 15:00. What should the team do to repair `ORDERS`?
+    body:
+      options:
+        - { id: a, text: { en: "Update `STATUS` with the values of `ORDERS` `BEFORE` `q1`, joined on the order ID" } }
+        - { id: b, text: { en: "Update `STATUS` with the values of `ORDERS` `AT` `q1`, joined on the order ID" } }
+        - { id: c, text: { en: "Replace `ORDERS` with a clone of `ORDERS` `BEFORE` `q1`, under the same name" } }
+        - { id: d, text: { en: "Replace `ORDERS` with a clone of `ORDERS` `AT` `q1`, under the same name" } }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          `BEFORE (STATEMENT => 'q1')` gives the table as it was just before the wrong `UPDATE`, with the right values of `STATUS`. Copying back this column alone repairs the old orders. The new orders have no match in the past version, so they stay as they are, and the corrections of `AMOUNT` are kept.
+      options:
+        b: { en: "`AT` includes the changes made by the statement, so every `STATUS` read this way is already `SENT`." }
+        c: { en: "This is a good repair when nothing else has changed since. Here, it would lose the new orders and the corrections of `AMOUNT`." }
+        d: { en: "`AT` includes the wrong `UPDATE`, and the clone would also lose the changes made after 09:00." }
+    references:
+      - title: "AT | BEFORE"
+        url: https://docs.snowflake.com/en/sql-reference/constructs/at-before
+      - title: "UPDATE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/update
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-51-08
+    objective: "5.1.3"
+    difficulty: 3
+    status: draft
+    type: single
+    shuffle: false
+    stem:
+      en: |
+        The permanent table `SALES` holds 500 GB and has a Time Travel retention of 1 day.
+
+        - In January, an engineer creates the permanent table `SALES_JAN` as a clone of `SALES`. This clone never changes.
+        - In February, one `UPDATE` rewrites micro-partitions that hold 200 GB of `SALES`. Its size stays at 500 GB.
+        - On 1 May, `SALES` is dropped.
+
+        No other change is made, and there is no backup. About how much storage is still billed for these two tables on 1 June?
+    body:
+      options:
+        - { id: a, text: "200 GB" }
+        - { id: b, text: "300 GB" }
+        - { id: c, text: "500 GB" }
+        - { id: d, text: "700 GB" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          `SALES_JAN` still points to all the micro-partitions that `SALES` had in January: the 300 GB that both tables shared, and the 200 GB that `SALES` replaced in February. They stay billed as long as the clone uses them. Only the 200 GB written in February belonged to `SALES` alone, and they left Fail-safe 8 days after the drop.
+      options:
+        a: { en: "This counts only the micro-partitions replaced in February. The 300 GB that were shared are also kept for the clone after the drop." }
+        b: { en: "This counts only the part that was still shared on 1 May. The clone also uses the old version of the 200 GB rewritten in February." }
+        d: { en: "This is the total before the drop: 500 GB for the clone, plus 200 GB that only `SALES` used. These 200 GB have since left Time Travel and Fail-safe." }
+    references:
+      - title: "Data storage considerations"
+        url: https://docs.snowflake.com/en/user-guide/tables-storage-considerations
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-51-09
+    objective: "5.1.5"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        A company with Business Critical accounts in Ireland and Paris has two failover groups. `FG_SALES` copies the database `SALES` to Paris every 10 minutes, and `FG_STOCK` copies the database `STOCK` every 30 minutes. The applications use the URL of a connection that has a secondary in Paris.
+
+        In Ireland, a product is always added to `STOCK` before its first order in `SALES`. After a failover test, the team notes two problems in Paris:
+
+        - some orders refer to products that `STOCK` doesn't contain;
+        - the applications reach the account, but their users don't exist there.
+
+        Which two changes solve these problems for the next failover? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Refresh `FG_STOCK` every 10 minutes" } }
+        - { id: b, text: { en: "Move `STOCK` to the group `FG_SALES`" } }
+        - { id: c, text: { en: "Promote `FG_STOCK` before `FG_SALES`" } }
+        - { id: d, text: { en: "Promote the connection before the groups" } }
+        - { id: e, text: { en: "Add `USERS` and `ROLES` to one of the groups" } }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The objects of one group are copied as they were at the same point in time, so an order arrives in Paris with its product when both databases are in the same group. Users and roles are account objects: a group copies them only if its object types include them, which Business Critical edition allows.
+      options:
+        a: { en: "The gap would be smaller, but each group would still have its own refreshes. `SALES` could still be copied from a later moment than `STOCK`." }
+        c: { en: "A promotion makes the copies writable. It doesn't bring the products that the last refresh of `FG_STOCK` didn't contain." }
+        d: { en: "The connection decides which account the applications reach, and they already reach Paris. It doesn't create users." }
+    references:
+      - title: "Introduction to replication and failover across multiple accounts"
+        url: https://docs.snowflake.com/en/user-guide/account-replication-intro
+      - title: "ALTER FAILOVER GROUP"
+        url: https://docs.snowflake.com/en/sql-reference/sql/alter-failover-group
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-51-10
+    objective: "5.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The permanent table `STATE` holds 100 GB and has a Time Travel retention of 1 day. Jobs rewrite all its rows ten times a day, so its history takes about 8 TB. The team wants to:
+
+        - bring the history of `STATE` and of its copies below 2 TB in total;
+        - have a copy of `STATE` made each night, in `STATE_COPY`, and protected by Fail-safe.
+
+        The jobs can't be changed. Which two actions, taken together, meet both needs? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - { id: a, text: { en: "Set the retention of `STATE` to 0 days, and keep it permanent" } }
+        - { id: b, text: { en: "Recreate `STATE` as a transient table, with a retention of 0 days" } }
+        - { id: c, text: { en: "Each night: `CREATE OR REPLACE TABLE state_copy CLONE state;`" } }
+        - { id: d, text: { en: "Each night: `CREATE OR REPLACE TABLE state_copy AS SELECT * FROM state;`" } }
+        - { id: e, text: { en: "Each night: `CREATE OR REPLACE TRANSIENT TABLE state_copy CLONE state;`" } }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          Most of the 8 TB is Fail-safe: 1 TB a day for 7 days. Only a transient table avoids it, and with 0 days of retention `STATE` keeps almost no history. The nightly copy must be permanent to have Fail-safe, and a permanent table can't be a clone of a transient one, so the rows have to be copied. Each replaced copy stays 1 day in Time Travel and 7 days in Fail-safe: 8 times 100 GB, or about 0.8 TB.
+      options:
+        a: { en: "This removes 1 TB of Time Travel. A permanent table keeps its 7 days of Fail-safe, so about 7 TB remain." }
+        c: { en: "This works if `STATE` stays permanent, but then its Fail-safe exceeds 2 TB. Once `STATE` is transient, it can be cloned only to a transient or temporary table." }
+        e: { en: "This clone is possible in both cases, but a transient copy has no Fail-safe." }
+    references:
+      - title: "Data storage considerations"
+        url: https://docs.snowflake.com/en/user-guide/tables-storage-considerations
+      - title: "Working with Temporary and Transient Tables"
+        url: https://docs.snowflake.com/en/user-guide/tables-temp-transient

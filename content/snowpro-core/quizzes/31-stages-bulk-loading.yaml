@@ -1,0 +1,360 @@
+chapter: 31-stages-bulk-loading
+questions:
+  # ------------------------------------------------------------------ 1
+  - id: snowprocore-qz-31-01
+    objective: "3.1.1"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Three CSV files are in a named internal stage. The engineer who prepares their load wants to open them in the text editor of a laptop, where Snowflake CLI is installed.
+
+        Which command brings the files to the laptop?
+    body:
+      options:
+        - { id: a, text: "`PUT`" }
+        - { id: b, text: "`GET`" }
+        - { id: c, text: "`LIST`" }
+        - { id: d, text: "`COPY INTO`" }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `GET` downloads files from an internal stage to a folder of the client machine. It must run in a client that can reach the local disk, such as Snowflake CLI. For an external stage, the engineer would use the tools of the cloud provider.
+      options:
+        a: { en: "`PUT` goes the other way: it uploads files from the laptop to an internal stage." }
+        c: { en: "`LIST` shows the names, sizes and dates of the files in a stage. It doesn't transfer their content." }
+        d: { en: "`COPY INTO` moves data between a stage and a table, in both directions. It writes nothing on the laptop." }
+    references:
+      - title: "GET"
+        url: https://docs.snowflake.com/en/sql-reference/sql/get
+      - title: "PUT"
+        url: https://docs.snowflake.com/en/sql-reference/sql/put
+
+  # ------------------------------------------------------------------ 2
+  - id: snowprocore-qz-31-02
+    objective: "3.1.3"
+    difficulty: 1
+    status: draft
+    type: single
+    stem:
+      en: |
+        Every night, an application exports its data as a single 40 GB file, compressed with gzip. The `COPY INTO` statement that loads this file takes three hours on a Medium warehouse that does nothing else.
+
+        Which change can shorten the `COPY INTO` statement the most?
+    body:
+      options:
+        - { id: a, text: { en: "Run the statement on a 2X-Large warehouse" } }
+        - { id: b, text: { en: "Allow a second cluster in the warehouse" } }
+        - { id: c, text: { en: "Raise the `PARALLEL` value of the upload" } }
+        - { id: d, text: { en: "Export the data as 200 files of 200 MB" } }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          A load can't run more operations in parallel than there are files. With a single compressed file, most of the warehouse waits; with 200 files, the work is spread over its resources. 200 MB is also inside the recommended range of 100 to 250 MB, compressed.
+      options:
+        a: { en: "A larger warehouse can process more files at the same time. Here there is only one, so the additional resources stay idle." }
+        b: { en: "More clusters help when many statements wait for the same warehouse. Here, one statement runs alone." }
+        c: { en: "`PARALLEL` sets the number of threads that `PUT` uses to upload files. It can shorten the upload, not the load into the table." }
+    references:
+      - title: "Preparing your data files"
+        url: https://docs.snowflake.com/en/user-guide/data-load-considerations-prepare
+
+  # ------------------------------------------------------------------ 3
+  - id: snowprocore-qz-31-03
+    objective: "3.1.4"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        The column `NOTE` of a table is a `VARCHAR(200)`. In a CSV file of 5,000 rows, some notes have 300 characters, and the load fails. The team wants the 5,000 rows in the table, and accepts that the long notes lose their end.
+
+        Which option should it add to the `COPY INTO` statement?
+    body:
+      options:
+        - { id: a, text: "`TRUNCATECOLUMNS = TRUE`" }
+        - { id: b, text: "`ENFORCE_LENGTH = TRUE`" }
+        - { id: c, text: "`ON_ERROR = CONTINUE`" }
+        - { id: d, text: "`SIZE_LIMIT = 200`" }
+    answer: { optionId: a }
+    explanation:
+      correct:
+        en: |
+          With `TRUNCATECOLUMNS = TRUE`, a string that is longer than its column is cut to the length of the column, and the row is loaded. The default is `FALSE`: such a string is an error. `ENFORCE_LENGTH = FALSE` has the same effect.
+      options:
+        b: { en: "This option has the opposite logic: `TRUE` is its default, and it makes a string that is too long an error. The load would still fail." }
+        c: { en: "The load would finish, but without the rows whose note is too long. It suits a team that accepts the loss of these rows." }
+        d: { en: "`SIZE_LIMIT` limits the amount of data that one statement loads, in bytes. It has no effect on the length of a value." }
+    references:
+      - title: "COPY INTO <table>"
+        url: https://docs.snowflake.com/en/sql-reference/sql/copy-into-table
+
+  # ------------------------------------------------------------------ 4
+  - id: snowprocore-qz-31-04
+    objective: "3.1.2"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An administrator has created the storage integration `S3_INT` with `ACCOUNTADMIN`. The role `BUILDER` must now create external stages that use it in the schema `SALES.RAW`. `BUILDER` already has `USAGE` on the database and the schema, and `CREATE STAGE` on the schema.
+
+        Which statement gives `BUILDER` what is missing, and no more?
+    body:
+      options:
+        - { id: a, text: "`GRANT CREATE INTEGRATION ON ACCOUNT TO ROLE builder;`" }
+        - { id: b, text: "`GRANT OWNERSHIP ON INTEGRATION s3_int TO ROLE builder;`" }
+        - { id: c, text: "`GRANT USAGE ON INTEGRATION s3_int TO ROLE builder;`" }
+        - { id: d, text: "`GRANT USAGE ON FUTURE STAGES IN SCHEMA sales.raw TO ROLE builder;`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A stage that refers to a storage integration can be created by a role that has `CREATE STAGE` on the schema and `USAGE` on the integration. `BUILDER` has the first privilege and lacks the second.
+      options:
+        a: { en: "This privilege lets a role create new integrations. It gives no right to use `S3_INT`, which already exists." }
+        b: { en: "The owner can use the integration, but can also change or drop it. This is more than `BUILDER` needs." }
+        d: { en: "This lets `BUILDER` load from stages that other roles will create in the schema. It doesn't let it refer to the integration in a stage of its own." }
+    references:
+      - title: "CREATE STAGE"
+        url: https://docs.snowflake.com/en/sql-reference/sql/create-stage
+      - title: "Option 1: Configure a Snowflake storage integration to access Amazon S3"
+        url: https://docs.snowflake.com/en/user-guide/data-load-s3-config-storage-integration
+
+  # ------------------------------------------------------------------ 5
+  - id: snowprocore-qz-31-05
+    objective: "3.1.7"
+    difficulty: 2
+    status: draft
+    type: single
+    stem:
+      en: |
+        An engineer uploaded Parquet files to the stage of the table `LANDING`, which the engineer's role owns. `PQ` is a file format of type Parquet. This query, meant to show the columns of the files, fails:
+
+        ```sql
+        SELECT * FROM TABLE(INFER_SCHEMA(
+          LOCATION => '@%landing/events/',
+          FILE_FORMAT => 'pq'));
+        ```
+
+        What should the engineer do?
+    body:
+      options:
+        - { id: a, text: { en: "Replace `'pq'` with `(TYPE = PARQUET)` in the query" } }
+        - { id: b, text: { en: "Upload the files to a named stage and query that stage" } }
+        - { id: c, text: { en: "Grant `READ` on the stage of `LANDING` to the role" } }
+        - { id: d, text: { en: "List the names of the files in the argument `FILES`" } }
+    answer: { optionId: b }
+    explanation:
+      correct:
+        en: |
+          `INFER_SCHEMA` reads files in a named stage, internal or external, or in the user stage. It doesn't support table stages, such as `@%landing`. The engineer could also use the user stage, `@~`.
+      options:
+        a: { en: "`FILE_FORMAT` expects the name of a file format, which the query already gives. A list of options isn't accepted here, unlike in `COPY INTO`." }
+        c: { en: "A table stage has no privileges that can be granted. Its access comes from the ownership of the table, which the role already has." }
+        d: { en: "`FILES` limits the files that the function reads in the location. The location would still be a table stage." }
+    references:
+      - title: "INFER_SCHEMA"
+        url: https://docs.snowflake.com/en/sql-reference/functions/infer_schema
+      - title: "Choosing an internal stage for local files"
+        url: https://docs.snowflake.com/en/user-guide/data-load-local-file-system-create-stage
+
+  # ------------------------------------------------------------------ 6
+  - id: snowprocore-qz-31-06
+    objective: "3.1.5"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Yesterday, this statement loaded the 12 files of a stage, but rejected some rows in three of them:
+
+        ```sql
+        COPY INTO orders FROM @order_stage ON_ERROR = CONTINUE;
+        ```
+
+        This morning, five new files arrived in the stage. They haven't been loaded. Before writing to the supplier, an engineer wants one list with every error of the 17 files, and no row may be loaded.
+
+        Which statement returns this list?
+    body:
+      options:
+        - { id: a, text: "`COPY INTO orders FROM @order_stage VALIDATION_MODE = RETURN_ERRORS;`" }
+        - { id: b, text: "`SELECT * FROM TABLE(VALIDATE(orders, JOB_ID => '<query ID of the load>'));`" }
+        - { id: c, text: "`COPY INTO orders FROM @order_stage ON_ERROR = CONTINUE RETURN_FAILED_ONLY = TRUE;`" }
+        - { id: d, text: "`COPY INTO orders FROM @order_stage VALIDATION_MODE = RETURN_ALL_ERRORS;`" }
+    answer: { optionId: d }
+    explanation:
+      correct:
+        en: |
+          `VALIDATION_MODE` checks files without loading them. Its value `RETURN_ALL_ERRORS` also covers files that an earlier load with `ON_ERROR = CONTINUE` loaded in part. The list therefore contains the errors of the three files of yesterday and those of the five new files.
+      options:
+        a: { en: "Nothing would be loaded, and the errors of the new files would appear. But the value documented for files that are already loaded in part is `RETURN_ALL_ERRORS`. `RETURN_ERRORS` suits a stage whose files have never been loaded." }
+        b: { en: "`VALIDATE` returns every error of the load of yesterday, but ignores the files added to the stage since then. It would be right for the first 12 files alone." }
+        c: { en: "This statement loads the valid rows of the new files, which isn't allowed here. It also reports one error per file at most." }
+    references:
+      - title: "COPY INTO <table>"
+        url: https://docs.snowflake.com/en/sql-reference/sql/copy-into-table
+      - title: "VALIDATE"
+        url: https://docs.snowflake.com/en/sql-reference/functions/validate
+
+  # ------------------------------------------------------------------ 7
+  - id: snowprocore-qz-31-07
+    objective: "3.1.7"
+    difficulty: 3
+    status: draft
+    type: single
+    stem:
+      en: |
+        Each night, the role `LOADER` fills four tables with new rows. Tonight, the Parquet files have an additional column, `channel`, for the first time. `STAGING` is a table filled earlier in the night, which already has this column.
+
+        | Table | `ENABLE_SCHEMA_EVOLUTION` | Privileges of `LOADER` | How the table is filled |
+        | --- | --- | --- | --- |
+        | `T1` | `TRUE` | `OWNERSHIP` | `COPY INTO` with a `SELECT` on `$1:id` and `$1:day` |
+        | `T2` | `FALSE` | `OWNERSHIP` | `COPY INTO` with `MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE` |
+        | `T3` | `TRUE` | `SELECT`, `INSERT`, `EVOLVE SCHEMA` | `COPY INTO` with `MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE` |
+        | `T4` | `TRUE` | `OWNERSHIP` | `INSERT` with a `SELECT` on `STAGING` |
+
+        Which table receives the column `CHANNEL` by itself?
+    body:
+      shuffle: false
+      options:
+        - { id: a, text: "`T1`" }
+        - { id: b, text: "`T2`" }
+        - { id: c, text: "`T3`" }
+        - { id: d, text: "`T4`" }
+    answer: { optionId: c }
+    explanation:
+      correct:
+        en: |
+          A load adds a column when three conditions are met: the table has `ENABLE_SCHEMA_EVOLUTION = TRUE`, the `COPY INTO` statement uses `MATCH_BY_COLUMN_NAME`, and the role has `EVOLVE SCHEMA` or `OWNERSHIP` on the table. `T3` meets all three: `EVOLVE SCHEMA` is enough, the role doesn't have to own the table.
+      options:
+        a: { en: "The table and the role are ready, but the statement loads what its `SELECT` names. Without `MATCH_BY_COLUMN_NAME`, nothing evolves." }
+        b: { en: "The statement and the role are ready, but evolution is off on the table. The values of `channel` are ignored." }
+        d: { en: "Schema evolution applies to loads from files. An `INSERT` can't trigger it, even when the parameter is on and the role owns the table." }
+    references:
+      - title: "Enable automatic table schema evolution"
+        url: https://docs.snowflake.com/en/user-guide/data-load-schema-evolution
+
+  # ------------------------------------------------------------------ 8
+  - id: snowprocore-qz-31-08
+    objective: "3.1.4"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        The internal stage `SHOPS` has a CSV file format and two folders, `2026/11/` and `2026/12/`. Each folder contains 2,400 files for France, `fr_0001.csv.gz` to `fr_2400.csv.gz`, and 900 files for Belgium, `be_0001.csv.gz` to `be_0900.csv.gz`. Nothing has been loaded yet. The table `SALES` has three columns, like the files.
+
+        Which two statements load the French files of December, all of them and no others? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "`COPY INTO sales FROM @shops PATTERN = '.*fr_[0-9]+[.]csv[.]gz';`" }
+        - id: b
+          text: { en: "`COPY INTO sales FROM @shops/2026/12/fr_;`" }
+        - id: c
+          text: { en: "`COPY INTO sales FROM @shops/2026/12/ FILES = (<the 2,400 names>);`" }
+        - id: d
+          text: { en: "`COPY INTO sales FROM @shops/2026/12/ PATTERN = '.*fr_[0-9]+[.]csv[.]gz';`" }
+        - id: e
+          text: { en: "`COPY INTO sales FROM (SELECT $1, $2, $3 FROM @shops/2026/12/ WHERE METADATA$FILENAME LIKE '%fr_%');`" }
+    answer: { optionIds: [b, d] }
+    explanation:
+      correct:
+        en: |
+          A path is a prefix, so it can end with the beginning of the file names: `2026/12/fr_` selects the French files of December. A path can also be combined with `PATTERN`: the path limits the load to December, and the expression keeps the names that contain `fr_` and a number.
+      options:
+        a: { en: "The expression is right, but the path is the whole stage. The French files of November would be loaded too." }
+        c: { en: "`FILES` accepts 1,000 names at most in one statement. This way works for a shorter list, or with several statements." }
+        e: { en: "A `SELECT` in a `COPY INTO` statement can read `METADATA$FILENAME`, but it can't filter with `WHERE`. The statement fails." }
+    references:
+      - title: "Loading data"
+        url: https://docs.snowflake.com/en/user-guide/data-load-considerations-load
+      - title: "Transform data during a load"
+        url: https://docs.snowflake.com/en/user-guide/data-load-transform
+
+  # ------------------------------------------------------------------ 9
+  - id: snowprocore-qz-31-09
+    objective: "3.1.2"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Ten stages use the storage integration `S3_INT`, whose external ID was generated by Snowflake. `STORAGE_ALLOWED_LOCATIONS` contains one bucket, `s3://shop-raw/`. The permissions policy of the AWS role names the same bucket and no other.
+
+        The owner of the ten stages must create another one on `s3://shop-returns/`, with the same integration and the same AWS role. Other roles will load from it. The ten stages must keep working without any change to them.
+
+        Which two actions are necessary before the new stage can be used? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Add `s3://shop-returns/` to the allowed locations with `ALTER STORAGE INTEGRATION`" }
+        - id: b
+          text: { en: "Create `S3_INT` again with both buckets with `CREATE OR REPLACE STORAGE INTEGRATION`" }
+        - id: c
+          text: { en: "Copy the external ID from `DESC INTEGRATION` to the trust policy of the AWS role" }
+        - id: d
+          text: { en: "Grant `USAGE` on `S3_INT` to the roles that will load files from the new stage" }
+        - id: e
+          text: { en: "Add the bucket `shop-returns` to the permissions policy of the AWS role" }
+    answer: { optionIds: [a, e] }
+    explanation:
+      correct:
+        en: |
+          Access is limited on both sides. In Snowflake, the address of a stage must be inside the allowed locations of its integration; `ALTER STORAGE INTEGRATION` changes them and leaves the integration linked to its stages. In AWS, the role must have permissions on the new bucket. One integration can serve stages on several buckets.
+      options:
+        b: { en: "The new integration would allow both buckets, but replacing it breaks the link with the ten stages and generates another external ID. The ten stages would stop working." }
+        c: { en: "This step is necessary when an integration is created, or created again. Here the identity and the external ID don't change, and the trust policy already contains them." }
+        d: { en: "A role that loads from a stage needs `USAGE` on the stage. The integration matters for the owner of the stage, who already uses it." }
+    references:
+      - title: "ALTER STORAGE INTEGRATION"
+        url: https://docs.snowflake.com/en/sql-reference/sql/alter-storage-integration
+      - title: "Option 1: Configure a Snowflake storage integration to access Amazon S3"
+        url: https://docs.snowflake.com/en/user-guide/data-load-s3-config-storage-integration
+
+  # ------------------------------------------------------------------ 10
+  - id: snowprocore-qz-31-10
+    objective: "3.1.6"
+    difficulty: 3
+    status: draft
+    type: multi
+    stem:
+      en: |
+        Today is 28 December 2026. The table `VISITS` received its first rows in January, and it has never been truncated or recreated. The folder `2026/03/` of its stage contains 300 files, staged in March and unchanged since then. In March, `COPY INTO` statements loaded some of them completely, and the others were never loaded. Nobody knows which.
+
+        The team wants to load the missing files without duplicating any row.
+
+        Which two steps should it take, one after the other? (Choose two.)
+    body:
+      choose: 2
+      options:
+        - id: a
+          text: { en: "Find the files loaded in March with the `COPY_HISTORY` table function of the Information Schema" }
+        - id: b
+          text: { en: "Find the files loaded in March with the `COPY_HISTORY` view of Account Usage" }
+        - id: c
+          text: { en: "Run `COPY INTO` on the folder with `LOAD_UNCERTAIN_FILES = TRUE`" }
+        - id: d
+          text: { en: "Run `COPY INTO` with the missing files in `FILES` and no other copy option" }
+        - id: e
+          text: { en: "Run `COPY INTO` with the missing files in `FILES` and `LOAD_UNCERTAIN_FILES = TRUE`" }
+    answer: { optionIds: [b, e] }
+    explanation:
+      correct:
+        en: |
+          The load metadata expires after 64 days, so `COPY INTO` can no longer tell the loaded files of March from the others: the 300 files have an uncertain status. The `COPY_HISTORY` view keeps one year of history and gives the names of the loaded files. The team can then name the others in `FILES`, with `LOAD_UNCERTAIN_FILES = TRUE` so that they aren't skipped. `FORCE = TRUE` on the same list would also load them.
+      options:
+        a: { en: "The table function covers the last 14 days. It would be right for loads of the past two weeks, not for those of March." }
+        c: { en: "This option loads every file whose status is uncertain. The files loaded in March have this status too, so their rows would be duplicated." }
+        d: { en: "The files are old, and the table received its first rows more than 64 days ago. Their status is uncertain, and by default `COPY INTO` skips them, even when `FILES` names them." }
+    references:
+      - title: "Loading data"
+        url: https://docs.snowflake.com/en/user-guide/data-load-considerations-load
+      - title: "COPY_HISTORY view"
+        url: https://docs.snowflake.com/en/sql-reference/account-usage/copy_history

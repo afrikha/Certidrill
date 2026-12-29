@@ -1,0 +1,69 @@
+id: terraform004-4c-postcondition-fails-state-content
+objective: "4.3.1"
+type: single
+difficulty: 3
+status: draft
+stem:
+  en: |-
+    Nothing has been deployed yet. An engineer runs `terraform apply` on this configuration and approves the plan.
+
+    ```text
+    resource "terraform_data" "network" {
+      input = "10.0.0.0/8"
+
+      lifecycle {
+        postcondition {
+          condition     = self.output == "10.1.0.0/16"
+          error_message = "Wrong range."
+        }
+      }
+    }
+
+    resource "terraform_data" "server" {
+      input = terraform_data.network.output
+    }
+
+    resource "terraform_data" "bucket" {
+      input = "logs"
+    }
+    ```
+
+    The value of `output` is known only after the creation. Which resources are in the state after this apply?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          None
+    - id: b
+      text:
+        en: |-
+          The bucket only
+    - id: c
+      text:
+        en: |-
+          The network and the bucket
+    - id: d
+      text:
+        en: |-
+          The network, the server and the bucket
+answer: { optionId: c }
+explanation:
+  correct:
+    en: |-
+      Terraform creates the network, records it in the state, then evaluates the postcondition. The failure prevents the creation of the server, which depends on the network. The bucket depends on neither, so Terraform creates it, although the run ends with an error.
+  options:
+    a:
+      en: |-
+        Terraform doesn't undo what it has created. The objects that exist stay in the state.
+    b:
+      en: |-
+        The network was created before its postcondition was evaluated. The failure doesn't remove it.
+    d:
+      en: |-
+        This would be the result with a `check` block, which only warns. A failed postcondition stops what depends on the object, here the server.
+references:
+  - title: "Validate your infrastructure in Terraform's configuration language | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/validate
+  - title: "resource block reference | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/block/resource

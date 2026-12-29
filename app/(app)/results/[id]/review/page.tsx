@@ -16,7 +16,7 @@ import { AnsweredQuestion } from "./answered-question";
 import { ReportForm } from "./report-form";
 import { withKeys } from "@/components/with-keys";
 import { sectionsForObjectives } from "@/lib/course/read";
-import { localizeDocsUrl, vendorOf, vendorOfUrl } from "@/lib/vendors";
+import { docsNameOf, localizeDocsUrl } from "@/lib/vendors";
 
 export const metadata = { title: "Correction" };
 export const dynamic = "force-dynamic";
@@ -177,7 +177,7 @@ export default async function CorrectionPage({ params, searchParams }: Readonly<
                 {i.references.map((ref) => (
                   <li key={ref.url}>
                     {/* The documentation in the language of the correction, named after its site (else the certification's vendor). */}
-                    <a href={localizeDocsUrl(ref.url, contentLocale)} target="_blank" rel="noreferrer" className="text-primary underline">{(vendorOfUrl(ref.url) ?? vendorOf(r.certification.vendor)).docsName} — {ref.title}</a>
+                    <a href={localizeDocsUrl(ref.url, contentLocale)} target="_blank" rel="noreferrer" className="text-primary underline">{docsNameOf(ref.url, r.certification.vendor)} — {ref.title}</a>
                   </li>
                 ))}
               </ul>

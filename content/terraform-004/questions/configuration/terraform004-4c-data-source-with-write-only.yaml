@@ -1,0 +1,65 @@
+id: terraform004-4c-data-source-with-write-only
+objective: "4.3.3"
+type: single
+difficulty: 2
+status: draft
+stem:
+  en: |-
+    A team replaced the ordinary argument `password` of its database with `password_wo`, to keep the password out of the state.
+
+    ```text
+    data "vault_kv_secret_v2" "db" {
+      mount = "secret"
+      name  = "orders/database"
+    }
+
+    resource "aws_db_instance" "orders" {
+      identifier          = "orders"
+      engine              = "postgres"
+      instance_class      = "db.t3.micro"
+      allocated_storage   = 20
+      username            = "app"
+      password_wo         = data.vault_kv_secret_v2.db.data["password"]
+      password_wo_version = 1
+    }
+    ```
+
+    After the apply, where does Terraform still record the password?
+body:
+  options:
+    - id: a
+      text:
+        en: |-
+          Nowhere: the write-only argument leaves no trace of it
+    - id: b
+      text:
+        en: |-
+          In the state, under the address of the database
+    - id: c
+      text:
+        en: |-
+          Nowhere: a value read from Vault is never written to a file
+    - id: d
+      text:
+        en: |-
+          In the state, under the address of the data source
+answer: { optionId: d }
+explanation:
+  correct:
+    en: |-
+      The state contains the result of each data source, in clear text, including secrets read from Vault. To leave no trace, both ends must avoid it: the secret has to be read with an `ephemeral` block, then passed to the write-only argument.
+  options:
+    a:
+      en: |-
+        This is true of the argument, not of the data source that supplies its value.
+    b:
+      en: |-
+        The value of a write-only argument isn't recorded. Only its version number is.
+    c:
+      en: |-
+        Vault protects the secret on its side. Terraform records what a data source reads, whatever its origin.
+references:
+  - title: "Vault: vault_kv_secret_v2 data source | Terraform Registry"
+    url: https://registry.terraform.io/providers/hashicorp/vault/latest/docs/data-sources/kv_secret_v2
+  - title: "Use temporary write-only arguments | Terraform | HashiCorp Developer"
+    url: https://developer.hashicorp.com/terraform/language/v1.12.x/manage-sensitive-data/write-only
