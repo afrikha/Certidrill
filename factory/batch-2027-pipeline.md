@@ -578,3 +578,5 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | gh900-x01: options only 23/33 (70 %); 44/44. gh900-x02: options only 22/33 (67 %); 42/43 (1 test error, 1 ambiguous settled by GitHub Docs) |
 | x tests | snowprocore-x01: options only 29/49 (59 %); 63/64, the disputed one confirmed word for word by the docs. snowprocore-x02: options only 32/46 (70 %); 60/60, 1 ambiguous |
 | G-snowpro-core-05 | 72 files, 0 problem(s). Types: single=55 multi=17 |
+| x tests | gh300-x01: options only 21/33 (64 %); 42/44, the 3 disputed confirmed by GitHub Docs. snowprocore-x04: options only 20/31 (65 %); 40/40 |
+| fix | snowprocore-x01-one-statement-in-each-request (same decision as 3b-one-statement-in-each-request) replaced by x01-only-the-first-rows |
