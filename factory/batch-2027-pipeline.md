@@ -648,3 +648,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cism-12 | 52 files, 0 problem(s). Types: single=52 |
 | x tests | cism-x13: options only 19/39 (49 %); 39/39 |
 | x tests | cism-x15: options only 24/56 (43 %); 56/56. cism-x12: 31/52 (60 %); 52/52 with one remark, stem of sixty-calls-to-suppliers clarified |
+| G-cism-14 | 55 files, 0 problem(s). Types: single=55 |
