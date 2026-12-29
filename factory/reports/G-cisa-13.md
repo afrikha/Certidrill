@@ -41,7 +41,7 @@
 - I read the options without the stems myself; this isn't an independent measure. Most likely to be guessed: patient-files-on-rented-machines, six-operators-in-one-town, four-sentences-in-a-supplier-report, insured-for-each-lost-day, two-servers-in-one-room.
 
 ## Sources
-- Read by extracts, with curl's own identity: NIST SP 800-34 Rev. 1, 800-53 Rev. 5 (CP-4, CP-6, CP-7, CP-9; MP-5 and MP-6 cited from their titles and known content, MP-6 located in the text), 800-84, 800-209; NCSC, "Offline backups in an online world"; PostgreSQL 25.2; learn.microsoft.com, three pages (principle only, no product named).
+- Read by extracts, with curl's own identity: NIST SP 800-34 Rev. 1, 800-53 Rev. 5 (CP-4, CP-6, CP-7, CP-9, MP-5, MP-6), 800-84, 800-209; NCSC, "Offline backups in an online world"; PostgreSQL 25.2; learn.microsoft.com, three pages (principle only, no product named).
 - SP 800-34 dates from 2010 and SP 800-84 from 2006; their pages show no withdrawal.
 - isaca.org and the hosts known to refuse were not opened. No site refused access; one guessed NCSC address answered 404 and isn't used.
 

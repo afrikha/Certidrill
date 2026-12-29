@@ -602,3 +602,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | cisa-x06: options only 31/48 (65 %); 48/48, none ambiguous |
 | x tests | cisa-x07: options only 35/64 (55 %); 64/64, none ambiguous |
 | G-cisa-11 | 39 files, 0 problem(s). Types: single=39 |
+| G-cisa-13 | 39 files, 0 problem(s). Types: single=39 |
