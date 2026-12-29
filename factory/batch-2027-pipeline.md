@@ -662,3 +662,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | cism-x17: options only 38/56 (68 %), 7 to revise; 56/56 |
 | G-pmp-03 | 60 files, 0 problem(s). Types: single=49 multi=7 dragdrop=4 |
 | x tests | pmp-x03: options only 26/49 (53 %); 60/60 with one remark, "free from week 20" replaced |
+| G-pmp-04 | 45 files, 0 problem(s). Types: single=37 multi=5 dragdrop=3 |
