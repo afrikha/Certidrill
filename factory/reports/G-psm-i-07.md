@@ -28,11 +28,14 @@ None. Each explanation names the section of the Guide that decides the answer.
 
 ## Answers that rest on judgement (to check in review)
 
-- `daily-inspector`: including a legal approval in the Definition of Done is deduced from "quality measures required for the product" (also in chapter 51). The two other lawful options are slower.
+- `daily-inspector`: the Guide allows the delivery from day eight, the law only after the approval. That the Scrum Guide does not lift a legal condition is common sense, not a sentence of the Guide.
 - `on-mondays`: a wait that comes from the users' wish is not a gate. The question does not say who decides to release.
-- `half-finished-pages`: removing the unfinished pages is deduced from "cannot be released".
-- `two-criteria-more`: the fault is that the criteria are not shared. The question does not decide whether a team alone may add criteria (inference listed in `C-psm-i-3.md`), but the explanation of option d relies on the word "minimum".
-- `in-our-heads`: rests on the word "formal"; the stem says that nothing was set down in any form.
+- `half-finished-pages`: a version that shows customers the unfinished pages of an item is read as a release of this item, which "cannot be released".
+- `two-criteria-more`: rests only on the rule for teams that share a product. It does not decide whether a team alone may add criteria (inference listed in `C-psm-i-3.md`).
+- `in-our-heads`: rests on the word "formal" and on "state of the Increment", applied to four invented answers.
+- `one-word-on-a-screen`: the definition itself asks less of a change that touches no function. That a definition may distinguish kinds of changes is deduced: the Guide sets no form or list.
+- `tested-elsewhere`: combines "thoroughly verified" with "verification" among the responsibilities of the Scrum Team. The delegation in the table concerns the creation of items, not their ordering.
+- `advice-service`: answering calls is read as operation of the service, which adds nothing to the prior Increments.
 - `slow-with-many-users`: "Done" although a quality measure is missing from the definition.
 
 ## Closest questions, with a different decision
@@ -45,7 +48,8 @@ None. Each explanation names the section of the Guide that decides the answer.
 
 ## Options read without the stem
 
-Own reading only, by the author: about half of the 23 four-option singles can still be found by someone who knows the Guide well, because their wrong options contradict it. Five questions were rewritten for this reason. A blind reading by another person remains useful.
+An independent reader who saw only the options found 21 of the 23 four-option singles (91 %) in the first version. The author's own estimate (about half) was wrong.
+Eight questions were then rewritten, with the same id, objective, type and difficulty: `in-our-heads`, `delivered-by-mistake`, `tested-elsewhere`, `two-criteria-more`, `one-word-on-a-screen`, `advice-service`, `half-finished-pages`, `daily-inspector`. Their options are now teams, items, versions, activities or moments, and the facts of the stem decide. They have not been read again by an independent reader. The 15 others have not been changed.
 
 ## Deviations
 
