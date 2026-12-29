@@ -42,7 +42,7 @@ one-team-four-actions (24 orders), two-failures-make-a-fraud (0.20 / 0.30 / 0.20
 - Restricted access to the risk register (chapter 23): the sources opened don't state it directly.
 
 ## Sources
-- Read by extracts, with curl's own identity: IR 8286 Rev. 1, 8286A Rev. 1, 8286B (update 1), 8286C Rev. 1; SP 800-39, 800-55 Vol. 1; the NCSC page on engaging with boards. SP 800-30 Rev. 1: landing page only, cited for likelihood and for dependent failures (twelve-of-fourteen-sites, two-failures-make-a-fraud, flooded-last-year): to be checked. References point to the landing pages; the point is in the PDF.
+- Read by extracts, with curl's own identity: IR 8286 Rev. 1, 8286A Rev. 1, 8286B (update 1), 8286C Rev. 1; SP 800-39, 800-30 Rev. 1, 800-55 Vol. 1; the NCSC page on engaging with boards. SP 800-30 supports a likelihood stated for a period and one event that uses several weaknesses, not the multiplication in two-failures-make-a-fraud, which is ordinary probability. References point to the landing pages; the point is in the PDF.
 - isaca.org and the refused hosts were not opened. No site refused access.
 
 ## Errors found elsewhere
