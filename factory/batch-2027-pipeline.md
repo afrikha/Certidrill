@@ -630,3 +630,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cism-03 | 53 files, 0 problem(s). Types: single=53 |
 | x tests | cism-x02: options only 35/56 (62 %); 56/56. cism-x04: options only 39/56 (70 %): 8 questions to revise; 56/56 |
 | G-cism-06 | 42 files, 0 problem(s). Types: single=42 |
+| x tests | cisa after revision: x16 options only 29/46 (63 %), 46/46; x17 32/56 (57 %), 56/56 |
