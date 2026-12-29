@@ -556,3 +556,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | retest of 27 clarified questions | 27/27 keys found; 4 still debated, one fact added to each stem |
 | quiz-snowpro-core tests | options only 50/107 (47 %); blind check 149/150, 0 ambiguous; snowprocore-qz-42-07 key confirmed by the docs (the scale factor applies to the whole warehouse) |
 | QZ-pmp-34 | 10 questions, 0 problem; quizzes complete 17/17; both tests launched |
+| quiz-cisa tests | options only 59/170 (35 %); blind check 170/170 keys found, 2 ambiguous, both stems clarified |
