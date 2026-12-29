@@ -657,3 +657,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-cism-17 | 56 files, 0 problem(s). Types: single=56 |
 | x tests | cism-x14: options only 34/55 (62 %), 55/55. cism-x16: 25/56 (45 %); 54/56, stems of account-on-the-rebuild-list and three-hundred-blocked-accounts clarified |
 | bank | cism 1510 written, 10 mock exams without repetition |
+| x tests | pmp-x01: options only 27/49 (55 %); 59/60, stem of silence-after-the-question clarified |
