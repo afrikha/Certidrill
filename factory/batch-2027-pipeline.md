@@ -711,3 +711,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | retest | 18 corrected pmp questions read again by a new reader: twenty-five-parts-in-stock had a second right answer, numbers changed and checked by script; 17/18 confirmed without remark |
 | G-psm-i-04 | 29 files, 0 problem(s). Types: single=24 multi=5 |
 | x tests | psmi-x03: options only 12/19 (63 %); 30/30 |
+| G-psm-i-05 | 26 files, 0 problem(s). Types: multi=4 single=22 |
