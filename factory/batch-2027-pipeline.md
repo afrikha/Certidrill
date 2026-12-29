@@ -658,3 +658,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | cism-x14: options only 34/55 (62 %), 55/55. cism-x16: 25/56 (45 %); 54/56, stems of account-on-the-rebuild-list and three-hundred-blocked-accounts clarified |
 | bank | cism 1510 written, 10 mock exams without repetition |
 | x tests | pmp-x01: options only 27/49 (55 %); 59/60, stem of silence-after-the-question clarified |
+| x tests | cism-x18: options only 21/42 (50 %), 42/42. pmp-x02: 17/37 (46 %), 41/45, four stems clarified (never-finish-anything, never-says-no, no-chat-on-three-days, steel-or-composite), to be read again |
