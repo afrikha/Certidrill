@@ -3,12 +3,12 @@
 ## Result
 - 44 `single` questions, English only, `status: draft`: 11 for each of 3.2.2, 3.2.3, 3.2.4 and 3.2.5. None missing.
 - Difficulty: 9 easy (20 %), 24 medium (55 %), 11 hard (25 %). Right answers: 11 for each position. The right answer is the longest option in 8 questions of 44.
-- `validate.ts` and `content:validate` with the prefix: 0 problem. `dups.py` at 0.6: no pair of this batch. At 0.25: pairs read one by one, same words but another decision.
+- `validate.ts` and `content:validate` with the prefix: 0 problem. `dups.py` at 0.6: no pair of this batch. At 0.25: the pairs down to about 0.30 were read, same words but another decision; the lower ones were not read one by one.
 - Three questions keep a fixed order (`shuffle: false`, ascending values or days): twenty-extra-staff-until-june, orders-typed-again-after-a-return, claims-still-open-after-three-months.
-- One stem has 71 words, question included (bank-changes-its-format-on-1-june); the others have 70 or fewer, tables and lists not counted.
+- Each stem has 70 words or fewer, question included, tables and lists not counted.
 
 ## Compared by meaning
-The bank (1,158 questions with the quizzes at the time) was read for 3.1.5, 3.2.1 and 2.2.3 too. Ideas dropped because the decision exists: code changed after its approval, search for installations outside the pipeline, differences explained by rounding, sales counted on another day, benefits without a starting value, old system still running, saving counted twice, independence of the reviewer. Closest pairs kept:
+The bank (1,158 questions with the quizzes at the time) was read for 3.1.5, 3.2.1 and 2.2.3 too, and searched by keyword for the rest. Ideas dropped because the decision exists: code changed after its approval, search for installations outside the pipeline, differences explained by rounding, sales counted on another day, benefits without a starting value, old system still running, saving counted twice, independence of the reviewer. Closest pairs kept:
 - expected-results-taken-from-the-program / 3b two-columns-typed-by-hand: there, results typed without a trace; here, expected results copied from the program.
 - orders-typed-again-after-a-return / 3b last-hour-to-go-back: there, hours of technical work; here, the volume of orders to type again.
 - calls-that-will-be-erased / 2b errors-never-measured: there, another source after the loss; here, the record to save before the launch.
