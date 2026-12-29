@@ -2,7 +2,7 @@
 
 ## Result
 - 56 `single` questions, English only, `status: draft`, prefix `cism-x09-`: 14 for each objective. None missing.
-- Difficulty: 12 easy, 28 medium, 16 hard (21 / 50 / 29 %), 3 / 7 / 4 in each objective. Right answers: 14 for each letter. The right option is strictly the longest in 4 questions, strictly the shortest in 13.
+- Difficulty: 12 easy, 28 medium, 16 hard (21 / 50 / 29 %), 3 / 7 / 4 in each objective. Right answers: 14 for each letter. The right option is strictly the longest in 4 questions, strictly the shortest in 18.
 - `validate.ts`: 0 problem. `dups.py` at 0.6: no pair. At 0.25, the pairs with `cism-x09-` were compared by meaning.
 
 ## Replaced while writing, because the decision already existed
@@ -14,7 +14,8 @@
 - `treasurer-away-in-august` / `cism-x08-two-weeks-of-payments`: a short absence that needs no replacement, against the choice of a person without conflicting duties.
 - `suitably-protected` / `cism-3c-adequate-security-clause`: how to word a requirement, against which one to choose first.
 - `card-numbers-have-gone` / `cism-2a-mixed-data-system`: controls withdrawn after a new rating, against the rating itself.
-- `drawings-of-forty-megabytes` / `cism-qz-13-05`: approved tool for a legitimate need, against a change of the standard.
+- `drawings-of-forty-megabytes` / `cism-3b-parameter-value-choice`: a limit whose reason has gone, against a value copied from another company.
+- `is-the-player-eighteen` / `cism-3a-retention-period`: a legal duty that prevails over the wish to collect less, against the period of a contract.
 
 ## Deduced results (calculated by script or by hand from the stem)
 - `keys-for-customers-abroad`: 130,000 / 95,000 / 390,000 by 2029.
@@ -31,7 +32,7 @@
 - `two-names-for-one-rule`: two classes with the same rules have no effect.
 - `one-patient-in-the-east`: SP 800-122 speaks of remaining details that identify a person; combining two districts is our example.
 - `price-of-the-third-filter`, `file-server-taken-over`: reasoning on layers. The NCSC design principles support the approach, not the figures.
-- `door-during-a-power-cut`: SP 800-53B accepts tailoring when a control could endanger people. No fire code is cited.
+- `door-during-a-power-cut`: SP 800-53B accepts tailoring when a control could endanger people. No fire code is cited; the needs of the rescuers are facts of the stem.
 - `messages-of-the-fire-brigade`: SP 800-53 has both "fail secure" and "fail in a known state according to the mission". The ratings in the stem decide.
 
 ## Second answer still close
@@ -46,9 +47,15 @@ An independent reader confirmed the 56 answers with the stems, but found 70 % of
 - Some ids now describe the first version. `back-to-the-thursday-copy` was corrected by the coordinator, not by this task.
 - Judgement: in `refused-four-thousand-times`, making the missing copy before improving the alerts is our order of priority; no page states it.
 
+## Third version, seven more questions (2026-12-29)
+After the second version, the 56 answers were confirmed with the stems, and 68 % were still found without (target: 65 % at most). Ids, objectives, difficulty and key letters kept. The new versions need a new check, with and without the stem.
+- Case reversed, new right answer: `door-during-a-power-cut` (unlocked on both sides, for the rescuers), `is-the-player-eighteen` (the law requires the copy), `six-copiers-for-four-years` (the office keeps the disks), `drawings-of-forty-megabytes` (raise a limit whose reason has gone), `always-the-next-cycle` (one reserved cycle for the old functions).
+- Same answer, wrong options replaced by good practices already in place: `open-since-eight`, `two-openings-and-a-move`.
+- `is-the-player-eighteen`: the duty to hold a copy for five years is a fact of the stem, not a real law.
+
 ## Not verified or left out
 - No law is named: legal obligations are facts of the stems. No EU article or deadline.
-- The options were read without the stems by the author only. This is not an independent measure. The easy questions remain the most guessable (`is-the-player-eighteen`).
+- The options were read without the stems by the author only. This is not an independent measure. The easy questions remain the most guessable (`results-on-12-march`, `boxes-in-the-basement`).
 - NIST documents were searched in the PDF files, not read whole. SP 800-60 Vol. 1 Rev. 1 (2008), 800-100 (2006), 800-122 (2010) and 800-128 (2011) are old and not marked withdrawn; only lasting principles are used.
 
 ## Errors found elsewhere
