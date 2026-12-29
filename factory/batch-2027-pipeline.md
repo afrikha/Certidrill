@@ -701,3 +701,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-pmp-21 | 43 files, 0 problem(s). Types: single=35 multi=5 dragdrop=3 |
 | G-pmp-22 | 45 files, 0 problem(s). Types: single=37 multi=5 dragdrop=3 |
 | G-psm-i-01 | 44 files, 0 problem(s). Types: multi=6 single=38 |
+| G-psm-i-02 | 23 files, 0 problem(s). Types: single=19 multi=4 |
