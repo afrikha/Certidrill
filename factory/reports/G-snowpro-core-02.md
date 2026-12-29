@@ -29,6 +29,10 @@ Some pages show a variable in place of a product name in their title. The titles
 - `three-new-wishes-for-an-agent`: Data to Chart is available by default today.
 - `prompts-that-stay-in-europe`: the list of regions of `AWS_EU` was read on 2026-12-29. London has its own value and isn't in it.
 
+## Closest pairs with the first series
+- `prompts-that-stay-in-europe` / `1d-requests-that-stay-at-home`: a continent instead of one region; `DISABLED` is a correct value in both.
+- `a-service-that-can-not-be-created` / `1d-notes-of-one-author`: both use `ATTRIBUTES`; here, a statement that fails and change tracking.
+
 ## Weakest options
 - `pairs-for-a-score`, `columns-to-group-the-sales-by`, `searches-that-use-the-index`: someone who knows the subject can sort the options without the stem.
 - No independent reader tested the batch without the stems.
