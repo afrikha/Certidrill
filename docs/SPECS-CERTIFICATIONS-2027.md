@@ -79,7 +79,7 @@ Deux relectures par un lecteur qui n'a pas le corrigé : la première avec les o
 | `snowpro-core` | 26 à 58 % | 93 % ou plus | 47 % | 149 / 150 |
 | `cism` | 30 à 61 % | 98 % ou plus | 45 % | 149 / 150 |
 | `cisa` | 23 à 57 % | 100 % | 35 % | 170 / 170, deux énoncés précisés |
-| `pmp` | 13 à 51 % | 97 % ou plus | @PMP |
+| `pmp` | 13 à 51 % | 97 % ou plus | 26 % | 169 / 170, corrigé recalculé et juste |
 
 Chaque écart a été tranché avec la documentation, ou l'énoncé a été précisé. Pour GitHub Actions, la part devinée reste haute : les bonnes réponses sont des syntaxes et des réglages réels, que le lecteur connaît sans l'énoncé.
 

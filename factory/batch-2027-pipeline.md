@@ -557,3 +557,4 @@ Owner's instruction: "Fais quand même les certifications bloquées. Je prends m
 | quiz-snowpro-core tests | options only 50/107 (47 %); blind check 149/150, 0 ambiguous; snowprocore-qz-42-07 key confirmed by the docs (the scale factor applies to the whole warehouse) |
 | QZ-pmp-34 | 10 questions, 0 problem; quizzes complete 17/17; both tests launched |
 | quiz-cisa tests | options only 59/170 (35 %); blind check 170/170 keys found, 2 ambiguous, both stems clarified |
+| quiz-pmp tests | options only 34/133 (26 %); blind check 169/170, 0 ambiguous; pmp-qz-23-10 recalculated, key right (the inspector forbids an early start of the tests) |
