@@ -660,3 +660,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | pmp-x01: options only 27/49 (55 %); 59/60, stem of silence-after-the-question clarified |
 | x tests | cism-x18: options only 21/42 (50 %), 42/42. pmp-x02: 17/37 (46 %), 41/45, four stems clarified (never-finish-anything, never-says-no, no-chat-on-three-days, steel-or-composite), to be read again |
 | x tests | cism-x17: options only 38/56 (68 %), 7 to revise; 56/56 |
+| G-pmp-03 | 60 files, 0 problem(s). Types: single=49 multi=7 dragdrop=4 |
