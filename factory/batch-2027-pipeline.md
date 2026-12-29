@@ -574,3 +574,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-snowpro-core-01 | 64 files, 0 problem(s). Types: single=49 multi=15 |
 | x tests | gh900-x03: options only 25/32 (78 %, options read: product knowledge); blind check 43/43, 1 ambiguous settled word for word by GitHub Docs |
 | G-snowpro-core-04 | 40 files, 0 problem(s). Types: single=31 multi=9 |
+| G-gh-300-01 | 44 files, 0 problem(s). Types: single=33 multi=11 |
