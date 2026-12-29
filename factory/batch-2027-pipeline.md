@@ -720,3 +720,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-psm-i-09 | 16 files, 0 problem(s). Types: single=14 multi=2 |
 | x tests | psmi-x06: options only 16/20 (80 %); 31/31 confirmed |
 | G-psm-i-08 | 36 files, 0 problem(s). Types: single=31 multi=5 |
+| x tests | psmi-x07: options only 21/23 (91 %); 35/35 confirmed |
