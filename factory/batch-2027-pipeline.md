@@ -666,3 +666,4 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | x tests | cism-x17 after revision: options only 30/56 (54 %), 56/56 |
 | retest | 7 clarified cism questions: 7/7, none ambiguous |
 | bank | cism finished: 1510 questions, 18 batches tested, 10 mock exams without repetition |
+| G-pmp-05 | 45 files, 0 problem(s). Types: single=37 dragdrop=3 multi=5 |
