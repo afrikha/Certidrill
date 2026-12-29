@@ -580,3 +580,5 @@ The owner chose to enlarge the seven banks that hold fewer than ten exams: 3,848
 | G-snowpro-core-05 | 72 files, 0 problem(s). Types: single=55 multi=17 |
 | x tests | gh300-x01: options only 21/33 (64 %); 42/44, the 3 disputed confirmed by GitHub Docs. snowprocore-x04: options only 20/31 (65 %); 40/40 |
 | fix | snowprocore-x01-one-statement-in-each-request (same decision as 3b-one-statement-in-each-request) replaced by x01-stop-button-in-a-web-app |
+| x tests | snowprocore-x05: options only 33/55 (60 %); 72/72, none ambiguous |
+| G-snowpro-core-06 | 44 files, 0 problem(s). Types: single=35 multi=9 |

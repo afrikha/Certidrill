@@ -1,0 +1,47 @@
+id: snowprocore-x06-two-savings-on-the-invoices
+objective: "4.1.2"
+type: multi
+difficulty: 2
+status: draft
+stem:
+  en: |
+    `INVOICES` is a very large table, loaded in the order of `INVOICE_NO`. All these numbers look like `FR-2026-04-00017`. `INVOICE_ID` is different in each row. A slow query reads all the partitions:
+
+    ```sql
+    SELECT DISTINCT invoice_id, customer_id, amount
+    FROM invoices
+    WHERE invoice_no LIKE '%-2026-04-%';
+    ```
+
+    Which two changes reduce its work without changing its result? (Choose two.)
+body:
+  choose: 2
+  options:
+    - id: a
+      text: { en: "Write `LIKE 'FR-2026-04-%'`" }
+    - id: b
+      text: { en: "Replace `DISTINCT` with a `GROUP BY` on the three columns" }
+    - id: c
+      text: { en: "Write `CONTAINS(invoice_no, '-2026-04-')`" }
+    - id: d
+      text: { en: "Remove `DISTINCT`" }
+    - id: e
+      text: { en: "Add `ORDER BY invoice_no`" }
+answer: { optionIds: [a, d] }
+explanation:
+  correct:
+    en: |
+      With a pattern that starts with fixed characters, Snowflake can compare it with the range of values of each partition and skip most of them, because the table is in the order of the numbers. `DISTINCT` groups the rows for nothing: `INVOICE_ID` already makes each row unique.
+  options:
+    b:
+      en: |
+        The query would still compare all the rows to find duplicates that don't exist.
+    c:
+      en: |
+        Like the pattern that starts with `%`, this condition doesn't say how the value begins. It still reads all the partitions.
+    e:
+      en: |
+        A sort comes after the scan. It adds work and skips no partition.
+references:
+  - title: "Using query insights to improve performance"
+    url: https://docs.snowflake.com/en/user-guide/query-insights
