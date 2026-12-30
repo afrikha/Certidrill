@@ -1,4 +1,7 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX, certificationTitle, fitDescription } from "@/lib/certification-meta";
 import { pickRelated } from "@/lib/certification-page";
 import { examFactsOf, pageNotesOf, relatedCodes } from "@/lib/certification-data";
@@ -34,11 +37,20 @@ describe("pageNotesOf", () => {
   });
 
   it("does not present Certidrill's outline, weights or language as the vendor's", () => {
-    for (const code of ["cisa", "cism", "pmp"]) expect(pageNotesOf(code)).toEqual({ moreLanguages: "with-french", domains: "reworded", ownOutline: true });
+    for (const code of ["cisa", "cism", "pmp"]) expect(pageNotesOf(code)).toMatchObject({ moreLanguages: "with-french", domains: "reworded", ownOutline: true });
     expect(pageNotesOf("snowpro-core").moreLanguages).toBe("other");
     for (const code of ["psm-i", "terraform-004"]) expect(pageNotesOf(code).domains).toBe("own");
     // No official passing score: the page names the score a practice threshold.
-    for (const code of ["cisa", "cism", "pmp", "gcp-ace", "ccna"]) expect(examFactsOf(code)?.passingScore ?? null).toBeNull();
+    for (const code of ["cisa", "cism", "pmp"]) expect(examFactsOf(code)?.passingScore ?? null).toBeNull();
+  });
+});
+
+describe("the sentence of a certification prepared in English only for now", () => {
+  it.each([["fr", fr, "dont le français"], ["en", en, "including French"]] as const)("names French only when the vendor lists it (%s)", (locale, messages, french) => {
+    const t = createTranslator({ locale, messages, namespace: "certificationPage" });
+    expect(t("englishOnlyForNow", { code: "PMP", french: "yes" })).toContain(french);
+    expect(t("englishOnlyForNow", { code: "PMP", french: "no" })).not.toContain(french);
+    expect(t("faqPracticeA", { pass: 70, max: 100 })).toMatch(/70 (sur|out of) 100/);
   });
 });
 

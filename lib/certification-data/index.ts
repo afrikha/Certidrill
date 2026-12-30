@@ -7,11 +7,14 @@
  *   passing score, booking page, validity, renewal, prerequisites), only as
  *   an official source states them, with the date they were checked: a value
  *   missing here is not shown, never guessed;
- * - related.json: the related certifications a page links to.
+ * - related.json: the related certifications a page links to;
+ * - page-notes.json: what the page must not present as the vendor's own
+ *   (language, domains, study outline), with the source and date.
  */
 import frTitles from "./fr-titles.json";
 import examFacts from "./exam-facts.json";
 import related from "./related.json";
+import pageNotes from "./page-notes.json";
 import type { Locale } from "@/lib/i18n/config";
 
 type Titles = Partial<Record<"domains" | "modules" | "chapters", Record<string, string>>>;
@@ -84,24 +87,14 @@ export interface PageNotes {
   domains: "official" | "reworded" | "own";
   /** The questions follow Certidrill's own outline, from public sources, not the vendor's study guide. */
   ownOutline: boolean;
+  /** The official page these notes were checked on, and the day; absent for the default. */
+  source?: string;
+  lastChecked?: string;
 }
 
 const OFFICIAL_NOTES: PageNotes = { moreLanguages: null, domains: "official", ownOutline: false };
 
-/**
- * Languages: isaca.org (CISA, CISM) and pmi.org (PMP) list French, checked on
- * 2026-12-30; Snowflake lists other languages for COF-C03, French unconfirmed.
- */
-const PAGE_NOTES: Record<string, PageNotes> = {
-  cisa: { moreLanguages: "with-french", domains: "reworded", ownOutline: true },
-  cism: { moreLanguages: "with-french", domains: "reworded", ownOutline: true },
-  pmp: { moreLanguages: "with-french", domains: "reworded", ownOutline: true },
-  "snowpro-core": { moreLanguages: "other", domains: "reworded", ownOutline: true },
-  "gh-200": { ...OFFICIAL_NOTES, domains: "reworded" },
-  "gh-900": { ...OFFICIAL_NOTES, domains: "reworded" },
-  "psm-i": { ...OFFICIAL_NOTES, domains: "own" },
-  "terraform-004": { ...OFFICIAL_NOTES, domains: "own" },
-};
+const PAGE_NOTES = pageNotes.notes as Record<string, PageNotes>;
 
 /** The notes of a certification's page; by default its exam follows the vendor's study guide. */
 export function pageNotesOf(code: string): PageNotes {
