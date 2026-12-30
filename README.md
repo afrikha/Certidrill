@@ -274,19 +274,27 @@ Depuis le 14/11/2026, Certidrill (`/opt/certidrill`) partage son VPS avec ClaiRH
 - **Certificats** : obtenus et renouvelés par le Caddy de ClaiRH (volume `clairh_caddy-data`).
 - **Adresse des visiteurs** : le bloc global `trusted_proxies` de Cloudflare n'a pas été repris, car le bloc global du Caddy de ClaiRH vaut pour tout le serveur. Tant que les noms pointent directement sur le serveur, `{client_ip}` est bien l'adresse du visiteur. Si Cloudflare passe en mode proxy, ce serait l'adresse de Cloudflare et les limites par IP compteraient ensemble les visiteurs d'un même nœud ; la devise des prix (euros ou dollars) suivrait aussi le pays du nœud Cloudflare, pas celui du visiteur : à régler avec ClaiRH.
 
-Déployer une nouvelle version, après une sauvegarde :
+Déployer une nouvelle version, avec deux connexions SSH. Dans la première, ouverte pendant toute l'opération, une surveillance arrête le build s'il reste moins de 1,2 Go de mémoire :
+
+```bash
+while true; do m=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo); echo "$(date +%T) $m Mo disponibles"; [ "$m" -lt 1200 ] && pkill -INT -f "compose build" && echo "BUILD ARRETE"; sleep 2; done
+```
+
+Dans la seconde :
 
 ```bash
 cd /opt/certidrill
+free -h                             # colonne « available » : au moins 4 Go, sinon ne pas construire
 docker compose exec backup pg_dump -h db -U certidrill -d certidrill -Fc -f /backups/avant-maj-$(date +%F-%H%M).dump
 git pull --ff-only --tags origin main
-free -h                             # colonne « available » : au moins 4 Go, sinon ne pas construire
-APP_VERSION=$(git describe --tags --always) docker compose up -d --build   # migrate applique les migrations, puis app redémarre
+export APP_VERSION=$(git describe --tags --always)
+docker compose build migrate && docker compose build app && echo "BUILD OK"   # une image après l'autre ; le site tourne toujours
+docker compose up -d                # seulement après « BUILD OK » : migrate applique les migrations et charge content/, puis app redémarre
 docker compose ps -a                # migrate : Exited (0) ; app (certidrill-app-1), db, backup : Up
 curl -sI https://certidrill.com | head -3   # 200, ou 307 (redirection de langue)
 ```
 
-**Mémoire du build** : le serveur a 7,7 Go de mémoire, sans swap, et ClaiRH en dépend. Le 29/12/2026, le serveur a cessé de répondre pendant un build, et les deux sites avec lui. Cause probable : la mémoire épuisée (journal du noyau à vérifier). Next.js parcourait tout `content/` (76 000 fichiers) et montait à 5 Go ; le `Dockerfile` retire maintenant ce dossier avant `npm run build`, qui tient dans 1,4 Go (pics mesurés hors Docker, sur une autre machine). L'application n'en a pas besoin : elle lit la base, que `migrate` remplit. Si un build ralentit le serveur, l'arrêter avec `Ctrl+C` : les conteneurs en place ne sont pas touchés.
+**Mémoire du build** : le serveur a 7,7 Go de mémoire, sans swap, et ClaiRH en dépend. Le 29/12/2026, il a cessé de répondre pendant un `docker compose up -d --build`, et les deux sites avec lui. Cause probable : la mémoire épuisée (journal du noyau non lu). Next.js suivait les 76 000 fichiers de `content/`, et le build montait à 5 Go, pour deux raisons : `lib/billing/zone.ts` lit la base des pays par un chemin calculé, ce qui embarquait tout le projet, et une page de cours importait une constante du module qui lit `content/`. La lecture porte maintenant l'annotation `turbopackIgnore`, la constante est dans `lib/content/callouts.ts`, et le `Dockerfile` ne copie plus `content/` pour construire `app`. Pics mesurés sur une autre machine : 2,5 Go pour le build dans Docker, 1,3 Go pour le chargement de `content/` par `migrate`. L'application n'a pas besoin de ces fichiers : elle lit la base. Si `npm run build` affiche « Dynamic filesystem access causes tracing of the whole project », le problème est revenu : traiter de même le code indiqué. Si un build ralentit le serveur, l'arrêter avec `Ctrl+C` : les conteneurs en place ne sont pas touchés.
 
 **Taille des journaux** : chaque conteneur garde au plus 5 fichiers de 10 Mo de journaux (`x-logging` dans `docker-compose.yml`), les plus anciens étant supprimés ; on les lit toujours avec `docker compose logs`. Pour la version qui l'apporte, le `docker compose up -d --build` habituel recrée les conteneurs actifs de Certidrill (`db`, `migrate`, `app`, `backup` ; `caddy` reste désactivé sur le serveur partagé), base comprise (quelques secondes d'interruption, les données restent dans le volume) ; ni Docker ni ClaiRH ne redémarrent. Vérifier ensuite : `docker inspect certidrill-app-1 --format '{{.HostConfig.LogConfig}}'` doit afficher `{json-file map[max-file:5 max-size:10m]}`.
 
