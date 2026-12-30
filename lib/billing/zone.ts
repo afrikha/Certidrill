@@ -55,7 +55,9 @@ function geoReader(): Reader<Response> | null {
   const now = Date.now();
   if (failedAt !== null && now - failedAt < GEOIP_RETRY_MS) return null;
   try {
-    reader = new Reader<Response>(readFileSync(databasePath()));
+    // turbopackIgnore: this path is computed, so Next.js traced the whole project (content/ included, 5 GB of memory
+    // to build). The file is named in outputFileTracingIncludes (next.config.ts).
+    reader = new Reader<Response>(readFileSync(/*turbopackIgnore: true*/ databasePath()));
     failedAt = null;
   } catch (err) {
     console.error(`[geoip] country database unavailable, every visitor pays in US dollars until it can be read: ${err instanceof Error ? err.message : String(err)}`);

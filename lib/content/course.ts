@@ -19,6 +19,7 @@ import remarkGfm from "remark-gfm";
 import { visit } from "unist-util-visit";
 import type { Code, Nodes, Root, RootContent } from "mdast";
 import { locales, type Locale, type Localized } from "@/lib/i18n/config";
+import { CALLOUTS, type CalloutKind } from "./callouts";
 import { frenchProblems, served } from "./languages";
 import { compareCodeUnits } from "@/lib/sort";
 import { ContentError, parseWith, readYaml, type CertificationContent } from "./loader";
@@ -30,13 +31,6 @@ export const INTRO_MODULE = "intro";
 
 /** Code block languages a chapter may use. */
 export const COURSE_CODE_LANGUAGES = ["bash", "powershell", "json", "bicep", "kusto", "yaml", "python", "javascript", "typescript", "java", "sql", "text"] as const;
-
-/** Callouts: a quotation that starts with one of these bold labels. */
-export const CALLOUTS = {
-  trap: { en: "Exam trap.", fr: "Piège d'examen." },
-  tip: { en: "Exam tip.", fr: "Conseil d'examen." },
-} as const satisfies Record<string, Localized>;
-export type CalloutKind = keyof typeof CALLOUTS;
 
 export interface CourseSection {
   id: string;

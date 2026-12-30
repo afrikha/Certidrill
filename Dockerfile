@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.19
 FROM node:22-bookworm-slim AS base
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
@@ -12,12 +12,11 @@ COPY prisma ./prisma
 RUN npm ci
 
 # ---- build
-# content/ is removed first: the app reads the database, never these files, and
-# Next.js traces them all: with 76,000 files the build peaks at 5 GB of memory
-# instead of 1.4, too much for the shared server (7.7 GB in all, no swap).
+# Without content/: the app reads the database, never these 76,000 files. A change
+# of content alone doesn't rebuild the app, and Next.js can't trace them again: it
+# took 5 GB of memory, too much for the shared server (README, "Mémoire du build").
 FROM deps AS build
-COPY . .
-RUN rm -rf content
+COPY --exclude=content . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { CALLOUTS } from "@/lib/content/course";
+import { CALLOUTS } from "@/lib/content/callouts";
 import type { Locale } from "@/lib/i18n/config";
 import { renderCourseMarkdown, type VideoLabels } from "@/lib/markdown";
 

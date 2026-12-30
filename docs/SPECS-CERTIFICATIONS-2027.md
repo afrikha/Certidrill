@@ -101,7 +101,7 @@ Chaque écart a été tranché avec la documentation, ou l'énoncé a été pré
 
 ### 6.3 Valeurs supposées par Certidrill
 
-- **GitHub** : 50 à 60 questions. Officiels : 100 minutes, 700 sur 1000, domaines et poids.
+- **GitHub** : 50 à 60 questions. Officiels : 100 minutes, 700 sur 1000, domaines et poids. Un point par élément juste : règle générale de la page « Exam scoring and score reports » de Microsoft, à laquelle renvoie le guide d'étude GH-900 (lue le 30/12/2026 ; elle ne nomme pas les examens GitHub).
 - **SnowPro Core** : 100 questions, 115 minutes et poids des domaines viennent de tiers. Officiel : 750 sur 1000.
 - **CISM et CISA** : seuil d'entraînement à 70 %. L'ISACA note sur une échelle de 200 à 800, avec un seuil de 450.
 - **PMP** : seuil d'entraînement à 70 % (le PMI n'en publie pas), part de chaque format. Les 10 questions non notées et les pauses ne sont pas simulées.
