@@ -11,7 +11,7 @@ import fr from "@/messages/fr.json";
 const MESSAGES = { en, fr } as const;
 
 /** The version of the terms shown on /terms, stored with each payment. Change it with the text. */
-export const TERMS_VERSION = "2026-12-03";
+export const TERMS_VERSION = "2026-12-30";
 
 /** The seller, on invoices (as on /legal). */
 export const SELLER = "Square-soft, SARL, SIREN 818 556 938, 4 rue Saint-Michel, 78430 Louveciennes, France";

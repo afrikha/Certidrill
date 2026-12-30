@@ -72,6 +72,42 @@ export function examFactsOf(code: string): ExamFacts | null {
 /** The fields of ExamFacts a page or an e-mail can show, in the order of the check report. */
 export const EXAM_FACT_FIELDS = ["price", "deliveredBy", "passingScore", "booking", "validityMonths", "renewal", "prerequisites"] as const;
 
+/** How the public page of a certification describes an exam whose vendor's outline is not the one Certidrill follows word for word. */
+export interface PageNotes {
+  /**
+   * The exam is offered in several languages while Certidrill prepares it in
+   * English only: "with-french" when the vendor lists French, "other" when
+   * French is not confirmed. Null: the exam is not offered in French.
+   */
+  moreLanguages: "with-french" | "other" | null;
+  /** The domains: the vendor's titles and weights, the vendor's weights under our titles, or our own weights. */
+  domains: "official" | "reworded" | "own";
+  /** The questions follow Certidrill's own outline, from public sources, not the vendor's study guide. */
+  ownOutline: boolean;
+}
+
+const OFFICIAL_NOTES: PageNotes = { moreLanguages: null, domains: "official", ownOutline: false };
+
+/**
+ * Languages: isaca.org (CISA, CISM) and pmi.org (PMP) list French, checked on
+ * 2026-12-30; Snowflake lists other languages for COF-C03, French unconfirmed.
+ */
+const PAGE_NOTES: Record<string, PageNotes> = {
+  cisa: { moreLanguages: "with-french", domains: "reworded", ownOutline: true },
+  cism: { moreLanguages: "with-french", domains: "reworded", ownOutline: true },
+  pmp: { moreLanguages: "with-french", domains: "reworded", ownOutline: true },
+  "snowpro-core": { moreLanguages: "other", domains: "reworded", ownOutline: true },
+  "gh-200": { ...OFFICIAL_NOTES, domains: "reworded" },
+  "gh-900": { ...OFFICIAL_NOTES, domains: "reworded" },
+  "psm-i": { ...OFFICIAL_NOTES, domains: "own" },
+  "terraform-004": { ...OFFICIAL_NOTES, domains: "own" },
+};
+
+/** The notes of a certification's page; by default its exam follows the vendor's study guide. */
+export function pageNotesOf(code: string): PageNotes {
+  return PAGE_NOTES[code] ?? OFFICIAL_NOTES;
+}
+
 const RELATED: Record<string, string[]> = related.related;
 
 /** The certifications a page links to as related, in the order of related.json. */

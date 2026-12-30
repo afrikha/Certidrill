@@ -65,6 +65,16 @@ describe("terms of sale", () => {
   });
 });
 
+describe("vendors in the legal texts", () => {
+  it("names every vendor on sale in the legal notice and the terms, in both languages", () => {
+    for (const messages of [en, fr]) {
+      for (const text of [messages.legal.sections.ip.body.join(" "), messages.terms.sections.service.body.join(" ")]) {
+        for (const vendor of ["Microsoft", "AWS", "Linux Foundation", "CNCF", "Google", "Cisco", "HashiCorp", "Scrum.org", "GitHub", "Snowflake", "ISACA", "PMI"]) expect(text).toContain(vendor);
+      }
+    }
+  });
+});
+
 describe("terms version", () => {
   it("is a date, shown as one in the purchase e-mail; any other value is shown as stored", async () => {
     const { TERMS_VERSION } = await import("@/lib/billing/terms");

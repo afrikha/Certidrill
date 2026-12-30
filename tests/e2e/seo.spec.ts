@@ -150,7 +150,7 @@ test("the page of an exam offered in English only exists in French too, saying t
   try {
     expect((await page.goto("/fr/certifications/kcna"))?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Examen blanc KCNA");
-    await expect(page.getByTestId("english-only")).toContainText("n'existe qu'en anglais");
+    await expect(page.getByTestId("english-only")).toContainText("n'est pas proposé en français");
     await expect(page.getByText("Fondamentaux de Kubernetes").first()).toBeVisible();
     // The official facts of the real exam, with the date they were checked and their source.
     const facts = page.getByTestId("exam-facts");

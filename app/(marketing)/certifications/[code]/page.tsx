@@ -22,10 +22,13 @@ import { publicSamples } from "@/lib/public-samples-view";
 import { PublicSamples } from "@/components/certifications/public-samples";
 import { certificationJsonLd } from "@/lib/certification-jsonld";
 import { certificationTitle, fitDescription } from "@/lib/certification-meta";
-import { examFactsOf } from "@/lib/certification-data";
+import { examFactsOf, pageNotesOf } from "@/lib/certification-data";
 
 // Read in the database at each request: the catalogue changes without a new build.
 export const dynamic = "force-dynamic";
+
+/** The line under the title of the domains, by PageNotes.domains. */
+const DOMAINS_SUBTITLE = { official: "domainsSubtitle", reworded: "domainsSubtitleReworded", own: "domainsSubtitleOwn" } as const;
 
 type Params = { params: Promise<{ code: string }> };
 
@@ -114,6 +117,11 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
   const weight = (d: { weightMin: number; weightMax: number }) => (d.weightMin === d.weightMax ? percent(d.weightMin) : t("weightRange", { min: percent(d.weightMin), max: percent(d.weightMax) }));
   // On the scale of its blueprint ("700 out of 1000", "75 out of 100"): nothing tells a percentage from a scaled score.
   const passScore = exam ? t("passScoreValue", { pass: exam.passScore, max: exam.maxScore }) : null;
+  const notes = pageNotesOf(page.code);
+  // The real exam as its vendor states it (lib/certification-data/exam-facts.json): a value not checked is not shown.
+  const official = examFactsOf(page.code);
+  // Without a published passing score, the score of the blueprint is Certidrill's practice threshold: named as such.
+  const publishedScore = Boolean(official?.passingScore);
   const languages = page.examLanguages.includes("fr") ? "both" : "en";
   // Questions and course in English while the page is in another language: said under the introduction.
   const englishOnly = !page.examLanguages.includes(locale);
@@ -128,12 +136,10 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
     ? ([
         [t("duration"), t("durationValue", { minutes: exam.durationMin })],
         [t("questions"), questionRange(exam)],
-        [t("passScore"), passScore],
-        [t("examLanguages"), t("languagesValue", { languages })],
+        [t(publishedScore ? "passScore" : "practiceScore"), passScore],
+        [t(notes.moreLanguages ? "practiceLanguages" : "examLanguages"), t("languagesValue", { languages })],
       ] as const)
     : [];
-  // The real exam as its vendor states it (lib/certification-data/exam-facts.json): a value not checked is not shown.
-  const official = examFactsOf(page.code);
   const officialFacts = official
     ? ([
         official.price && [t("officialPrice"), format.number(official.price.amount, { style: "currency", currency: official.price.currency, maximumFractionDigits: official.price.amount % 1 === 0 ? 0 : 2 })],
@@ -143,9 +149,9 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
     : [];
   const faq = [
     exam && { q: t("faqQuestionsQ", { code: name }), a: t("faqQuestionsA", { questions: questionRange(exam), duration: exam.durationMin }) },
-    exam && { q: t("faqPassQ", { code: name }), a: t("faqPassA", { score: t("faqPassScore", { pass: exam.passScore, max: exam.maxScore }) }) },
+    exam && { q: t("faqPassQ", { code: name }), a: publishedScore ? t("faqPassA", { score: t("faqPassScore", { pass: exam.passScore, max: exam.maxScore }) }) : t("faqPracticeA", { pass: exam.passScore, max: exam.maxScore }) },
     quota !== null && { q: t("faqFreeQ", { code: name }), a: t("faqFreeA", { count: quota }) },
-    { q: t("faqDumpsQ"), a: t("faqDumpsA") },
+    { q: t("faqDumpsQ"), a: t(notes.ownOutline ? "faqDumpsPublicA" : "faqDumpsA") },
   ].filter((item): item is { q: string; a: string } => Boolean(item));
 
   const homePath = localizedPath(locale, "/");
@@ -182,7 +188,7 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
             <PerformanceBadge format={page.format} />
           </p>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground text-pretty">{t("intro", { code: name })}</p>
-          {englishOnly && <p className="mt-3 max-w-2xl text-muted-foreground text-pretty" data-testid="english-only">{t("englishOnly", { code: name })}</p>}
+          {englishOnly && <p className="mt-3 max-w-2xl text-muted-foreground text-pretty" data-testid="english-only">{notes.moreLanguages ? t("englishOnlyForNow", { code: name, french: notes.moreLanguages === "with-french" ? "yes" : "no" }) : t("englishOnly", { code: name })}</p>}
         </div>
         <aside className="rounded-2xl border border-border bg-muted/40 p-6" aria-label={t("benefitsTitle")}>
           {quota !== null && <p className="flex gap-2 font-medium"><Icon name="check" className="mt-0.5 size-5 shrink-0 text-success" />{t("freeExams", { count: quota })}</p>}
@@ -271,7 +277,7 @@ export default async function CertificationPage({ params }: Readonly<Params>) {
       {exam && exam.domains.length > 0 && (
         <section aria-labelledby="domains" className="mt-16">
           <h2 id="domains" className="text-2xl font-bold tracking-tight">{t("domainsTitle")}</h2>
-          <p className="mt-2 text-muted-foreground text-pretty">{t("domainsSubtitle")}</p>
+          <p className="mt-2 text-muted-foreground text-pretty">{t(DOMAINS_SUBTITLE[notes.domains])}</p>
           <table className="mt-6 w-full text-left text-sm" data-testid="certification-domains">
             <thead>
               <tr className="border-b border-border text-muted-foreground">

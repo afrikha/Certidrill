@@ -18,7 +18,7 @@ import { login } from "./helpers";
 const db = new PrismaClient();
 const USER = { email: "e2e-gcp@certidrill.test", password: "e2e gcp password" };
 const CODES = ["gcp-pca", "gcp-ace", "gcp-cdl", "gcp-pde", "gcp-gwa"] as const;
-const NOTE = "Cet examen n'existe qu'en anglais : le contenu est en anglais.";
+const NOTE = "Le contenu de cette certification est en anglais.";
 
 async function setContent(code: string, active: boolean) {
   const cert = await db.certification.update({ where: { code }, data: { active } });
