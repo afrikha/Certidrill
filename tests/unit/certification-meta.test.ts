@@ -1,7 +1,10 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import en from "@/messages/en.json";
+import fr from "@/messages/fr.json";
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, TITLE_MAX, certificationTitle, fitDescription } from "@/lib/certification-meta";
 import { pickRelated } from "@/lib/certification-page";
-import { examFactsOf, relatedCodes } from "@/lib/certification-data";
+import { examFactsOf, pageNotesOf, relatedCodes } from "@/lib/certification-data";
 import related from "@/lib/certification-data/related.json";
 import facts from "@/lib/certification-data/exam-facts.json";
 
@@ -25,6 +28,29 @@ describe("certificationTitle", () => {
 
   it("never goes over the limit for a code of up to 10 characters", () => {
     for (const name of ["A", "x".repeat(40), "x".repeat(80)]) expect(certificationTitle(variants("CCNA-CYBER", name)).shown.length).toBeLessThanOrEqual(TITLE_MAX);
+  });
+});
+
+describe("pageNotesOf", () => {
+  it("follows the vendor's study guide by default", () => {
+    for (const code of ["az-104", "gcp-ace", "nope"]) expect(pageNotesOf(code)).toEqual({ moreLanguages: null, domains: "official", ownOutline: false });
+  });
+
+  it("does not present Certidrill's outline, weights or language as the vendor's", () => {
+    for (const code of ["cisa", "cism", "pmp"]) expect(pageNotesOf(code)).toMatchObject({ moreLanguages: "with-french", domains: "reworded", ownOutline: true });
+    expect(pageNotesOf("snowpro-core").moreLanguages).toBe("other");
+    for (const code of ["psm-i", "terraform-004"]) expect(pageNotesOf(code).domains).toBe("own");
+    // No official passing score: the page names the score a practice threshold.
+    for (const code of ["cisa", "cism", "pmp"]) expect(examFactsOf(code)?.passingScore ?? null).toBeNull();
+  });
+});
+
+describe("the sentence of a certification prepared in English only for now", () => {
+  it.each([["fr", fr, "dont le français"], ["en", en, "including French"]] as const)("names French only when the vendor lists it (%s)", (locale, messages, french) => {
+    const t = createTranslator({ locale, messages, namespace: "certificationPage" });
+    expect(t("englishOnlyForNow", { code: "PMP", french: "yes" })).toContain(french);
+    expect(t("englishOnlyForNow", { code: "PMP", french: "no" })).not.toContain(french);
+    expect(t("faqPracticeA", { pass: 70, max: 100 })).toMatch(/70 (sur|out of) 100/);
   });
 });
 

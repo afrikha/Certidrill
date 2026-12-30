@@ -121,3 +121,12 @@ Chaque écart a été tranché avec la documentation, ou l'énoncé a été pré
 - **ISACA** : permission nécessaire pour l'usage de ses marques.
 - **Snowflake et PMI** : règles de marque non lues, ou connues par extraits seulement.
 - **Mentions légales et CGV** : GitHub, Snowflake, l'ISACA et le PMI sont à ajouter, avec HashiCorp, Scrum.org et Cisco, avant d'activer ces certifications, avec une nouvelle `TERMS_VERSION`.
+
+## 7. Mise en ligne du 30/12/2026
+
+Le propriétaire a demandé la publication des douze certifications : elles sont publiées et actives depuis le back-office (les fichiers restent en `draft` et `active: false`). Elles n'ont pas eu de relecture humaine.
+
+- **Textes juridiques** : les mentions légales et les CGV nomment désormais Cisco, HashiCorp, Scrum.org, GitHub, Snowflake, l'ISACA et le PMI (CGV du 30/12/2026). Les accords de marque des sections 5 et 6.5 restent à obtenir.
+- **Langues** : la CISA, le CISM (isaca.org) et le PMP (pmi.org) sont proposés en français, lu le 30/12/2026. Snowflake propose la COF-C03 en plusieurs langues, le français n'est pas confirmé. Leurs pages disent que la préparation est en anglais « pour l'instant ». La règle du 23/11/2026 (contenu dans les langues de l'examen) demanderait une version française : décision du propriétaire.
+- **Poids du PMP** : 33, 41 et 26 % figurent sur pmi.org. Les titres des domaines sont les nôtres.
+- **Pages publiques** : `lib/certification-data/page-notes.json` règle les phrases sur la langue, les domaines et l'origine des questions. Sans seuil officiel dans `exam-facts.json`, la page affiche « Seuil d'entraînement Certidrill », aussi pour Google Cloud et Cisco.

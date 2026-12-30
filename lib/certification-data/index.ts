@@ -7,11 +7,14 @@
  *   passing score, booking page, validity, renewal, prerequisites), only as
  *   an official source states them, with the date they were checked: a value
  *   missing here is not shown, never guessed;
- * - related.json: the related certifications a page links to.
+ * - related.json: the related certifications a page links to;
+ * - page-notes.json: what the page must not present as the vendor's own
+ *   (language, domains, study outline), with the source and date.
  */
 import frTitles from "./fr-titles.json";
 import examFacts from "./exam-facts.json";
 import related from "./related.json";
+import pageNotes from "./page-notes.json";
 import type { Locale } from "@/lib/i18n/config";
 
 type Titles = Partial<Record<"domains" | "modules" | "chapters", Record<string, string>>>;
@@ -71,6 +74,32 @@ export function examFactsOf(code: string): ExamFacts | null {
 
 /** The fields of ExamFacts a page or an e-mail can show, in the order of the check report. */
 export const EXAM_FACT_FIELDS = ["price", "deliveredBy", "passingScore", "booking", "validityMonths", "renewal", "prerequisites"] as const;
+
+/** How the public page of a certification describes an exam whose vendor's outline is not the one Certidrill follows word for word. */
+export interface PageNotes {
+  /**
+   * The exam is offered in several languages while Certidrill prepares it in
+   * English only: "with-french" when the vendor lists French, "other" when
+   * French is not confirmed. Null: the exam is not offered in French.
+   */
+  moreLanguages: "with-french" | "other" | null;
+  /** The domains: the vendor's titles and weights, the vendor's weights under our titles, or our own weights. */
+  domains: "official" | "reworded" | "own";
+  /** The questions follow Certidrill's own outline, from public sources, not the vendor's study guide. */
+  ownOutline: boolean;
+  /** The official page these notes were checked on, and the day; absent for the default. */
+  source?: string;
+  lastChecked?: string;
+}
+
+const OFFICIAL_NOTES: PageNotes = { moreLanguages: null, domains: "official", ownOutline: false };
+
+const PAGE_NOTES = pageNotes.notes as Record<string, PageNotes>;
+
+/** The notes of a certification's page; by default its exam follows the vendor's study guide. */
+export function pageNotesOf(code: string): PageNotes {
+  return PAGE_NOTES[code] ?? OFFICIAL_NOTES;
+}
 
 const RELATED: Record<string, string[]> = related.related;
 

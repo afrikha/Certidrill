@@ -13,7 +13,7 @@ import { login } from "./helpers";
 const db = new PrismaClient();
 const USER = { email: "e2e-k8s@certidrill.test", password: "e2e k8s password" };
 const CODE = "kcna";
-const NOTE = "Cet examen n'existe qu'en anglais : le contenu est en anglais.";
+const NOTE = "Le contenu de cette certification est en anglais.";
 
 async function setContent(active: boolean) {
   const cert = await db.certification.update({ where: { code: CODE }, data: { active } });
